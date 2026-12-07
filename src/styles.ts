@@ -238,31 +238,53 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   }
 }
 
-/* Tweet action bar "Save All" pill button */
+/* Tweet action bar: icon + count, same rhythm as reply/like */
 .xms-save-all-btn {
   all: initial;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  margin-left: 4px;
-  border-radius: 9999px;
+  gap: 2px;
+  min-height: 34.75px;
+  padding: 0;
+  margin-left: 2px;
   cursor: pointer;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
   color: rgb(113, 118, 123);
   background: transparent;
-  transition: background-color 150ms ease, color 150ms ease;
   user-select: none;
-  white-space: nowrap;
+}
+
+.xms-save-all-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34.75px;
+  height: 34.75px;
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.xms-save-all-btn svg {
+  width: 18.75px;
+  height: 18.75px;
+}
+
+.xms-save-all-count {
+  min-width: 1ch;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
 }
 
 .xms-save-all-btn:hover {
   color: var(--xms-accent);
-  background: rgba(29, 155, 240, 0.12);
+}
+
+.xms-save-all-btn:hover .xms-save-all-icon {
+  background: rgba(29, 155, 240, 0.1);
 }
 
 .xms-save-all-btn[data-state="downloading"] {
@@ -271,12 +293,6 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
 
 .xms-save-all-btn[data-state="saved-now"] {
   color: var(--xms-success);
-}
-
-.xms-save-all-btn svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
 }
 
 html[data-xms-save-all="false"] .xms-save-all-btn {

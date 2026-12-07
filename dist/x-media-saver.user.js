@@ -3,7 +3,7 @@
 // @name:zh-CN   X (Twitter) 媒体一键保存增强版
 // @name:ja      X (Twitter) メディア一括保存
 // @namespace    https://github.com/Shirolin/x-media-saver
-// @version      1.0.6
+// @version      1.0.7
 // @description  Fast, theme-adaptive, high-compatibility one-click media downloader for X (Twitter) images, videos, GIFs, and galleries.
 // @description:zh-CN 高性能、原生主题适配、全管理器兼容的 X (Twitter) 图片/视频/GIF 一键与批量保存脚本。
 // @description:ja    高性能・テーマ対応・高互換性の X (Twitter) 画像・動画・GIF ワンクリック保存スクリプト。
@@ -466,7 +466,7 @@
   }
 
   // src/constants.ts
-  var APP_VERSION = "1.0.6";
+  var APP_VERSION = "1.0.7";
   var STORAGE_KEYS = {
     settings: "xms_settings_v1",
     history: "xms_history_v1",
@@ -717,7 +717,6 @@
     btnDownloadAll: "保存该推文全部媒体",
     btnDownloadedBefore: "历史记录中已保存（点击重新下载）",
     btnDownloadedNow: "刚刚已保存",
-    btnSaveAllShort: "保存全部",
     toastCopied: "已复制直链",
     toastCopyFailed: "复制直链失败",
     toastSaved: "保存成功",
@@ -834,7 +833,6 @@
     btnDownloadAll: "Save all media in this post",
     btnDownloadedBefore: "Already saved in history (click to download again)",
     btnDownloadedNow: "Saved just now",
-    btnSaveAllShort: "Save all",
     toastCopied: "Copied direct URL",
     toastCopyFailed: "Failed to copy URL",
     toastSaved: "Saved",
@@ -951,7 +949,6 @@
     btnDownloadAll: "この投稿の全メディアを保存",
     btnDownloadedBefore: "保存済み（クリックで再保存）",
     btnDownloadedNow: "保存完了",
-    btnSaveAllShort: "すべて保存",
     toastCopied: "直リンクをコピーしました",
     toastCopyFailed: "コピーに失敗しました",
     toastSaved: "保存完了",
@@ -1879,31 +1876,53 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   }
 }
 
-/* Tweet action bar "Save All" pill button */
+/* Tweet action bar: icon + count, same rhythm as reply/like */
 .xms-save-all-btn {
   all: initial;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 10px;
-  margin-left: 4px;
-  border-radius: 9999px;
+  gap: 2px;
+  min-height: 34.75px;
+  padding: 0;
+  margin-left: 2px;
   cursor: pointer;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 16px;
   color: rgb(113, 118, 123);
   background: transparent;
-  transition: background-color 150ms ease, color 150ms ease;
   user-select: none;
-  white-space: nowrap;
+}
+
+.xms-save-all-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34.75px;
+  height: 34.75px;
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.xms-save-all-btn svg {
+  width: 18.75px;
+  height: 18.75px;
+}
+
+.xms-save-all-count {
+  min-width: 1ch;
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
 }
 
 .xms-save-all-btn:hover {
   color: var(--xms-accent);
-  background: rgba(29, 155, 240, 0.12);
+}
+
+.xms-save-all-btn:hover .xms-save-all-icon {
+  background: rgba(29, 155, 240, 0.1);
 }
 
 .xms-save-all-btn[data-state="downloading"] {
@@ -1912,12 +1931,6 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
 
 .xms-save-all-btn[data-state="saved-now"] {
   color: var(--xms-success);
-}
-
-.xms-save-all-btn svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
 }
 
 html[data-xms-save-all="false"] .xms-save-all-btn {
@@ -3243,12 +3256,14 @@ input[type="text"]:focus {
         return;
       this.processedArticles.add(article);
       const locale = resolveLocale(this.getSettings().locale);
+      const count = String(ownMediaBtns.length);
+      const label = `${t(locale, "btnDownloadAll")} (${count})`;
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "xms-save-all-btn";
-      btn.title = t(locale, "btnDownloadAll");
-      btn.setAttribute("aria-label", t(locale, "btnDownloadAll"));
-      btn.innerHTML = `${ICONS.layers}<span>${t(locale, "btnSaveAllShort")} (${ownMediaBtns.length})</span>`;
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}</span><span class="xms-save-all-count">${count}</span>`;
       actionBar.appendChild(btn);
     }
     setButtonState(btn, state, progressPercent, tooltip) {

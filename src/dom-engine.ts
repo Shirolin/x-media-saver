@@ -519,12 +519,14 @@ export class DomEngine {
     this.processedArticles.add(article);
 
     const locale = resolveLocale(this.getSettings().locale);
+    const count = String(ownMediaBtns.length);
+    const label = `${t(locale, "btnDownloadAll")} (${count})`;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "xms-save-all-btn";
-    btn.title = t(locale, "btnDownloadAll");
-    btn.setAttribute("aria-label", t(locale, "btnDownloadAll"));
-    btn.innerHTML = `${ICONS.layers}<span>${t(locale, "btnSaveAllShort")} (${ownMediaBtns.length})</span>`;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}</span><span class="xms-save-all-count">${count}</span>`;
     actionBar.appendChild(btn);
   }
 

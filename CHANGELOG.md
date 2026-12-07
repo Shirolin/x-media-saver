@@ -6,6 +6,12 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-07
+
+### Changed
+
+- 「保存全部」收成操作栏同款：下载图标 + 数量，不再显示「保存全部」文案。
+
 ## [1.0.6] - 2026-12-07
 
 ### Changed

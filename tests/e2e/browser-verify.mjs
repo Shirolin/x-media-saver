@@ -336,7 +336,8 @@ async function run() {
         hasHandle: Boolean(window.__XMS__),
         legacyBtnCount: legacyBtns.length,
         hasSaveAll: Boolean(saveAllBtn),
-        saveAllText: saveAllBtn?.textContent?.trim() || '',
+        saveAllText: saveAllBtn?.querySelector('.xms-save-all-count')?.textContent?.trim() || '',
+        saveAllLabel: saveAllBtn?.getAttribute('aria-label') || '',
         redesignBtnCount: redesignBtns.length,
         gifBtnCount: gifBtns.length,
         directLinkHref: directLink?.href || '',
@@ -348,6 +349,8 @@ async function run() {
     assert.equal(initCheck.hasHandle, true, "window.__XMS__ should be initialized");
     assert.equal(initCheck.legacyBtnCount, 4, "4 photo buttons should mount on 4-photo tweet");
     assert.equal(initCheck.hasSaveAll, true, "Save All button should mount on 4-photo tweet");
+    assert.equal(initCheck.saveAllText, "4", "Save All should show icon + count, not a text label");
+    assert.match(initCheck.saveAllLabel, /4/, "Save All aria-label should include the count");
     assert.equal(initCheck.redesignBtnCount, 2, "2 video buttons should mount on 2026 redesigned QRT tweet (main + quoted)");
     assert.equal(initCheck.gifBtnCount, 1, "GIF button should mount on GIF tweet");
     assert.equal(initCheck.directLinkHref, "https://example.com/starship", "t.co link should be unwrapped cleanly");
