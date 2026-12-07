@@ -1,0 +1,351 @@
+import type { MediaItem, MediaKind, TweetRecord, VideoQualityPreference, VideoVariant } from "./types.ts";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+export function normalizePhotoUrl(url: string, size = "orig", forceJpg = false): string {
+  try {
+    const u = new URL(url);
+    if (!u.pathname.includes("/media/")) return url;
+
+    // Handle legacy extension-based paths like /media/XYZ.jpg:large or /media/XYZ.png
+    const extMatch = u.pathname.match(/^(.*\/media\/[^/.:]+)\.(jpg|jpeg|png|webp|avif)(?::[a-z0-9_]+)?$/i);
+    if (extMatch) {
+      const basePath = extMatch[1];
+      let fmt = extMatch[2].toLowerCase();
+      if (fmt === "jpeg") fmt = "jpg";
+      if (forceJpg && fmt === "webp") fmt = "jpg";
+      u.pathname = basePath;
+      u.searchParams.set("format", fmt);
+      u.searchParams.set("name", size);
+      return u.toString();
+    }
+
+    const fmt = u.searchParams.get("format");
+    if (forceJpg && fmt === "webp") {
+      u.searchParams.set("format", "jpg");
+    } else if (!fmt) {
+      u.searchParams.set("format", "jpg");
+    }
+    u.searchParams.set("name", size);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+export function selectVideoVariant(
+  variants: VideoVariant[] | undefined,
+  quality: VideoQualityPreference = "highest"
+): VideoVariant | null {
+  if (!variants || variants.length === 0) return null;
+  const mp4s = variants
+    .filter((v) => v.url && (v.contentType.includes("mp4") || v.url.includes(".mp4")))
+    .sort((a, b) => b.bitrate - a.bitrate);
+
+  if (mp4s.length === 0) return variants[0] ?? null;
+  if (quality === "highest" || mp4s.length === 1) return mp4s[0];
+
+  // Balanced: pick the highest bitrate <= 2.5 Mbps (typically 720p), or the second-highest if all higher
+  const balanced = mp4s.find((v) => v.bitrate > 0 && v.bitrate <= 2_500_000);
+  return balanced ?? mp4s[Math.min(1, mp4s.length - 1)];
+}
+
+function extractUserNames(userResult: any): { screenName: string; displayName: string } {
+  if (!userResult || typeof userResult !== "object") {
+    return { screenName: "unknown", displayName: "unknown" };
+  }
+  // X 2025/2026 GraphQL schema moved screen_name/name into user.core while older endpoints keep user.legacy
+  const screenName =
+    userResult?.core?.screen_name ||
+    userResult?.legacy?.screen_name ||
+    userResult?.screen_name ||
+    "unknown";
+  const displayName =
+    userResult?.core?.name ||
+    userResult?.legacy?.name ||
+    userResult?.name ||
+    screenName;
+  return { screenName: String(screenName), displayName: String(displayName) };
+}
+
+function parseMediaEntities(sourceMedias: any[]): MediaItem[] {
+  const result: MediaItem[] = [];
+  const typeCounters: Record<string, number> = {};
+
+  for (let i = 0; i < sourceMedias.length; i++) {
+    const raw = sourceMedias[i];
+    if (!raw || typeof raw !== "object") continue;
+
+    const rawType = String(raw.type || "photo");
+    const kind: MediaKind =
+      rawType === "video" || rawType === "animated_gif" ? rawType : "photo";
+    const groupKey = kind === "animated_gif" ? "video" : kind;
+    const typeIndex = typeCounters[groupKey] ?? 0;
+    typeCounters[groupKey] = typeIndex + 1;
+
+    const previewUrl = String(raw.media_url_https || raw.media_url || "");
+    const mediaId = String(raw.id_str || raw.id || `m_${i}`);
+    const mediaKey = raw.media_key ? String(raw.media_key) : undefined;
+    const width = Number(raw.original_info?.width || raw.sizes?.large?.w || 0) || undefined;
+    const height = Number(raw.original_info?.height || raw.sizes?.large?.h || 0) || undefined;
+
+    let downloadUrl = "";
+    let variants: VideoVariant[] | undefined;
+
+    if (raw.video_info && Array.isArray(raw.video_info.variants)) {
+      variants = raw.video_info.variants
+        .filter((v: any) => v && typeof v.url === "string")
+        .map((v: any) => ({
+          url: String(v.url),
+          bitrate: Number(v.bitrate ?? 0),
+          contentType: String(v.content_type || ""),
+        }));
+      const best = selectVideoVariant(variants, "highest");
+      downloadUrl = best?.url || "";
+    } else if (previewUrl) {
+      downloadUrl = normalizePhotoUrl(previewUrl, "orig");
+    }
+
+    if (!downloadUrl && !previewUrl) continue;
+
+    result.push({
+      mediaId,
+      mediaKey,
+      type: kind,
+      index: i + 1,
+      typeIndex,
+      previewUrl,
+      downloadUrl: downloadUrl || previewUrl,
+      variants,
+      width,
+      height,
+      expandedUrl: raw.expanded_url ? String(raw.expanded_url) : undefined,
+    });
+  }
+
+  return result;
+}
+
+function extractUnifiedCardMedias(tweetResult: any): any[] {
+  try {
+    const bindings = tweetResult?.card?.legacy?.binding_values;
+    if (!Array.isArray(bindings)) return [];
+    const uc = bindings.find((b: any) => b?.key === "unified_card");
+    const rawStr = uc?.value?.string_value;
+    if (!rawStr) return [];
+    const parsed = JSON.parse(rawStr);
+    if (parsed?.media_entities && typeof parsed.media_entities === "object") {
+      return Object.values(parsed.media_entities);
+    }
+  } catch {
+    // ignore malformed card
+  }
+  return [];
+}
+
+function unwrapTweetNode(node: any): any | null {
+  if (!node || typeof node !== "object") return null;
+  if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
+    return node.tweet;
+  }
+  if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id)) {
+    return node.tweet;
+  }
+  if (node.legacy && (node.rest_id || node.legacy.id_str)) {
+    return node;
+  }
+  return null;
+}
+
+export function extractTweetRecord(rawNode: any): TweetRecord | null {
+  const node = unwrapTweetNode(rawNode);
+  if (!node) return null;
+
+  const legacy = node.legacy;
+  const tweetId = String(node.rest_id || legacy?.id_str || "");
+  if (!tweetId || !/^\d+$/.test(tweetId)) return null;
+
+  const userRes = node.core?.user_results?.result;
+  const { screenName, displayName } = extractUserNames(userRes);
+
+  let rawMedias: any[] = [];
+  if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
+    rawMedias = legacy.extended_entities.media;
+  } else if (Array.isArray(legacy?.entities?.media) && legacy.entities.media.length > 0) {
+    rawMedias = legacy.entities.media;
+  } else {
+    rawMedias = extractUnifiedCardMedias(node);
+  }
+
+  const medias = parseMediaEntities(rawMedias);
+  const quotedNode = unwrapTweetNode(node.quoted_status_result?.result);
+  const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || "") : undefined;
+
+  return {
+    tweetId,
+    author: screenName,
+    authorName: displayName,
+    createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
+    fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
+    medias,
+    quotedTweetId: quotedTweetId || undefined,
+    cachedAt: Date.now(),
+  };
+}
+
+/**
+ * Recursively walks ANY X GraphQL JSON payload (HomeTimeline, UserMedia, TweetDetail,
+ * TweetResultByRestId, SearchTimeline, Bookmarks, etc.) and extracts every tweet record,
+ * including nested quoted tweets and retweets.
+ */
+export function extractTweetsFromGraphQL(payload: unknown): TweetRecord[] {
+  const found = new Map<string, TweetRecord>();
+  const visited = new WeakSet<object>();
+
+  function walk(obj: any, depth: number): void {
+    if (!obj || typeof obj !== "object" || depth > 28) return;
+    if (visited.has(obj)) return;
+    visited.add(obj);
+
+    if (Array.isArray(obj)) {
+      for (let i = 0; i < obj.length; i++) {
+        walk(obj[i], depth + 1);
+      }
+      return;
+    }
+
+    const record = extractTweetRecord(obj);
+    if (record) {
+      const existing = found.get(record.tweetId);
+      // Prefer the richer record (with more media items or resolved author)
+      if (
+        !existing ||
+        record.medias.length > existing.medias.length ||
+        (existing.author === "unknown" && record.author !== "unknown")
+      ) {
+        found.set(record.tweetId, record);
+      }
+    }
+
+    const keys = Object.keys(obj);
+    for (let i = 0; i < keys.length; i++) {
+      const val = obj[keys[i]];
+      if (val && typeof val === "object") {
+        walk(val, depth + 1);
+      }
+    }
+  }
+
+  walk(payload, 0);
+  return Array.from(found.values());
+}
+
+/**
+ * Parses public cdn.syndication.twimg.com/tweet-result JSON response (no auth required!).
+ */
+export function parseSyndicationTweet(payload: any): TweetRecord[] {
+  const records: TweetRecord[] = [];
+  if (!payload || typeof payload !== "object") return records;
+
+  function parseOne(t: any): TweetRecord | null {
+    if (!t || typeof t !== "object") return null;
+    const tweetId = String(t.id_str || t.id || "");
+    if (!tweetId) return null;
+
+    const author = String(t.user?.screen_name || "unknown");
+    const authorName = String(t.user?.name || author);
+    const rawMedias = Array.isArray(t.mediaDetails)
+      ? t.mediaDetails
+      : Array.isArray(t.photos)
+        ? t.photos.map((p: any, i: number) => ({
+            id_str: String(p.id || i),
+            type: "photo",
+            media_url_https: p.url,
+            original_info: { width: p.width, height: p.height },
+          }))
+        : [];
+
+    const medias = parseMediaEntities(rawMedias);
+    return {
+      tweetId,
+      author,
+      authorName,
+      createdAt: t.created_at ? String(t.created_at) : undefined,
+      fullText: t.text ? String(t.text) : undefined,
+      medias,
+      quotedTweetId: t.quoted_tweet?.id_str ? String(t.quoted_tweet.id_str) : undefined,
+      cachedAt: Date.now(),
+    };
+  }
+
+  const main = parseOne(payload);
+  if (main) records.push(main);
+  if (payload.quoted_tweet) {
+    const q = parseOne(payload.quoted_tweet);
+    if (q) records.push(q);
+  }
+  return records;
+}
+
+/**
+ * Bounded LRU cache for captured tweet records (prevents unbounded memory growth during long scroll).
+ */
+export class TweetCache {
+  private readonly maxSize: number;
+  private readonly map = new Map<string, TweetRecord>();
+
+  constructor(maxSize = 2000) {
+    this.maxSize = maxSize;
+  }
+
+  put(record: TweetRecord): void {
+    const existing = this.map.get(record.tweetId);
+    if (existing) {
+      // Keep richer media list if new one has none
+      const merged: TweetRecord = {
+        ...existing,
+        ...record,
+        author: record.author !== "unknown" ? record.author : existing.author,
+        medias: record.medias.length >= existing.medias.length ? record.medias : existing.medias,
+      };
+      this.map.delete(record.tweetId);
+      this.map.set(record.tweetId, merged);
+      return;
+    }
+
+    if (this.map.size >= this.maxSize) {
+      const oldestKey = this.map.keys().next().value;
+      if (oldestKey !== undefined) this.map.delete(oldestKey);
+    }
+    this.map.set(record.tweetId, record);
+  }
+
+  putMany(records: TweetRecord[]): number {
+    for (let i = 0; i < records.length; i++) {
+      this.put(records[i]);
+    }
+    return records.length;
+  }
+
+  get(tweetId: string): TweetRecord | undefined {
+    const hit = this.map.get(tweetId);
+    if (!hit) return undefined;
+    // Refresh LRU order
+    this.map.delete(tweetId);
+    this.map.set(tweetId, hit);
+    return hit;
+  }
+
+  get size(): number {
+    return this.map.size;
+  }
+}
+
+/**
+ * Computes the deterministic syndication token used by X's public embed endpoint.
+ */
+export function computeSyndicationToken(tweetId: string): string {
+  const num = Number(tweetId);
+  if (!Number.isFinite(num)) return "0";
+  return ((num / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, "");
+}

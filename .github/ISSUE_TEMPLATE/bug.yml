@@ -1,0 +1,46 @@
+name: Bug
+description: Something does not save, or X looks broken after enabling the script
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use this for failures on x.com / twitter.com. Security reports go through [SECURITY.md](../SECURITY.md), not a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Script @version
+      description: Tampermonkey dashboard → this script → version, or the `@version` line in the installed file.
+    validations:
+      required: true
+  - type: input
+    id: manager
+    attributes:
+      label: Userscript manager
+      placeholder: Tampermonkey 5.x / Violentmonkey / Greasemonkey / AdGuard / Userscripts
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Chrome 131 / Firefox 133 / Edge / Safari
+    validations:
+      required: true
+  - type: dropdown
+    id: install-source
+    attributes:
+      label: Installed from
+      options:
+        - Greasy Fork
+        - GitHub raw / Release
+        - Local dist/x-media-saver.user.js
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Do not paste cookies, auth_token, or a logged-in GraphQL dump.
+    validations:
+      required: true

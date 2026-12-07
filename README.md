@@ -1,0 +1,94 @@
+# X Media Saver
+
+[简体中文](README.zh-CN.md)
+
+Userscript for **one-click save** of images, videos, GIFs, and galleries on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](dist/x-media-saver.user.js)
+
+<p>
+  <img src="docs/images/feed-overlay.png" alt="Timeline overlay download buttons on X Dark" width="720" />
+</p>
+
+## Install
+
+1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), Greasemonkey, AdGuard Extra, or Userscripts (Safari).
+2. **Canonical install (after listing):** the green button on Greasy Fork. That copy auto-updates from Greasy Fork. The script ID goes here once the listing exists — do not invent one.
+3. **This repo, before listing or for development:** open [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) (drag onto the manager dashboard, or “install from file”). After the `release` branch exists, managers can install from the raw URL on that branch; they will keep checking **that same URL**.
+4. Reload X. Hover a photo or video: a circular save button appears (default top-right).
+
+A local file install does not auto-update. Reinstall `dist/` after you build, or install from a URL. How we publish: [docs/RELEASING.md](docs/RELEASING.md).
+
+## Features
+
+- Overlay per photo / video / GIF, plus **Save All** on the tweet action bar
+- **Media types**: turn photos, videos, GIFs on or off independently — disabled kinds get no button
+- **Button position**: four corners and 0–96px inset, so it does not sit on top of other scripts
+- **Original / JPG / WebP**: JPG and WebP are transcoded locally (canvas), not only a CDN `format=` rewrite
+- Highest-bitrate MP4 from `video.twimg.com` when the tweet payload has it
+- Filename templates (`TEMPLATE_TOKENS` in `src/constants.ts`) and four presets
+- Download history (per media or per tweet); optional import of Twitter Click'n'Save JSON
+- GraphQL cache from the page, then `TweetResultByRestId`, then public syndication fallback
+- Settings in Shadow DOM; zh-CN / English / Japanese from the browser locale
+- `Alt+S` opens settings; `S` in the photo lightbox saves; `Shift+click` copies the direct URL
+
+<p>
+  <img src="docs/images/settings-dark.png" alt="Settings panel on X Lights Out" width="360" />
+  <img src="docs/images/settings-dim.png" alt="Filename tab on X Dim" width="360" />
+  <img src="docs/images/settings-light.png" alt="History tab on X Light" width="360" />
+  <img src="docs/images/settings-download.png" alt="Download tab on X Lights Out" width="360" />
+</p>
+
+## How it works
+
+```text
+X page fetch/XHR  →  page-world hook  →  tweet cache
+user click        →  resolver (cache → GraphQL → syndication)
+                  →  download queue + optional transcode
+                  →  history in GM storage / IndexedDB / localStorage
+```
+
+The hook runs in the **page** realm so Tampermonkey’s sandbox never touches X’s `Request` objects. Architecture and the live feature list: [PROJECT.md](PROJECT.md). Terms: [GLOSSARY.md](GLOSSARY.md).
+
+## Development
+
+Commands live in `package.json`. `npm test` builds `dist/x-media-saver.user.js`, then unit tests, then headless Chrome e2e. Agent constraints: [AGENTS.md](AGENTS.md). How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## FAQ
+
+**Timeline images went blank after I enabled the script.**  
+That was the 1.0.0 sandbox-`fetch` bug. Current builds patch `fetch` only in the page world. Reinstall `dist/x-media-saver.user.js` ≥ 1.0.1 and hard-refresh X.
+
+**The button covers another extension.**  
+Settings → General → button corner and offsets.
+
+**I only want videos.**  
+Settings → General → media types: leave Videos on, turn Photos and GIFs off. Save All follows the same filter.
+
+**I picked JPG but the file is still PNG.**  
+Need ≥ 1.0.4. The script sniffs magic bytes and re-encodes; a `format=jpg` URL is not enough if the CDN still returns PNG.
+
+**Does this send my timeline to a server?**  
+No. See [PRIVACY.md](PRIVACY.md).
+
+## Docs
+
+| File | What it is |
+|---|---|
+| [README.zh-CN.md](README.zh-CN.md) | Chinese README |
+| [PRIVACY.md](PRIVACY.md) / [PRIVACY.zh-CN.md](PRIVACY.zh-CN.md) | What the script reads and stores |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability |
+| [AGENTS.md](AGENTS.md) | Gates and gotchas for agents |
+| [PROJECT.md](PROJECT.md) | Layout, data flow, capability inventory |
+| [GLOSSARY.md](GLOSSARY.md) | Domain words used in this repo |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Dev setup and docs hygiene |
+| [CHANGELOG.md](CHANGELOG.md) | Keep a Changelog |
+| [CREDITS.md](CREDITS.md) | Prior art and trademarks |
+| [docs/detection-audit.md](docs/detection-audit.md) | X DOM / GraphQL reliability tiers |
+| [docs/RELEASING.md](docs/RELEASING.md) | Greasy Fork + GitHub Release |
+| [docs/greasyfork.md](docs/greasyfork.md) | Greasy Fork additional info |
+
+## License
+
+[MIT](LICENSE). Not affiliated with X Corp. Prior art: [CREDITS.md](CREDITS.md).

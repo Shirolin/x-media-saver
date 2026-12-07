@@ -1,0 +1,407 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { clampButtonOffset, isMediaKindEnabled } from "../../src/constants.ts";
+import {
+  needsImageTranscode,
+  sniffImageExtFromBytes,
+} from "../../src/image-transcode.ts";
+import { ConcurrentQueue } from "../../src/downloader.ts";
+import {
+  extensionFromMimeOrUrl,
+  extractMediaNameFromUrl,
+  renderFilename,
+  sanitizeFilename,
+} from "../../src/filename.ts";
+import { HistoryManager, type HistoryStorageAdapter } from "../../src/history.ts";
+import {
+  buildPhotoFallbackChain,
+  deriveGifMp4Url,
+  extractMediaKeyFromUrl,
+  extractStatusInfoFromUrl,
+} from "../../src/media-resolver.ts";
+import {
+  computeSyndicationToken,
+  extractTweetsFromGraphQL,
+  normalizePhotoUrl,
+  parseSyndicationTweet,
+  selectVideoVariant,
+  TweetCache,
+} from "../../src/parser.ts";
+import { buildPageHookSource } from "../../src/interceptor.ts";
+import { classifyXBackgroundColor } from "../../src/theme.ts";
+
+class MemoryStorage implements HistoryStorageAdapter {
+  private store = new Map<string, unknown>();
+  async getValue<T>(key: string, fallback: T): Promise<T> {
+    return this.store.has(key) ? (structuredClone(this.store.get(key)) as T) : fallback;
+  }
+  async setValue<T>(key: string, value: T): Promise<void> {
+    this.store.set(key, structuredClone(value));
+  }
+}
+
+describe("filename engine", () => {
+  it("renders ordered template with UTC date and media index", () => {
+    const out = renderFilename("[x] {author}—{date}—{tweetId}—{index}_{mediaName}.{ext}", {
+      author: "@SpaceX",
+      tweetId: "2126661268379426976",
+      mediaName: "HYNrHZ_XUAAtPhd",
+      index: 2,
+      type: "photo",
+      date: "2026-11-28T15:55:00Z",
+      timezone: "utc",
+      ext: "jpg",
+    });
+    assert.equal(out, "[x] SpaceX—2026.11.28—2126661268379426976—2_HYNrHZ_XUAAtPhd.jpg");
+  });
+
+  it("sanitizes Windows-illegal characters, reserved names, and extreme lengths", () => {
+    assert.equal(sanitizeFilename('bad<>:"/\\|?*name.jpg'), "bad_________name.jpg");
+    assert.equal(sanitizeFilename("CON.mp4"), "_CON.mp4");
+    const huge = `${"a".repeat(250)}.png`;
+    const clamped = sanitizeFilename(huge, 100);
+    assert.ok(clamped.length <= 100);
+    assert.ok(clamped.endsWith(".png"));
+  });
+
+  it("resolves extensions from MIME and query params", () => {
+    assert.equal(extensionFromMimeOrUrl("image/jpeg; charset=utf-8"), "jpg");
+    assert.equal(extensionFromMimeOrUrl("video/mp4"), "mp4");
+    assert.equal(
+      extensionFromMimeOrUrl(null, "https://pbs.twimg.com/media/Abc123?format=png&name=orig"),
+      "png"
+    );
+    assert.equal(
+      extractMediaNameFromUrl("https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd.jpg?name=large"),
+      "HYNrHZ_XUAAtPhd"
+    );
+  });
+});
+
+describe("GraphQL & Syndication parser + LRU cache", () => {
+  it("extracts TweetWithVisibilityResults, 2026 user.core schema, QRT, and highest bitrate MP4", () => {
+    const payload = {
+      data: {
+        tweetResult: {
+          result: {
+            __typename: "TweetWithVisibilityResults",
+            tweet: {
+              rest_id: "2126661268379426976",
+              core: {
+                user_results: {
+                  result: {
+                    core: { screen_name: "scarlettzen1", name: "Scarlett" },
+                  },
+                },
+              },
+              legacy: {
+                created_at: "Sat Nov 28 15:55:00 +0000 2026",
+                full_text: "Main video post",
+                extended_entities: {
+                  media: [
+                    {
+                      id_str: "2126661000000000001",
+                      type: "video",
+                      media_url_https: "https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd.jpg",
+                      video_info: {
+                        variants: [
+                          { content_type: "application/x-mpegURL", url: "https://video.twimg.com/a.m3u8" },
+                          { bitrate: 632000, content_type: "video/mp4", url: "https://video.twimg.com/lo.mp4" },
+                          { bitrate: 2176000, content_type: "video/mp4", url: "https://video.twimg.com/mid.mp4" },
+                          { bitrate: 5184000, content_type: "video/mp4", url: "https://video.twimg.com/hi.mp4" },
+                        ],
+                      },
+                    },
+                  ],
+                },
+              },
+              quoted_status_result: {
+                result: {
+                  rest_id: "2126623911911784658",
+                  core: {
+                    user_results: {
+                      result: {
+                        legacy: { screen_name: "quoted_author", name: "Quoted" },
+                      },
+                    },
+                  },
+                  legacy: {
+                    extended_entities: {
+                      media: [
+                        {
+                          id_str: "2126623000000000002",
+                          type: "photo",
+                          media_url_https: "https://pbs.twimg.com/media/HYKWrjvW4AA5a0B.jpg",
+                        },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const records = extractTweetsFromGraphQL(payload);
+    assert.equal(records.length, 2);
+
+    const main = records.find((r) => r.tweetId === "2126661268379426976");
+    assert.ok(main);
+    assert.equal(main.author, "scarlettzen1");
+    assert.equal(main.medias.length, 1);
+    assert.equal(main.medias[0].downloadUrl, "https://video.twimg.com/hi.mp4");
+    assert.equal(selectVideoVariant(main.medias[0].variants, "balanced")?.url, "https://video.twimg.com/mid.mp4");
+
+    const quoted = records.find((r) => r.tweetId === "2126623911911784658");
+    assert.ok(quoted);
+    assert.equal(quoted.author, "quoted_author");
+    assert.equal(
+      quoted.medias[0].downloadUrl,
+      "https://pbs.twimg.com/media/HYKWrjvW4AA5a0B?format=jpg&name=orig"
+    );
+  });
+
+  it("extracts unified_card media entities", () => {
+    const payload = {
+      data: {
+        tweetResult: {
+          result: {
+            rest_id: "1999999999999999999",
+            core: { user_results: { result: { legacy: { screen_name: "card_user" } } } },
+            legacy: { full_text: "Card tweet" },
+            card: {
+              legacy: {
+                binding_values: [
+                  {
+                    key: "unified_card",
+                    value: {
+                      string_value: JSON.stringify({
+                        media_entities: {
+                          "3_1": {
+                            id_str: "1001",
+                            type: "photo",
+                            media_url_https: "https://pbs.twimg.com/media/CardImg01.png",
+                          },
+                        },
+                      }),
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+    const [rec] = extractTweetsFromGraphQL(payload);
+    assert.equal(rec.medias.length, 1);
+    assert.equal(rec.medias[0].downloadUrl, "https://pbs.twimg.com/media/CardImg01?format=png&name=orig");
+  });
+
+  it("parses public syndication payload and computes deterministic token", () => {
+    const token = computeSyndicationToken("2126661268379426976");
+    assert.ok(token.length > 0 && !token.includes("."));
+
+    const recs = parseSyndicationTweet({
+      id_str: "1805456475893928166",
+      user: { screen_name: "kirachem", name: "Kira" },
+      mediaDetails: [
+        {
+          id_str: "1805450004041285634",
+          type: "video",
+          media_url_https: "https://pbs.twimg.com/media/GQ4_SPoakAAnW8e.jpg",
+          video_info: {
+            variants: [{ bitrate: 1000000, content_type: "video/mp4", url: "https://video.twimg.com/v.mp4" }],
+          },
+        },
+      ],
+    });
+    assert.equal(recs.length, 1);
+    assert.equal(recs[0].author, "kirachem");
+    assert.equal(recs[0].medias[0].downloadUrl, "https://video.twimg.com/v.mp4");
+  });
+
+  it("evicts oldest entries in bounded LRU TweetCache", () => {
+    const cache = new TweetCache(2);
+    cache.put({ tweetId: "1", author: "a", authorName: "a", medias: [], cachedAt: 1 });
+    cache.put({ tweetId: "2", author: "b", authorName: "b", medias: [], cachedAt: 2 });
+    // Access "1" to refresh its recency
+    assert.ok(cache.get("1"));
+    cache.put({ tweetId: "3", author: "c", authorName: "c", medias: [], cachedAt: 3 });
+    assert.equal(cache.size, 2);
+    assert.equal(cache.get("2"), undefined);
+    assert.ok(cache.get("1"));
+    assert.ok(cache.get("3"));
+  });
+});
+
+describe("media resolver helpers", () => {
+  it("builds photo fallback chain and normalizes legacy URLs", () => {
+    assert.equal(
+      normalizePhotoUrl("https://pbs.twimg.com/media/EXLtL49UYAA7vCG.jpg:large", "orig"),
+      "https://pbs.twimg.com/media/EXLtL49UYAA7vCG?format=jpg&name=orig"
+    );
+
+    const chain = buildPhotoFallbackChain(
+      "https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd?format=webp&name=small",
+      "jpg"
+    );
+    assert.equal(chain[0].url, "https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd?format=jpg&name=orig");
+    assert.equal(chain[0].isSample, false);
+    assert.ok(chain.some((c) => c.url.includes("format=png&name=orig") && !c.isSample));
+    assert.ok(chain.some((c) => c.url.includes("name=large") && c.isSample));
+
+    const webpChain = buildPhotoFallbackChain(
+      "https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd?format=jpg&name=small",
+      "webp"
+    );
+    assert.equal(
+      webpChain[0].url,
+      "https://pbs.twimg.com/media/HYNrHZ_XUAAtPhd?format=webp&name=orig"
+    );
+  });
+
+  it("sniffs image bytes and decides when local transcode is required", () => {
+    const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10);
+    const png = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+    const webp = Uint8Array.of(
+      0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50
+    );
+    assert.equal(sniffImageExtFromBytes(jpeg), "jpg");
+    assert.equal(sniffImageExtFromBytes(png), "png");
+    assert.equal(sniffImageExtFromBytes(webp), "webp");
+    assert.equal(needsImageTranscode("png", "jpg"), true);
+    assert.equal(needsImageTranscode("webp", "jpg"), true);
+    assert.equal(needsImageTranscode("jpg", "jpg"), false);
+    assert.equal(needsImageTranscode("png", "original"), false);
+    assert.equal(needsImageTranscode("jpg", "webp"), true);
+    assert.equal(needsImageTranscode("webp", "webp"), false);
+  });
+
+  it("derives direct GIF MP4 URL from tweet_video_thumb poster without API call", () => {
+    assert.equal(
+      deriveGifMp4Url("https://pbs.twimg.com/tweet_video_thumb/GX12345ab.jpg"),
+      "https://video.twimg.com/tweet_video/GX12345ab.mp4"
+    );
+    assert.equal(deriveGifMp4Url("https://pbs.twimg.com/media/RegularImg.jpg"), null);
+  });
+
+  it("extracts stable media keys & status info", () => {
+    assert.equal(
+      extractMediaKeyFromUrl("https://pbs.twimg.com/media/HXBS_RyWMAAE_VR?format=jpg&name=small"),
+      "HXBS_RyWMAAE_VR"
+    );
+    assert.equal(
+      extractMediaKeyFromUrl("https://pbs.twimg.com/ext_tw_video_thumb/1418673666997489670/pu/img/x.jpg"),
+      "1418673666997489670"
+    );
+    assert.deepEqual(
+      extractStatusInfoFromUrl("https://x.com/SpaceX/status/1418667693016711170/photo/1"),
+      { author: "SpaceX", tweetId: "1418667693016711170" }
+    );
+  });
+});
+
+describe("O(1) HistoryManager & AlttiRi JSON compatibility", () => {
+  it("imports AlttiRi Click'n'Save export JSON and performs fast O(1) lookups at 10k scale", async () => {
+    const history = new HistoryManager(new MemoryStorage());
+    await history.init();
+
+    const bulkImages = Array.from({ length: 10000 }, (_, i) => `IMG_${i}`);
+    await history.replaceFromJson({
+      "ujs-twitter-click-n-save-downloaded-image-names": bulkImages,
+      "ujs-twitter-click-n-save-downloaded-video-tweet-ids": ["111222333", "444555666-1"],
+      "ujs-twitter-click-n-save-downloaded-image-tweet-ids": ["999888777"],
+    });
+
+    assert.equal(history.getStats().images, 10000);
+    assert.equal(history.getStats().videos, 2);
+
+    const start = performance.now();
+    for (let i = 0; i < 2000; i++) {
+      assert.equal(history.hasImage(`IMG_${i * 4}`, undefined, "media"), true);
+      assert.equal(history.hasImage(`MISSING_${i}`, undefined, "media"), false);
+    }
+    const elapsedMs = performance.now() - start;
+    assert.ok(elapsedMs < 50, `Expected O(1) lookups < 50ms, got ${elapsedMs.toFixed(2)}ms`);
+
+    // Merge additional native XMS export
+    await history.mergeFromJson({
+      version: 1,
+      images: ["IMG_0", "NEW_IMG_1"],
+      videos: ["777888999"],
+      tweets: [],
+    });
+    assert.equal(history.getStats().images, 10001);
+    assert.equal(history.getStats().videos, 3);
+  });
+});
+
+describe("page-world network hook", () => {
+  it("calls the original fetch with unmodified arguments before reading the request", () => {
+    const src = buildPageHookSource("xms:net-capture");
+    const fetchIdx = src.indexOf("window.fetch = function");
+    const origCallIdx = src.indexOf("origFetch.apply(this, arguments)", fetchIdx);
+    const inspectIdx = src.indexOf("urlOf(arguments[0])", origCallIdx);
+    assert.ok(fetchIdx >= 0 && origCallIdx > fetchIdx);
+    assert.ok(inspectIdx > origCallIdx, "must not inspect Request objects before origFetch runs");
+    assert.equal(src.includes("targetWin.fetch"), false);
+    assert.equal(src.includes("JSON.stringify"), true);
+  });
+});
+
+describe("Theme classifier & ConcurrentQueue", () => {
+  it("classifies X Light, Dim, and Lights Out background colors accurately", () => {
+    assert.equal(classifyXBackgroundColor("rgb(255, 255, 255)"), "light");
+    assert.equal(classifyXBackgroundColor("rgb(21, 32, 43)"), "dim");
+    assert.equal(classifyXBackgroundColor("rgb(0, 0, 0)"), "dark");
+  });
+
+  it("enables overlay kinds independently from settings", () => {
+    const allOn = { enablePhotos: true, enableVideos: true, enableGifs: true };
+    assert.equal(isMediaKindEnabled(allOn, "photo"), true);
+    assert.equal(isMediaKindEnabled({ ...allOn, enablePhotos: false }, "photo"), false);
+    assert.equal(isMediaKindEnabled({ ...allOn, enablePhotos: false }, "banner"), false);
+    assert.equal(isMediaKindEnabled({ ...allOn, enableVideos: false }, "video"), false);
+    assert.equal(isMediaKindEnabled({ ...allOn, enableGifs: false }, "animated_gif"), false);
+    assert.equal(
+      isMediaKindEnabled({ enablePhotos: false, enableVideos: true, enableGifs: false }, "multi"),
+      true
+    );
+    assert.equal(
+      isMediaKindEnabled({ enablePhotos: false, enableVideos: false, enableGifs: false }, "multi"),
+      false
+    );
+  });
+
+  it("clamps download-button inset to 0–96px", () => {
+    assert.equal(clampButtonOffset(24), 24);
+    assert.equal(clampButtonOffset(-8), 0);
+    assert.equal(clampButtonOffset(200), 96);
+    assert.equal(clampButtonOffset("12.6"), 13);
+    assert.equal(clampButtonOffset("nope", 10), 10);
+  });
+
+  it("bounds max concurrency accurately in ConcurrentQueue", async () => {
+    const q = new ConcurrentQueue(2);
+    let running = 0;
+    let peak = 0;
+
+    const tasks = Array.from({ length: 6 }, (_, i) =>
+      q.enqueue(async () => {
+        running++;
+        peak = Math.max(peak, running);
+        await new Promise((r) => setTimeout(r, 20));
+        running--;
+        return i;
+      })
+    );
+
+    const results = await Promise.all(tasks);
+    assert.deepEqual(results, [0, 1, 2, 3, 4, 5]);
+    assert.equal(peak, 2);
+  });
+});

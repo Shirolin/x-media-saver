@@ -1,0 +1,64 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: oven-sh/setup-bun@v2
+      - name: Build, meta lint, unit tests
+        run: npm run test:ci
+      - name: Tag must match package.json version
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "tag v$TAG does not match package.json $PKG"
+            exit 1
+          fi
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/x-media-saver.user.js
+          generate_release_notes: true
+      - name: Push dist to release branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          staging="$(mktemp -d)"
+          mkdir -p "$staging/docs/images"
+          cp dist/x-media-saver.user.js "$staging/"
+          cp docs/greasyfork.md docs/greasyfork.zh-CN.md "$staging/docs/"
+          cp docs/images/* "$staging/docs/images/"
+          if git fetch origin release && git show-ref --verify --quiet refs/remotes/origin/release; then
+            git checkout -B release origin/release
+          else
+            git checkout --orphan release
+            git rm -rf --cached . >/dev/null 2>&1 || true
+            git clean -fdx -e dist -e docs -e .git >/dev/null 2>&1 || true
+          fi
+          mkdir -p dist docs/images
+          cp "$staging/x-media-saver.user.js" dist/
+          cp "$staging/docs/"*.md docs/
+          cp "$staging/docs/images/"* docs/images/
+          git add dist/x-media-saver.user.js docs/greasyfork.md docs/greasyfork.zh-CN.md docs/images
+          if git diff --cached --quiet; then
+            echo "release branch already has this dist"
+            exit 0
+          fi
+          git commit -m "release ${GITHUB_REF_NAME}"
+          git push origin HEAD:release

@@ -1,0 +1,25 @@
+{
+  "name": "x-media-saver",
+  "version": "1.0.6",
+  "description": "High-performance, theme-adaptive, high-compatibility X (Twitter) media downloader userscript",
+  "type": "module",
+  "private": true,
+  "author": "Shirolin",
+  "license": "MIT",
+  "homepage": "https://github.com/Shirolin/x-media-saver",
+  "bugs": {
+    "url": "https://github.com/Shirolin/x-media-saver/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Shirolin/x-media-saver.git"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "lint:meta": "node scripts/lint-meta.mjs",
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:e2e": "node tests/e2e/browser-verify.mjs",
+    "test:ci": "node scripts/build.mjs && node scripts/lint-meta.mjs && node --test tests/unit/*.test.ts",
+    "test": "node scripts/build.mjs && node scripts/lint-meta.mjs && node --test tests/unit/*.test.ts && node tests/e2e/browser-verify.mjs"
+  }
+}
