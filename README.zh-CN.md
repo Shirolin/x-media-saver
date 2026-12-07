@@ -5,7 +5,8 @@
 给 [x.com](https://x.com) / [twitter.com](https://twitter.com) 的 **userscript**：时间线、详情、灯箱里一键保存图片、视频、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](dist/x-media-saver.user.js)
+[![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)
+[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
 
 <p>
   <img src="docs/images/feed-overlay.png" alt="X 深色时间线的下载按钮" width="720" />
@@ -14,11 +15,11 @@
 ## 安装
 
 1. 先装脚本管理器：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/)、Greasemonkey、AdGuard Extra，或 Userscripts（Safari）。
-2. **正式安装（上架后）：** Greasy Fork 页面的绿色按钮。这份副本只从 Greasy Fork 更新。脚本数字 ID 有了再填进 README，不要编造。
-3. **上架前 / 开发：** 打开 [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js)（拖进管理器，或「从文件安装」）。`release` 分支存在之后，也可以用该分支的 raw URL 安装；管理器之后一直向**当初那个 URL** 查更新。
+2. **正式安装：** [Greasy Fork — X Media Saver](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver) 的绿色按钮。这份副本只从 Greasy Fork 更新。
+3. **GitHub：** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) 或 `release` 分支上的 raw 文件。管理器之后一直向**当初那个 URL** 查更新。
 4. 刷新 X。鼠标移到图或视频上，配置的角落（默认右上）会出现圆形保存按钮。
 
-从本地文件安装不会自动更新。build 之后要重装 `dist/`，或改成从 URL 安装。发版流程：[docs/RELEASING.md](docs/RELEASING.md)。
+从本地 [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) 安装不会自动更新。发版流程：[docs/RELEASING.md](docs/RELEASING.md)。
 
 ## 功能
 

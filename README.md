@@ -5,7 +5,8 @@
 Userscript for **one-click save** of images, videos, GIFs, and galleries on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](dist/x-media-saver.user.js)
+[![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/en/scripts/609511-x-media-saver)
+[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
 
 <p>
   <img src="docs/images/feed-overlay.png" alt="Timeline overlay download buttons on X Dark" width="720" />
@@ -14,11 +15,11 @@ Userscript for **one-click save** of images, videos, GIFs, and galleries on [x.c
 ## Install
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), Greasemonkey, AdGuard Extra, or Userscripts (Safari).
-2. **Canonical install (after listing):** the green button on Greasy Fork. That copy auto-updates from Greasy Fork. The script ID goes here once the listing exists — do not invent one.
-3. **This repo, before listing or for development:** open [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) (drag onto the manager dashboard, or “install from file”). After the `release` branch exists, managers can install from the raw URL on that branch; they will keep checking **that same URL**.
+2. **Canonical install:** the green button on [Greasy Fork — X Media Saver](https://greasyfork.org/en/scripts/609511-x-media-saver). That copy auto-updates from Greasy Fork.
+3. **GitHub:** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) or the raw file on the `release` branch. Managers keep checking **the URL you installed from**.
 4. Reload X. Hover a photo or video: a circular save button appears (default top-right).
 
-A local file install does not auto-update. Reinstall `dist/` after you build, or install from a URL. How we publish: [docs/RELEASING.md](docs/RELEASING.md).
+A local file install of [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) does not auto-update. How we publish: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Features
 

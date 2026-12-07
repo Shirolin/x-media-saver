@@ -51,7 +51,7 @@
 6. 在 Greasy Fork 用户页的 [webhook-info](https://greasyfork.org/en/users/webhook-info) 复制 Payload URL，到 GitHub 仓库 Settings → Webhooks：
    - Content type: `application/json`
    - 事件：`push`（以及可选 `release`）
-7. 把得到的脚本数字 ID 写进 README 的安装徽章（现在是占位）。不要编造 ID。
+7. 把得到的脚本数字 ID 写进 README 的安装徽章。当前 listing：https://greasyfork.org/scripts/609511-x-media-saver （ID `609511`）。Webhook Payload URL 在 [webhook-info](https://greasyfork.org/zh-CN/users/webhook-info)，GitHub 仓库 Settings → Webhooks 已接 `push`。
 
 `@connect *` 不是 `@antifeature`。它和已知的 `pbs.twimg.com` / `video.twimg.com` 写在一起，是 Tampermonkey 文档里「常见域名 + `*` 才能出现 Always allow all domains」的写法。附加说明里要写清：只请求从推文媒体解析出的 URL。
 
