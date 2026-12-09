@@ -1,8 +1,8 @@
-# X Media Saver
+# X Media Saver — Twitter / X Image & Video Downloader
 
-[简体中文](README.zh-CN.md)
+**Twitter / X (推特) media downloader** userscript for [x.com](https://x.com) and [twitter.com](https://twitter.com): one-click save of original images, highest-bitrate MP4 videos, GIFs, and multi-photo galleries. Overlay buttons follow X Light / Dim / Lights Out.
 
-Userscript to **download Twitter / X images, videos, GIFs, and galleries** in one click on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out. Install from [Greasy Fork](https://greasyfork.org/en/scripts/609511-x-media-saver) with Tampermonkey or Violentmonkey.
+[简体中文](README.zh-CN.md) · [Install on Greasy Fork](https://greasyfork.org/en/scripts/609511-x-media-saver) (Tampermonkey / Violentmonkey)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/en/scripts/609511-x-media-saver)
@@ -12,10 +12,10 @@ Userscript to **download Twitter / X images, videos, GIFs, and galleries** in on
   <img src="docs/images/feed-overlay.png" alt="Twitter / X timeline with one-click image and video download buttons" width="720" />
 </p>
 
-## Install
+## Download Twitter / X images, videos, and GIFs
 
 1. Install a userscript manager: [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), Greasemonkey, AdGuard Extra, or Userscripts (Safari).
-2. **Canonical install:** the green button on [Greasy Fork — X Media Saver](https://greasyfork.org/en/scripts/609511-x-media-saver). That copy auto-updates from Greasy Fork.
+2. **Canonical install:** the green button on [Greasy Fork — Twitter / X Media Saver](https://greasyfork.org/en/scripts/609511-x-media-saver). That copy auto-updates from Greasy Fork.
 3. **GitHub:** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) or the raw file on the `release` branch. Managers keep checking **the URL you installed from**.
 4. Reload X. Hover a photo or video: a circular save button appears (default top-right).
 
@@ -23,7 +23,7 @@ A local file install of [`dist/x-media-saver.user.js`](dist/x-media-saver.user.j
 
 ## Features
 
-- Overlay per photo / video / GIF, plus **Save All** on the tweet action bar
+- Save button on each Twitter / X photo, video, or GIF, plus **Save All** on the tweet action bar
 - **Media types**: turn photos, videos, GIFs on or off independently — disabled kinds get no button
 - **Button position**: four corners and 0–96px inset, so it does not sit on top of other scripts
 - **Original / JPG / WebP**: JPG and WebP are transcoded locally (canvas), not only a CDN `format=` rewrite
@@ -35,10 +35,10 @@ A local file install of [`dist/x-media-saver.user.js`](dist/x-media-saver.user.j
 - `Alt+S` opens settings; `S` in the photo lightbox saves; `Shift+click` copies the direct URL
 
 <p>
-  <img src="docs/images/settings-dark.png" alt="Settings panel on X Lights Out" width="360" />
-  <img src="docs/images/settings-dim.png" alt="Filename tab on X Dim" width="360" />
-  <img src="docs/images/settings-light.png" alt="History tab on X Light" width="360" />
-  <img src="docs/images/settings-download.png" alt="Download tab on X Lights Out" width="360" />
+  <img src="docs/images/settings-dark.png" alt="Twitter downloader settings on X Lights Out" width="360" />
+  <img src="docs/images/settings-dim.png" alt="Twitter filename template settings on X Dim" width="360" />
+  <img src="docs/images/settings-light.png" alt="Twitter download history on X Light" width="360" />
+  <img src="docs/images/settings-download.png" alt="Twitter / X download options on X Lights Out" width="360" />
 </p>
 
 ## How it works
@@ -57,6 +57,18 @@ The hook runs in the **page** realm so Tampermonkey’s sandbox never touches X�
 Commands live in `package.json`. `npm test` builds `dist/x-media-saver.user.js`, then unit tests, then headless Chrome e2e. Agent constraints: [AGENTS.md](AGENTS.md). How to send a change: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## FAQ
+
+**How do I download original Twitter / X images?**  
+Hover the photo, click the overlay. The script prefers the orig CDN URL, not the timeline thumbnail.
+
+**How do I download Twitter videos as MP4?**  
+Same overlay on the video. If the tweet payload lists variants, it picks the highest-bitrate MP4 from `video.twimg.com`.
+
+**Can I save every image in a tweet at once?**  
+Yes — **Save All** on the action bar when the tweet has two or more enabled media items.
+
+**Is this a Twitter Click'n'Save alternative?**  
+Same job (overlay save, filenames, history). History import understands Click'n'Save JSON. This repo is a separate TypeScript implementation, not a fork. See [CREDITS.md](CREDITS.md).
 
 **Timeline images went blank after I enabled the script.**  
 That was the 1.0.0 sandbox-`fetch` bug. Current builds patch `fetch` only in the page world. Reinstall `dist/x-media-saver.user.js` ≥ 1.0.1 and hard-refresh X.

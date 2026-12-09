@@ -1,8 +1,8 @@
-# X Media Saver
+# X Media Saver — 推特 / Twitter / X 图片视频下载
 
-[English](README.md)
+**推特图片视频下载**油猴脚本，在 [x.com](https://x.com) / [twitter.com](https://twitter.com) 时间线、推文详情、灯箱里一键保存原图、最高码率 MP4、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。
 
-给 [x.com](https://x.com) / [twitter.com](https://twitter.com) 的 **油猴脚本**：在 Twitter / X（推特）时间线、详情、灯箱里一键下载保存图片、视频、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。安装用 [Greasy Fork](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver) + Tampermonkey / Violentmonkey。
+[English](README.md) · [在 Greasy Fork 安装](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)（Tampermonkey / Violentmonkey）
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)
@@ -12,10 +12,10 @@
   <img src="docs/images/feed-overlay.png" alt="Twitter / X（推特）时间线上的图片视频下载按钮" width="720" />
 </p>
 
-## 安装
+## 下载 Twitter / X（推特）图片、视频、GIF
 
 1. 先装脚本管理器：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/)、Greasemonkey、AdGuard Extra，或 Userscripts（Safari）。
-2. **正式安装：** [Greasy Fork — X Media Saver](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver) 的绿色按钮。这份副本只从 Greasy Fork 更新。
+2. **正式安装：** [Greasy Fork — 推特图片视频下载](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver) 的绿色按钮。这份副本只从 Greasy Fork 更新。
 3. **GitHub：** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) 或 `release` 分支上的 raw 文件。管理器之后一直向**当初那个 URL** 查更新。
 4. 刷新 X。鼠标移到图或视频上，配置的角落（默认右上）会出现圆形保存按钮。
 
@@ -23,7 +23,7 @@
 
 ## 功能
 
-- 每张图 / 每个视频 / 每个 GIF 一颗 overlay 按钮；推文操作栏有 **Save All**
+- 每张推特图片 / 视频 / GIF 一颗保存按钮；多图推文操作栏有 **Save All**
 - **识别的媒体类型**：图片、视频、GIF 分开开关，关掉的类型不挂按钮
 - **按钮位置**：四角 + 0–96px 边距，避免和别的脚本/插件叠在一起
 - **原图 / JPG / WebP**：JPG、WebP 在本地 canvas 转码，不只改 CDN 的 `format=`
@@ -35,10 +35,10 @@
 - `Alt+S` 开关设置；灯箱里 `S` 保存当前图；`Shift+点击` 复制直链
 
 <p>
-  <img src="docs/images/settings-dark.png" alt="Lights Out 设置面板" width="360" />
-  <img src="docs/images/settings-dim.png" alt="Dim 文件名页" width="360" />
-  <img src="docs/images/settings-light.png" alt="Light 历史页" width="360" />
-  <img src="docs/images/settings-download.png" alt="Lights Out 下载页" width="360" />
+  <img src="docs/images/settings-dark.png" alt="推特下载脚本设置面板（Lights Out）" width="360" />
+  <img src="docs/images/settings-dim.png" alt="推特文件名模板设置（Dim）" width="360" />
+  <img src="docs/images/settings-light.png" alt="推特下载历史（Light）" width="360" />
+  <img src="docs/images/settings-download.png" alt="Twitter / X 下载选项（Lights Out）" width="360" />
 </p>
 
 ## 原理
@@ -57,6 +57,18 @@ X 页面 fetch/XHR  →  page-world hook  →  tweet cache
 命令以 `package.json` 为准。`npm test` = 编译 `dist/x-media-saver.user.js` → unit → 无头 Chrome e2e。给 agent 的门禁和坑：[AGENTS.md](AGENTS.md)。改代码：[CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 常见问题
+
+**怎么下载推特原图？**  
+鼠标移到图上点 overlay。脚本走 orig CDN，不是时间线缩略图。
+
+**怎么下载 Twitter / X 视频成 MP4？**  
+视频上同一颗按钮。推文 payload 里有多种码率时，选 `video.twimg.com` 最高码率 MP4。
+
+**多图推文怎么一次保存？**  
+操作栏的 **Save All**（当前推文至少 2 个已开启类型的媒体）。
+
+**和 Twitter Click'n'Save 什么关系？**  
+同一类工具（按钮、文件名、历史）。历史可以导入 Click'n'Save 的 JSON。本仓库是另一套 TypeScript 实现，不是 fork。见 [CREDITS.md](CREDITS.md)。
 
 **启用脚本后时间线图片全白。**  
 1.0.0 把 sandbox 的 `fetch` 挂到了页面上。现在的包只在 MAIN realm 挂钩。重装 `dist/x-media-saver.user.js` ≥ 1.0.1，再强制刷新 X。

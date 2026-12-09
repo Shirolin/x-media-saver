@@ -6,6 +6,10 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub README / About：标题和 FAQ 写清 Twitter / X（推特）图片、视频下载，补 topic。
+
 ## [1.0.9] - 2026-12-09
 
 ### Changed
