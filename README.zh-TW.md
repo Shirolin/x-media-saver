@@ -1,60 +1,64 @@
-# X Media Saver — 推特 / Twitter / X 圖片影片下載
+# X Media Saver
 
-**推特圖片影片下載**油猴腳本，在 [x.com](https://x.com) / [twitter.com](https://twitter.com) 時間軸、推文詳情、燈箱裡一鍵儲存原圖、最高位元率 MP4、GIF 和組圖。按鈕和設定面板跟 X 的 Light / Dim / Lights Out 走。
+在 [x.com](https://x.com) / [twitter.com](https://twitter.com) **一鍵儲存圖片、影片、GIF 和組圖**。按鈕和設定跟 X 的 Light、Dim、Lights Out 走。
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [在 Greasy Fork 安裝](https://greasyfork.org/zh-TW/scripts/609511-x-media-saver)（Tampermonkey / Violentmonkey）
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/zh-TW/scripts/609511-x-media-saver)
-[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p>
-  <img src="docs/images/feed-overlay.png" alt="Twitter / X（推特）時間軸上的圖片影片下載按鈕" width="720" />
+  <img src="docs/images/feed-overlay.png" alt="時間軸上圖片和影片的下載按鈕" width="720" />
 </p>
 
-## 下載 Twitter / X（推特）圖片、影片、GIF
+## 安裝
 
-1. 先裝腳本管理器：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/)、Greasemonkey、AdGuard Extra，或 Userscripts（Safari）。
-2. **正式安裝：** [Greasy Fork — 推特圖片影片下載](https://greasyfork.org/zh-TW/scripts/609511-x-media-saver) 的綠色按鈕。這份副本只從 Greasy Fork 更新。
-3. **GitHub：** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) 或 `release` 分支上的 raw 檔。管理器之後一直向**當初那個 URL** 查更新。
-4. 重新整理 X。滑鼠移到圖或影片上，設定的角落（預設右上）會出現圓形儲存按鈕。
+1. 先裝 [Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)（Greasemonkey、AdGuard Extra、Safari 的 Userscripts 也可以）。
+2. 打開 [Greasy Fork — X Media Saver](https://greasyfork.org/zh-TW/scripts/609511-x-media-saver)，點綠色安裝按鈕。這份副本從 Greasy Fork 更新。
+3. 重新整理 X。滑鼠移到圖或影片上會出現儲存按鈕（預設右上）。
 
-從本機 [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) 安裝不會自動更新。發佈流程：[docs/RELEASING.md](docs/RELEASING.md)。
+從本機 [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) 或 GitHub URL 安裝的，**不會**跟 Greasy Fork 更新。管理器一直向當初那個 URL 查更新。
 
 ## 功能
 
-- 每張推特圖片 / 影片 / GIF 一顆儲存按鈕；多圖推文操作列有 **Save All**
-- **辨識的媒體類型**：圖片、影片、GIF 分開開關，關掉的類型不掛按鈕
-- **按鈕位置**：四角 + 0–96px 邊距，避免和其他腳本/外掛疊在一起
-- **原圖 / JPG / WebP**：JPG、WebP 在本機 canvas 轉碼，不只改 CDN 的 `format=`
-- 推文 payload 裡有的話，下載 `video.twimg.com` 最高位元率 MP4
-- 檔名範本（`src/constants.ts` 的 `TEMPLATE_TOKENS`）和四套預設
-- 下載歷史（依媒體或依推文）；可匯入 Twitter Click'n'Save 的 JSON
-- 解析順序：頁面 GraphQL 快取 → `TweetResultByRestId` → 公開 syndication
-- 設定面板在 Shadow DOM；介面語言 英 / 簡 / 繁 / 日 / 韓，跟瀏覽器
-- `Alt+S` 開關設定；燈箱裡 `S` 儲存目前圖；`Shift+點選` 複製直連
+- 每張圖、每個影片、每個 GIF 一顆按鈕；兩張及以上時推文上有 **Save All**
+- 原圖，或在本機轉 JPG / WebP
+- 推文裡有的話下載最高位元率 MP4
+- 按鈕可調四角和 0–96px 邊距，避免擋住別的腳本
+- 檔名範本、下載歷史，可匯入 Twitter Click'n'Save
+- 介面 英 / 簡 / 繁 / 日 / 韓（`Alt+S` 設定；燈箱 `S` 儲存；`Shift+點選` 複製直連）
 
 <p>
-  <img src="docs/images/settings-dark.png" alt="推特下載腳本設定面板（Lights Out）" width="360" />
-  <img src="docs/images/settings-dim.png" alt="推特檔名範本設定（Dim）" width="360" />
-  <img src="docs/images/settings-light.png" alt="推特下載歷史（Light）" width="360" />
-  <img src="docs/images/settings-download.png" alt="Twitter / X 下載選項（Lights Out）" width="360" />
+  <img src="docs/images/settings-dark.png" alt="設定面板" width="400" />
 </p>
 
 ## 常見問題
 
-**怎麼下載推特原圖？**  
-滑鼠移到圖上點 overlay。腳本走 orig CDN，不是時間軸縮圖。
+**怎麼下載原圖，不要縮圖？**  
+點圖上的按鈕。腳本走 orig，不是時間軸小圖。
 
-**怎麼下載 Twitter / X 影片成 MP4？**  
-影片上同一顆按鈕。推文 payload 裡有多種位元率時，選 `video.twimg.com` 最高位元率 MP4。
+**影片怎麼存成 MP4？**  
+影片上同一顆按鈕。有多種位元率時選最高的。
 
-**多圖推文怎麼一次儲存？**  
-操作列的 **Save All**（目前推文至少 2 個已開啟類型的媒體）。
+**多圖怎麼一次儲存？**  
+操作列的 **Save All**（這則推文至少 2 個已開啟類型的媒體）。
+
+**按鈕擋住別的擴充功能。**  
+設定 → 一般 → 按鈕角落和邊距。
+
+**只要影片。**  
+設定 → 一般 → 辨識的媒體類型：只留影片。
+
+**選了 JPG，下載下來還是 PNG。**  
+用 1.0.4 或更新。腳本依檔案頭再編碼，只改 CDN 的 `format=jpg` 不夠。
 
 **會不會把時間軸傳到伺服器？**  
 不會。[PRIVACY.md](PRIVACY.md)。
 
+## 開發
+
+`npm test` 會編譯 `dist/x-media-saver.user.js`，再跑 unit 和無頭 Chrome e2e。步驟與門禁：[CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md)、[PROJECT.md](PROJECT.md)。
+
 ## 授權
 
-[MIT](LICENSE)。與 X Corp. 無關。
+[MIT](LICENSE)。與 X Corp. 無關。先前實作見 [CREDITS.md](CREDITS.md)。

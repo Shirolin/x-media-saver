@@ -14,6 +14,7 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 - GitHub README / About：标题和 FAQ 写清 Twitter / X（推特）图片、视频下载，补 topic。
 - 设置语言、userscript `@name` / `@description`、Greasy Fork 附加说明、GitHub README 覆盖英 / 简 / 繁 / 日 / 韩。
+- GitHub README 收成用户向：安装三步、功能说人话、五语同一结构；仓库目录表挪到 CONTRIBUTING / PROJECT。
 
 ## [1.0.9] - 2026-12-09
 

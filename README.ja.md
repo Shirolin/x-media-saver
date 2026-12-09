@@ -1,60 +1,64 @@
-# X Media Saver — Twitter / X 画像・動画ダウンローダー
+# X Media Saver
 
-**Twitter / X の画像・動画ダウンローダー**（ユーザースクリプト）。[x.com](https://x.com) / [twitter.com](https://twitter.com) のタイムライン、投稿、ライトボックスから原寸画像、最高ビットレート MP4、GIF、複数枚をワンクリック保存。ボタンと設定は X の Light / Dim / Lights Out に合わせます。
+[x.com](https://x.com) / [twitter.com](https://twitter.com) の **画像・動画・GIF・複数枚をワンクリック保存**。ボタンと設定は X の Light / Dim / Lights Out に合わせます。
 
-[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Greasy Fork でインストール](https://greasyfork.org/ja/scripts/609511-x-media-saver)（Tampermonkey / Violentmonkey）
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/ja/scripts/609511-x-media-saver)
-[![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p>
-  <img src="docs/images/feed-overlay.png" alt="Twitter / X タイムラインの画像・動画ダウンロードボタン" width="720" />
+  <img src="docs/images/feed-overlay.png" alt="タイムライン上の画像・動画ダウンロードボタン" width="720" />
 </p>
 
-## Twitter / X の画像・動画・GIF を保存
+## インストール
 
-1. 先にスクリプトマネージャを入れてください：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/)、Greasemonkey、AdGuard Extra、Userscripts（Safari）。
-2. **正式インストール：** [Greasy Fork — X Media Saver](https://greasyfork.org/ja/scripts/609511-x-media-saver) の緑のボタン。このコピーは Greasy Fork から更新されます。
-3. **GitHub：** [Releases](https://github.com/Shirolin/x-media-saver/releases/latest) または `release` ブランチの raw。マネージャは**インストールした URL** を見続けます。
-4. X を再読み込み。画像や動画にマウスを置くと、設定した隅（既定は右上）に保存ボタンが出ます。
+1. [Tampermonkey](https://www.tampermonkey.net/) または [Violentmonkey](https://violentmonkey.github.io/) を入れる（Greasemonkey、AdGuard Extra、Safari の Userscripts も可）。
+2. [Greasy Fork — X Media Saver](https://greasyfork.org/ja/scripts/609511-x-media-saver) を開き、緑のインストールボタンを押す。このコピーは Greasy Fork から更新されます。
+3. X を再読み込み。画像や動画にマウスを置くと保存ボタンが出ます（既定は右上）。
 
-ローカルの [`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) は自動更新しません。公開手順：[docs/RELEASING.md](docs/RELEASING.md)。
+[`dist/x-media-saver.user.js`](dist/x-media-saver.user.js) をローカルや GitHub URL から入れた場合、Greasy Fork の更新は**追従しません**。マネージャはインストールした URL を見続けます。
 
 ## 機能
 
-- 各 Twitter / X 画像・動画・GIF に保存ボタン。複数枚には操作バーの **Save All**
-- **メディア種類**：画像・動画・GIF を個別にオフにするとボタンも消える
-- **ボタン位置**：四隅 + 0–96px 余白。他スクリプトと重ねない
-- **原寸 / JPG / WebP**：JPG と WebP は端末の canvas で再エンコード（CDN の `format=` だけではない）
-- 投稿にあれば `video.twimg.com` の最高ビットレート MP4
-- ファイル名テンプレート（`src/constants.ts` の `TEMPLATE_TOKENS`）と 4 つのプリセット
-- ダウンロード履歴（メディア単位または投稿単位）。Twitter Click'n'Save の JSON を取り込み可
-- 解析順：ページの GraphQL キャッシュ → `TweetResultByRestId` → 公開 syndication
-- 設定は Shadow DOM。UI は英 / 簡 / 繁 / 日 / 韓、ブラウザ言語に追従
-- `Alt+S` で設定。ライトボックスでは `S` で保存。`Shift+クリック` で直リンクをコピー
+- 各画像・動画・GIF にボタン。2 件以上なら投稿に **Save All**
+- 原寸、または端末上で JPG / WebP に変換
+- 投稿にあれば最高ビットレートの MP4
+- 四隅と 0–96px の余白で、他スクリプトと重ねない
+- ファイル名テンプレート、ダウンロード履歴、Twitter Click'n'Save の JSON 取り込み
+- UI は英 / 簡 / 繁 / 日 / 韓（`Alt+S` で設定、ライトボックスは `S`、`Shift+クリック` で直リンクをコピー）
 
 <p>
-  <img src="docs/images/settings-dark.png" alt="Twitter ダウンローダー設定（Lights Out）" width="360" />
-  <img src="docs/images/settings-dim.png" alt="Twitter ファイル名テンプレート（Dim）" width="360" />
-  <img src="docs/images/settings-light.png" alt="Twitter ダウンロード履歴（Light）" width="360" />
-  <img src="docs/images/settings-download.png" alt="Twitter / X ダウンロード設定（Lights Out）" width="360" />
+  <img src="docs/images/settings-dark.png" alt="設定パネル" width="400" />
 </p>
 
 ## よくある質問
 
-**Twitter / X の原寸画像を保存するには？**  
-画像にマウスを置いて overlay をクリック。タイムラインのサムネイルではなく orig CDN を使います。
+**サムネイルではなく原寸を保存するには？**  
+画像のボタンをクリック。orig の CDN を使います。
 
-**Twitter 動画を MP4 で保存するには？**  
-動画の同じボタン。投稿に複数ビットレートがあれば `video.twimg.com` の最高を選びます。
+**動画を MP4 で保存するには？**  
+動画の同じボタン。複数ビットレートがあれば最も高いものを選びます。
 
 **複数枚を一度に保存できる？**  
 操作バーの **Save All**（その投稿で有効なメディアが 2 件以上のとき）。
 
+**ボタンが他の拡張機能と重なる。**  
+設定 → 一般 → ボタンの位置と余白。
+
+**動画だけ欲しい。**  
+設定 → 一般 → 対象メディア：動画だけ残す。
+
+**JPG にしたのに PNG のまま。**  
+1.0.4 以降を使ってください。ファイル先頭から再エンコードします。CDN の `format=jpg` だけでは足りません。
+
 **タイムラインをサーバーに送る？**  
 送りません。[PRIVACY.md](PRIVACY.md)。
 
+## 開発
+
+`npm test` は `dist/x-media-saver.user.js` をビルドし、unit とヘッドレス Chrome e2e を回します。手順：[CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md)、[PROJECT.md](PROJECT.md)。
+
 ## ライセンス
 
-[MIT](LICENSE)。X Corp. とは無関係です。
+[MIT](LICENSE)。X Corp. とは無関係です。先行実装は [CREDITS.md](CREDITS.md)。
