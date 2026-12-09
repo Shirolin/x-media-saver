@@ -6,6 +6,8 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-09
+
 ### Changed
 
 - Greasy Fork / GitHub 检索文案：描述和附加说明写清 Twitter / X 图片、视频、GIF 下载，不改 `@name` / `@namespace`。
