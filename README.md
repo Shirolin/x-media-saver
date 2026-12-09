@@ -59,6 +59,15 @@ No. [PRIVACY.md](PRIVACY.md).
 
 `npm test` builds `dist/x-media-saver.user.js`, then unit tests, then headless Chrome e2e. Setup and gates: [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [PROJECT.md](PROJECT.md).
 
+## Support
+
+If this script helps, a Star or a coffee is appreciated:
+
+- [Afdian (爱发电)](https://ifdian.net/a/shirolin)
+- [Ko-fi](https://ko-fi.com/shirolin)
+
+Same author, also for X: [PostPress](https://github.com/Shirolin/postpress) (print-grade post cards), [X-Puzzle-Kit](https://github.com/Shirolin/X-Puzzle-Kit) (split and stitch images).
+
 ## License
 
 [MIT](LICENSE). Not affiliated with X Corp. Prior art: [CREDITS.md](CREDITS.md).

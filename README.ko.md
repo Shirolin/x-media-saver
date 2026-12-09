@@ -59,6 +59,15 @@
 
 `npm test`는 `dist/x-media-saver.user.js`를 빌드한 뒤 unit과 헤드리스 Chrome e2e를 돌립니다. 절차: [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](AGENTS.md), [PROJECT.md](PROJECT.md).
 
+## 후원
+
+도움이 되었다면 Star를 주시거나 커피 한 잔 사 주세요:
+
+- [Afdian (爱发电)](https://ifdian.net/a/shirolin)
+- [Ko-fi](https://ko-fi.com/shirolin)
+
+같은 작성자의 X용 도구: [PostPress](https://github.com/Shirolin/postpress) (게시물을 카드로), [X-Puzzle-Kit](https://github.com/Shirolin/X-Puzzle-Kit) (이미지 자르기·이어 붙이기).
+
 ## 라이선스
 
 [MIT](LICENSE). X Corp.와 무관합니다. 선행 구현은 [CREDITS.md](CREDITS.md).

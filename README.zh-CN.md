@@ -59,6 +59,15 @@
 
 `npm test` 会编译 `dist/x-media-saver.user.js`，再跑 unit 和无头 Chrome e2e。步骤和门禁：[CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md)、[PROJECT.md](PROJECT.md)。
 
+## 支持
+
+觉得有用的话，点个 Star，或请作者喝杯咖啡：
+
+- [爱发电 (Afdian)](https://ifdian.net/a/shirolin)
+- [Ko-fi](https://ko-fi.com/shirolin)
+
+同作者、也给 X 用的：[PostPress](https://github.com/Shirolin/postpress)（推文排成卡片）、[X-Puzzle-Kit](https://github.com/Shirolin/X-Puzzle-Kit)（切图拼长图）。
+
 ## 许可
 
 [MIT](LICENSE)。与 X Corp. 无关。先前实现见 [CREDITS.md](CREDITS.md)。

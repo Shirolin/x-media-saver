@@ -31,4 +31,6 @@
 
 TypeScript 소스, 변경 기록, issue: [github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver). 버그는 GitHub에 알려 주세요.
 
+도움이 되었다면: [Afdian](https://ifdian.net/a/shirolin) · [Ko-fi](https://ko-fi.com/shirolin)
+
 X Corp.와 무관합니다. X와 Twitter는 X Corp.의 상표입니다.

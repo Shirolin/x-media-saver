@@ -59,6 +59,15 @@
 
 `npm test` は `dist/x-media-saver.user.js` をビルドし、unit とヘッドレス Chrome e2e を回します。手順：[CONTRIBUTING.md](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md)、[PROJECT.md](PROJECT.md)。
 
+## サポート
+
+役に立ったら Star を付けるか、コーヒーをおごってください：
+
+- [Afdian（愛発電）](https://ifdian.net/a/shirolin)
+- [Ko-fi](https://ko-fi.com/shirolin)
+
+同じ作者の X 向けツール：[PostPress](https://github.com/Shirolin/postpress)（投稿を紙カードに）、[X-Puzzle-Kit](https://github.com/Shirolin/X-Puzzle-Kit)（画像の分割と結合）。
+
 ## ライセンス
 
 [MIT](LICENSE)。X Corp. とは無関係です。先行実装は [CREDITS.md](CREDITS.md)。

@@ -31,4 +31,6 @@
 
 TypeScript 原始碼、更新日誌和 issue：[github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver)。請在 GitHub 回報 bug。
 
+覺得有用：[愛發電](https://ifdian.net/a/shirolin) · [Ko-fi](https://ko-fi.com/shirolin)
+
 與 X Corp. 無關。X、Twitter 是 X Corp. 的商標。

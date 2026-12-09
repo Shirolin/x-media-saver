@@ -31,4 +31,6 @@
 
 TypeScript ソース、変更履歴、issue：[github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver)。不具合は GitHub へ。
 
+役に立ったら：[Afdian](https://ifdian.net/a/shirolin) · [Ko-fi](https://ko-fi.com/shirolin)
+
 X Corp. とは無関係です。X と Twitter は X Corp. の商標です。
