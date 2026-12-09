@@ -25,13 +25,13 @@ const iconURL = githubRaw(homepage, "main", "docs/images/icon.svg");
 // installs should keep updating from the URL the user installed from.
 const banner = `// ==UserScript==
 // @name         X Media Saver
-// @name:zh-CN   X (Twitter) 媒体一键保存增强版
-// @name:ja      X (Twitter) メディア一括保存
+// @name:zh-CN   X (Twitter) 图片视频一键下载保存
+// @name:ja      X (Twitter) 画像・動画ダウンローダー
 // @namespace    ${homepage}
 // @version      ${pkg.version}
-// @description  Fast, theme-adaptive, high-compatibility one-click media downloader for X (Twitter) images, videos, GIFs, and galleries.
-// @description:zh-CN 高性能、原生主题适配、全管理器兼容的 X (Twitter) 图片/视频/GIF 一键与批量保存脚本。
-// @description:ja    高性能・テーマ対応・高互換性の X (Twitter) 画像・動画・GIF ワンクリック保存スクリプト。
+// @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
+// @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
+// @description:ja    Twitter / X の画像・動画・GIF・ギャラリーをワンクリック保存。原寸または JPG/WebP、最高ビットレート MP4、一括保存。
 // @author       ${pkg.author}
 // @license      MIT
 // @homepageURL  ${homepage}

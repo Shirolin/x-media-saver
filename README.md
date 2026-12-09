@@ -2,14 +2,14 @@
 
 [简体中文](README.zh-CN.md)
 
-Userscript for **one-click save** of images, videos, GIFs, and galleries on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out.
+Userscript to **download Twitter / X images, videos, GIFs, and galleries** in one click on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out. Install from [Greasy Fork](https://greasyfork.org/en/scripts/609511-x-media-saver) with Tampermonkey or Violentmonkey.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/en/scripts/609511-x-media-saver)
 [![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
 
 <p>
-  <img src="docs/images/feed-overlay.png" alt="Timeline overlay download buttons on X Dark" width="720" />
+  <img src="docs/images/feed-overlay.png" alt="Twitter / X timeline with one-click image and video download buttons" width="720" />
 </p>
 
 ## Install

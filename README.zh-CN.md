@@ -2,14 +2,14 @@
 
 [English](README.md)
 
-给 [x.com](https://x.com) / [twitter.com](https://twitter.com) 的 **userscript**：时间线、详情、灯箱里一键保存图片、视频、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。
+给 [x.com](https://x.com) / [twitter.com](https://twitter.com) 的 **油猴脚本**：在 Twitter / X（推特）时间线、详情、灯箱里一键下载保存图片、视频、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。安装用 [Greasy Fork](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver) + Tampermonkey / Violentmonkey。
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)
 [![userscript](https://img.shields.io/badge/userscript-.user.js-yellow)](https://update.greasyfork.org/scripts/609511/X%20Media%20Saver.user.js)
 
 <p>
-  <img src="docs/images/feed-overlay.png" alt="X 深色时间线的下载按钮" width="720" />
+  <img src="docs/images/feed-overlay.png" alt="Twitter / X（推特）时间线上的图片视频下载按钮" width="720" />
 </p>
 
 ## 安装

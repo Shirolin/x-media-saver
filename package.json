@@ -1,7 +1,7 @@
 {
   "name": "x-media-saver",
   "version": "1.0.8",
-  "description": "High-performance, theme-adaptive, high-compatibility X (Twitter) media downloader userscript",
+  "description": "Userscript to download Twitter / X images, videos, GIFs, and galleries in one click (Tampermonkey, Greasy Fork)",
   "type": "module",
   "private": true,
   "author": "Shirolin",

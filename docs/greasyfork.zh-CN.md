@@ -1,6 +1,6 @@
 # X Media Saver
 
-在 [x.com](https://x.com) / [twitter.com](https://twitter.com) 一键保存图片、视频、GIF 和组图。按钮和设置跟 X 的 Light / Dim / Lights Out 走。
+在 [x.com](https://x.com) / [twitter.com](https://twitter.com)（Twitter / X / 推特）**一键下载保存图片、视频、GIF 和组图** 的油猴脚本。时间线、推文详情、灯箱里每张媒体一颗按钮，多图推文可以 **Save All** 批量保存。按钮和设置跟 X 的 Light / Dim / Lights Out 走。
 
 请用本页的绿色安装按钮安装。需要先有脚本管理器：[Tampermonkey](https://www.tampermonkey.net/)、[Violentmonkey](https://violentmonkey.github.io/)、Greasemonkey、AdGuard Extra，或 Userscripts（Safari）。
 
@@ -8,7 +8,8 @@
 
 ## 功能
 
-- 每张图 / 每个视频 / 每个 GIF 一颗保存按钮，推文上有 **Save All**
+- 保存 Twitter 原图（orig），不只缩略图；也可下推特视频和 GIF
+- 多图 / 多视频推文一键批量保存
 - 图片、视频、GIF 分开开关
 - 按钮可调四角和 0–96px 边距，避免挡住别的脚本
 - 原图 / JPG / WebP — JPG、WebP 在**本机**转码
@@ -30,4 +31,4 @@
 
 TypeScript 源码、更新日志和 issue：[github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver)。请在 GitHub 报 bug。
 
-与 X Corp. 无关。
+与 X Corp. 无关。X、Twitter 是 X Corp. 的商标。

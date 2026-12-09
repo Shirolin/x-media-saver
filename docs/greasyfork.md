@@ -1,6 +1,6 @@
 # X Media Saver
 
-One-click save for images, videos, GIFs, and galleries on [x.com](https://x.com) / [twitter.com](https://twitter.com). Overlay buttons follow X Light / Dim / Lights Out.
+A Tampermonkey / Violentmonkey userscript to **download Twitter / X images, videos, GIFs, and multi-photo posts** from [x.com](https://x.com) and [twitter.com](https://twitter.com). One save button on each photo or video, plus **Save All** on the tweet. Overlay buttons follow X Light / Dim / Lights Out.
 
 Install from the green button on this Greasy Fork page. You need a userscript manager first: [Tampermonkey](https://www.tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/), Greasemonkey, AdGuard Extra, or Userscripts (Safari).
 
@@ -8,7 +8,8 @@ Install from the green button on this Greasy Fork page. You need a userscript ma
 
 ## What it does
 
-- A save button on each photo / video / GIF, plus **Save All** on the tweet
+- Save Twitter images (original / orig), videos, and GIFs from the timeline, tweet page, or lightbox
+- **Save All** on multi-image tweets and video posts
 - Turn photos, videos, and GIFs on or off independently
 - Move the button (four corners, 0–96px inset) so it does not cover other scripts
 - Original / JPG / WebP — JPG and WebP are transcoded **on your machine**
@@ -30,4 +31,4 @@ No analytics, no account, no remote log of your timeline. Policy: [PRIVACY.md](h
 
 TypeScript source, changelog, and issues: [github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver). Please report bugs there.
 
-Not affiliated with X Corp.
+Not affiliated with X Corp. X and Twitter are trademarks of X Corp.
