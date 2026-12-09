@@ -238,52 +238,90 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   }
 }
 
-/* Tweet action bar: icon + count, same rhythm as reply/like */
+/* Same 20×20 slot as bookmark/share. Count is a corner glyph, not extra width. */
 .xms-save-all-btn {
-  all: initial;
+  appearance: none;
+  -webkit-appearance: none;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  min-height: 34.75px;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   padding: 0;
-  margin-left: 2px;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  line-height: 16px;
-  color: rgb(113, 118, 123);
-  background: transparent;
   user-select: none;
+  flex: none;
+  vertical-align: middle;
+  position: relative;
 }
 
 .xms-save-all-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34.75px;
-  height: 34.75px;
+  position: relative;
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.xms-save-all-icon::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
   border-radius: 9999px;
-  transition: background-color 150ms ease;
+  background: transparent;
+  pointer-events: none;
 }
 
 .xms-save-all-btn svg {
-  width: 18.75px;
-  height: 18.75px;
+  width: 20px;
+  height: 20px;
+  display: block;
 }
 
 .xms-save-all-count {
-  min-width: 1ch;
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  z-index: 1;
+  box-sizing: border-box;
+  min-width: 10px;
+  height: 10px;
+  padding: 0 2px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
-  transition: color 150ms ease;
+  line-height: 10px;
+  text-align: center;
+  color: inherit;
+  background: currentColor;
+  -webkit-text-fill-color: #fff;
+  pointer-events: none;
+}
+
+.xms-save-all-btn[data-digits="2"] .xms-save-all-count {
+  font-size: 7px;
+  min-width: 12px;
 }
 
 .xms-save-all-btn:hover {
   color: var(--xms-accent);
 }
 
-.xms-save-all-btn:hover .xms-save-all-icon {
+.xms-save-all-btn:hover .xms-save-all-icon::before {
+  background: rgba(29, 155, 240, 0.1);
+}
+
+.xms-save-all-btn:focus {
+  outline: none;
+}
+
+.xms-save-all-btn:focus-visible .xms-save-all-icon::before {
   background: rgba(29, 155, 240, 0.1);
 }
 

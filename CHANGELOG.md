@@ -6,6 +6,12 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-09
+
+### Changed
+
+- 「保存全部」改成和书签/分享一样的 20×20 槽位，数量叠在右下角标上，不再把操作栏撑宽。
+
 ## [1.0.7] - 2026-12-07
 
 ### Changed

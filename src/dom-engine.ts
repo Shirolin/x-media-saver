@@ -526,7 +526,8 @@ export class DomEngine {
     btn.className = "xms-save-all-btn";
     btn.title = label;
     btn.setAttribute("aria-label", label);
-    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}</span><span class="xms-save-all-count">${count}</span>`;
+    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}<span class="xms-save-all-count">${count}</span></span>`;
+    btn.dataset.digits = String(count.length);
     actionBar.appendChild(btn);
   }
 
