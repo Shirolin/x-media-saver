@@ -2,7 +2,7 @@
 
 **Twitter / X (推特) media downloader** userscript for [x.com](https://x.com) and [twitter.com](https://twitter.com): one-click save of original images, highest-bitrate MP4 videos, GIFs, and multi-photo galleries. Overlay buttons follow X Light / Dim / Lights Out.
 
-[简体中文](README.zh-CN.md) · [Install on Greasy Fork](https://greasyfork.org/en/scripts/609511-x-media-saver) (Tampermonkey / Violentmonkey)
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Install on Greasy Fork](https://greasyfork.org/en/scripts/609511-x-media-saver) (Tampermonkey / Violentmonkey)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/en/scripts/609511-x-media-saver)
@@ -31,7 +31,7 @@ A local file install of [`dist/x-media-saver.user.js`](dist/x-media-saver.user.j
 - Filename templates (`TEMPLATE_TOKENS` in `src/constants.ts`) and four presets
 - Download history (per media or per tweet); optional import of Twitter Click'n'Save JSON
 - GraphQL cache from the page, then `TweetResultByRestId`, then public syndication fallback
-- Settings in Shadow DOM; zh-CN / English / Japanese from the browser locale
+- Settings in Shadow DOM; English / 简体 / 繁體 / 日本語 / 한국어 from the browser locale
 - `Alt+S` opens settings; `S` in the photo lightbox saves; `Shift+click` copies the direct URL
 
 <p>
@@ -89,7 +89,7 @@ No. See [PRIVACY.md](PRIVACY.md).
 
 | File | What it is |
 |---|---|
-| [README.zh-CN.md](README.zh-CN.md) | Chinese README |
+| [README.zh-CN.md](README.zh-CN.md) / [README.zh-TW.md](README.zh-TW.md) / [README.ja.md](README.ja.md) / [README.ko.md](README.ko.md) | Simplified / Traditional Chinese, Japanese, Korean |
 | [PRIVACY.md](PRIVACY.md) / [PRIVACY.zh-CN.md](PRIVACY.zh-CN.md) | What the script reads and stores |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 | [AGENTS.md](AGENTS.md) | Gates and gotchas for agents |
@@ -100,7 +100,7 @@ No. See [PRIVACY.md](PRIVACY.md).
 | [CREDITS.md](CREDITS.md) | Prior art and trademarks |
 | [docs/detection-audit.md](docs/detection-audit.md) | X DOM / GraphQL reliability tiers |
 | [docs/RELEASING.md](docs/RELEASING.md) | Greasy Fork + GitHub Release |
-| [docs/greasyfork.md](docs/greasyfork.md) | Greasy Fork additional info |
+| [docs/greasyfork.md](docs/greasyfork.md) | Greasy Fork additional info (en / zh-CN / zh-TW / ja / ko) |
 
 ## License
 

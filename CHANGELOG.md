@@ -6,9 +6,14 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+### Added
+
+- 界面语言补繁體中文、한국어；自动检测 `zh-TW` / `zh-HK` / `zh-Hant` 和 `ko`。
+
 ### Changed
 
 - GitHub README / About：标题和 FAQ 写清 Twitter / X（推特）图片、视频下载，补 topic。
+- 设置语言、userscript `@name` / `@description`、Greasy Fork 附加说明、GitHub README 覆盖英 / 简 / 繁 / 日 / 韩。
 
 ## [1.0.9] - 2026-12-09
 

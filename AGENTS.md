@@ -26,7 +26,7 @@ Syndication（`cdn.syndication.twimg.com/tweet-result`）是 GraphQL 都没有�
 
 ## i18n
 
-`src/i18n.ts`：`zhCN` 是键的主人，`en` / `ja` 是 `typeof zhCN`。加文案一次改三个对象。
+`src/i18n.ts`：`zhCN` 是键的主人，`en` / `zhTW` / `ja` / `ko` 是 `typeof zhCN`。加文案一次改五个对象。
 
 ## Temp files
 

@@ -19,7 +19,7 @@
 
 ## 文案
 
-`src/i18n.ts` 一次改 `zhCN`、`en`、`ja`。设置面板和 toast 不要在 TSX/HTML 里塞未走 i18n 的用户可见字符串。
+`src/i18n.ts` 一次改 `zhCN`、`en`、`zhTW`、`ja`、`ko`。设置面板和 toast 不要在 TSX/HTML 里塞未走 i18n 的用户可见字符串。
 
 ## 文档卫生
 

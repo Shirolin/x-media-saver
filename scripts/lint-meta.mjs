@@ -54,8 +54,10 @@ if (first(keys, "@author") !== pkg.author) fail(`@author must equal package.json
 if (first(keys, "@homepageURL") !== homepage) fail("@homepageURL must equal package.json homepage");
 if (first(keys, "@supportURL") !== (pkg.bugs?.url ?? `${homepage}/issues`)) fail("@supportURL must point at GitHub issues");
 if (!first(keys, "@description")) fail("@description is required by Greasy Fork");
-if (!first(keys, "@name:zh-CN") || !first(keys, "@name:ja")) fail("localized @name:zh-CN and @name:ja are required");
-if (!first(keys, "@description:zh-CN") || !first(keys, "@description:ja")) fail("localized @description:zh-CN and @description:ja are required");
+for (const loc of ["zh-CN", "zh-TW", "ja", "ko"]) {
+  if (!first(keys, `@name:${loc}`)) fail(`localized @name:${loc} is required`);
+  if (!first(keys, `@description:${loc}`)) fail(`localized @description:${loc} is required`);
+}
 if (!first(keys, "@icon")) fail("@icon is required so managers show a listing icon");
 
 const matches = keys.get("@match") ?? [];

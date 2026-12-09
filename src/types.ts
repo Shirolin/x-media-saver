@@ -1,8 +1,8 @@
 export type MediaKind = "photo" | "video" | "animated_gif";
 export type ThemePreference = "auto" | "light" | "dim" | "dark";
 export type ResolvedTheme = "light" | "dim" | "dark";
-export type LocaleCode = "auto" | "zh-CN" | "en" | "ja";
-export type ResolvedLocale = "zh-CN" | "en" | "ja";
+export type LocaleCode = "auto" | "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
+export type ResolvedLocale = "zh-CN" | "zh-TW" | "en" | "ja" | "ko";
 export type ButtonCorner = "top-right" | "top-left" | "bottom-right" | "bottom-left";
 export type ButtonVisibility = "hover" | "always" | "auto";
 export type ButtonSize = "compact" | "standard";

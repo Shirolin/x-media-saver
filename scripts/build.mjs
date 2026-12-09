@@ -26,12 +26,16 @@ const iconURL = githubRaw(homepage, "main", "docs/images/icon.svg");
 const banner = `// ==UserScript==
 // @name         X Media Saver
 // @name:zh-CN   X (Twitter) 图片视频一键下载保存
+// @name:zh-TW   X (Twitter) 圖片影片一鍵下載儲存
 // @name:ja      X (Twitter) 画像・動画ダウンローダー
+// @name:ko      X (Twitter) 이미지·동영상 다운로더
 // @namespace    ${homepage}
 // @version      ${pkg.version}
 // @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
 // @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
+// @description:zh-TW 一鍵下載 Twitter / X（推特）圖片、影片、GIF 與組圖。原圖或本機轉 JPG/WebP，最高位元率 MP4，支援批次儲存。
 // @description:ja    Twitter / X の画像・動画・GIF・ギャラリーをワンクリック保存。原寸または JPG/WebP、最高ビットレート MP4、一括保存。
+// @description:ko    Twitter / X 이미지, 동영상, GIF, 갤러리를 원클릭 저장. 원본 또는 로컬 JPG/WebP, 최고 비트레이트 MP4, 일괄 저장.
 // @author       ${pkg.author}
 // @license      MIT
 // @homepageURL  ${homepage}

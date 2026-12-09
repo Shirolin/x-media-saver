@@ -2,7 +2,7 @@
 
 **推特图片视频下载**油猴脚本，在 [x.com](https://x.com) / [twitter.com](https://twitter.com) 时间线、推文详情、灯箱里一键保存原图、最高码率 MP4、GIF 和组图。按钮和设置面板跟 X 的 Light / Dim / Lights Out 走。
 
-[English](README.md) · [在 Greasy Fork 安装](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)（Tampermonkey / Violentmonkey）
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [在 Greasy Fork 安装](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)（Tampermonkey / Violentmonkey）
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Greasy Fork](https://img.shields.io/badge/Greasy%20Fork-install-670000.svg)](https://greasyfork.org/zh-CN/scripts/609511-x-media-saver)
@@ -31,7 +31,7 @@
 - 文件名模板（`src/constants.ts` 的 `TEMPLATE_TOKENS`）和四套预设
 - 下载历史（按媒体或按推文）；可导入 Twitter Click'n'Save 的 JSON
 - 解析顺序：页面 GraphQL 缓存 → `TweetResultByRestId` → 公开 syndication
-- 设置面板在 Shadow DOM；界面语言 zh-CN / en / ja，跟浏览器
+- 设置面板在 Shadow DOM；界面语言 英 / 简 / 繁 / 日 / 韩，跟浏览器
 - `Alt+S` 开关设置；灯箱里 `S` 保存当前图；`Shift+点击` 复制直链
 
 <p>
@@ -89,7 +89,7 @@ X 页面 fetch/XHR  →  page-world hook  →  tweet cache
 
 | 文件 | 内容 |
 |---|---|
-| [README.md](README.md) | English README |
+| [README.md](README.md) / [README.zh-TW.md](README.zh-TW.md) / [README.ja.md](README.ja.md) / [README.ko.md](README.ko.md) | English / 繁體 / 日本語 / 한국어 |
 | [PRIVACY.zh-CN.md](PRIVACY.zh-CN.md) / [PRIVACY.md](PRIVACY.md) | 脚本读什么、存在哪 |
 | [SECURITY.md](SECURITY.md) | 漏洞怎么报 |
 | [AGENTS.md](AGENTS.md) | agent 门禁和坑 |
@@ -100,7 +100,7 @@ X 页面 fetch/XHR  →  page-world hook  →  tweet cache
 | [CREDITS.md](CREDITS.md) | 先前实现与商标 |
 | [docs/detection-audit.md](docs/detection-audit.md) | X DOM / GraphQL 判据档位 |
 | [docs/RELEASING.md](docs/RELEASING.md) | Greasy Fork + GitHub Release |
-| [docs/greasyfork.zh-CN.md](docs/greasyfork.zh-CN.md) | Greasy Fork 附加说明 |
+| [docs/greasyfork.zh-CN.md](docs/greasyfork.zh-CN.md) | Greasy Fork 附加说明（英 / 简 / 繁 / 日 / 韩） |
 
 ## 许可
 

@@ -47,6 +47,9 @@
 4. 附加说明（Additional info）分别同步：
    - 默认 / en：[docs/greasyfork.md](greasyfork.md)
    - zh-CN：[docs/greasyfork.zh-CN.md](greasyfork.zh-CN.md)
+   - zh-TW：[docs/greasyfork.zh-TW.md](greasyfork.zh-TW.md)
+   - ja：[docs/greasyfork.ja.md](greasyfork.ja.md)
+   - ko：[docs/greasyfork.ko.md](greasyfork.ko.md)
 5. 分类选 Twitter / Download。不要勾成人内容。不要为了搜索去堆无关 `@match`。
 6. 在 Greasy Fork 用户页的 [webhook-info](https://greasyfork.org/en/users/webhook-info) 复制 Payload URL，到 GitHub 仓库 Settings → Webhooks：
    - Content type: `application/json`

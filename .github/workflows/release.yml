@@ -42,7 +42,7 @@ jobs:
           staging="$(mktemp -d)"
           mkdir -p "$staging/docs/images"
           cp dist/x-media-saver.user.js "$staging/"
-          cp docs/greasyfork.md docs/greasyfork.zh-CN.md "$staging/docs/"
+          cp docs/greasyfork*.md "$staging/docs/"
           cp docs/images/* "$staging/docs/images/"
           if git fetch origin release && git show-ref --verify --quiet refs/remotes/origin/release; then
             git checkout -B release origin/release
@@ -55,7 +55,7 @@ jobs:
           cp "$staging/x-media-saver.user.js" dist/
           cp "$staging/docs/"*.md docs/
           cp "$staging/docs/images/"* docs/images/
-          git add dist/x-media-saver.user.js docs/greasyfork.md docs/greasyfork.zh-CN.md docs/images
+          git add dist/x-media-saver.user.js docs/greasyfork*.md docs/images
           if git diff --cached --quiet; then
             echo "release branch already has this dist"
             exit 0

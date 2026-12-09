@@ -11,7 +11,7 @@
 | `scripts/lint-meta.mjs` | 核对产物头是否符合 Greasy Fork 元数据规则（身份键、禁止 update URL、未 minify、小于 2 MB）。 |
 | `dist/` | 可安装的 `.user.js`。e2e 和 Greasy Fork 同步都读这里，不要手改。必须进 git，webhook 只认 modified。 |
 | `docs/RELEASING.md` | 上架与发版。 |
-| `docs/greasyfork.md` | Greasy Fork Additional info（en / zh-CN 各一份）。 |
+| `docs/greasyfork.md` | Greasy Fork Additional info（en / zh-CN / zh-TW / ja / ko）。 |
 | `tests/unit/` | Node `--test`。纯逻辑：解析、文件名、转码嗅探、设置钳位。 |
 | `tests/e2e/` | 无头 Chrome CDP。mock GraphQL + 本地夹具页，截图进 `.tmp/`。 |
 | `docs/` | 人读的架构补充与 README 截图。 |
@@ -54,7 +54,7 @@ X 页面 fetch/XHR  ──page-world hook──► CustomEvent
 - 历史去重：按媒体或按推文；可导入 AlttiRi Twitter Click'n'Save JSON。
 - 解析链：页面 GraphQL 缓存 → `TweetResultByRestId` → syndication。
 - 主题：跟 X Light / Dim / Lights Out 走；设置面板在 Shadow DOM。
-- 文案：zh-CN / en / ja，跟浏览器语言。
+- 文案：en / zh-CN / zh-TW / ja / ko，跟浏览器语言。
 - 管理器：Tampermonkey、Violentmonkey、Greasemonkey、AdGuard Extra、Userscripts (Safari)。
 
 ## 设置面
