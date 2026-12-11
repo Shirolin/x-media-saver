@@ -5,7 +5,7 @@
 // @name:ja      X (Twitter) 画像・動画ダウンローダー
 // @name:ko      X (Twitter) 이미지·동영상 다운로더
 // @namespace    https://github.com/Shirolin/x-media-saver
-// @version      1.1.0
+// @version      1.1.1
 // @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
 // @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
 // @description:zh-TW 一鍵下載 Twitter / X（推特）圖片、影片、GIF 與組圖。原圖或本機轉 JPG/WebP，最高位元率 MP4，支援批次儲存。
@@ -470,7 +470,7 @@
   }
 
   // src/constants.ts
-  var APP_VERSION = "1.1.0";
+  var APP_VERSION = "1.1.1";
   var STORAGE_KEYS = {
     settings: "xms_settings_v1",
     history: "xms_history_v1",
@@ -609,7 +609,7 @@
   };
   var ICONS = {
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>',
-    downloadBar: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3v9.59l2.3-2.3 1.4 1.42L12 16.4l-4.7-4.7 1.4-1.41 2.3 2.3V3z"/><path d="M5 18h14v2H5z"/></svg>',
+    downloadBar: '<svg fill="currentColor" viewBox="0 0 24 24" display="flex" role="img" width="1em" height="1em" aria-hidden="true"><path d="M13 11.17V4h-2v7.17L8.41 8.59 7 10l5 5 5-5-1.41-1.41z"/><path d="M5 18v2h14v-2z"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     historyCheck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9"/><path d="M3 12v4h4"/><path d="m9 12 2 2 4-4"/></svg>',
     warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>',
@@ -2261,68 +2261,50 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   }
 }
 
-/* Same 40×40 hit / 20px glyph as X bookmark & share. Count lives in the label. */
+/* Outer button must not add UA padding; the cloned pill's px-3 is the gap. */
 .xms-save-all-btn {
+  cursor: pointer;
+}
+
+.xms-save-all-btn.x-engagement-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.xms-save-all-icon {
+  display: flex;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.xms-save-all-btn:not(.x-engagement-button) {
   appearance: none;
   -webkit-appearance: none;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
+  padding: 0.625rem 0.75rem;
   margin: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  cursor: pointer;
   user-select: none;
-  flex: none;
-  vertical-align: middle;
-  position: relative;
 }
 
-.xms-save-all-btn::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 9999px;
-  background: transparent;
-  pointer-events: none;
-}
-
-.xms-save-all-icon {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.xms-save-all-btn svg {
-  width: 20px;
-  height: 20px;
+.xms-save-all-btn:not(.x-engagement-button) svg,
+.xms-save-all-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
   display: block;
 }
 
-.xms-save-all-btn:hover {
-  color: var(--xms-accent);
-}
-
-.xms-save-all-btn:hover::before {
-  background: rgba(29, 155, 240, 0.1);
-}
-
-.xms-save-all-btn:focus {
-  outline: none;
-}
-
-.xms-save-all-btn:focus-visible::before {
-  background: rgba(29, 155, 240, 0.1);
-}
-
+.xms-save-all-btn:hover,
 .xms-save-all-btn[data-state="downloading"] {
   color: var(--xms-accent);
 }
@@ -3759,6 +3741,32 @@ kbd {
       container.appendChild(btn);
       return btn;
     }
+    buildSaveAllButton(share, label) {
+      const btn = share ? share.cloneNode(true) : document.createElement("button");
+      if (btn.tagName !== "BUTTON") {
+        const fallback = document.createElement("button");
+        fallback.className = share?.className || "";
+        fallback.innerHTML = share?.innerHTML || "";
+        return this.buildSaveAllButton(fallback, label);
+      }
+      btn.type = "button";
+      btn.classList.add("xms-save-all-btn");
+      for (const attr of [...btn.attributes]) {
+        const name = attr.name;
+        if (name === "class" || name === "type")
+          continue;
+        btn.removeAttribute(name);
+      }
+      btn.title = label;
+      btn.setAttribute("aria-label", label);
+      const pill = btn.querySelector(".x-engagement-pill") || btn.querySelector(":scope > span");
+      if (pill) {
+        pill.innerHTML = ICONS.downloadBar;
+      } else {
+        btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
+      }
+      return btn;
+    }
     maybeMountSaveAllButton(article) {
       if (this.processedArticles.has(article))
         return;
@@ -3770,20 +3778,20 @@ kbd {
       });
       if (ownMediaBtns.length < 2)
         return;
-      const actionBar = article.querySelector('[data-engagement-action="share"]')?.parentElement || article.querySelector('[role="group"]:last-of-type');
+      const share = article.querySelector('[data-engagement-action="share"]');
+      const actionBar = share?.parentElement || article.querySelector('[role="group"]:last-of-type');
       if (!actionBar || actionBar.querySelector(".xms-save-all-btn"))
         return;
       this.processedArticles.add(article);
       const locale = resolveLocale(this.getSettings().locale);
       const count = String(ownMediaBtns.length);
       const label = t(locale, "btnSaveAllCount").replace("{count}", count);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "xms-save-all-btn";
-      btn.title = label;
-      btn.setAttribute("aria-label", label);
-      btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
-      actionBar.appendChild(btn);
+      const btn = this.buildSaveAllButton(share, label);
+      if (share && share.parentElement === actionBar) {
+        share.insertAdjacentElement("afterend", btn);
+      } else {
+        actionBar.appendChild(btn);
+      }
     }
     setButtonState(btn, state, progressPercent, tooltip) {
       btn.dataset.state = state;
