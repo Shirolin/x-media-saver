@@ -6,6 +6,10 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub README 五语按 PostPress / X-Puzzle-Kit 的居中封面、徽章、预览和折叠 FAQ 重排。
+
 ## [1.1.2] - 2026-12-11
 
 ### Changed
