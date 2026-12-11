@@ -229,68 +229,50 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   }
 }
 
-/* Same 40×40 hit / 20px glyph as X bookmark & share. Count lives in the label. */
+/* Outer button must not add UA padding; the cloned pill's px-3 is the gap. */
 .xms-save-all-btn {
+  cursor: pointer;
+}
+
+.xms-save-all-btn.x-engagement-button {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.xms-save-all-icon {
+  display: flex;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.xms-save-all-btn:not(.x-engagement-button) {
   appearance: none;
   -webkit-appearance: none;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
+  padding: 0.625rem 0.75rem;
   margin: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  cursor: pointer;
   user-select: none;
-  flex: none;
-  vertical-align: middle;
-  position: relative;
 }
 
-.xms-save-all-btn::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 9999px;
-  background: transparent;
-  pointer-events: none;
-}
-
-.xms-save-all-icon {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.xms-save-all-btn svg {
-  width: 20px;
-  height: 20px;
+.xms-save-all-btn:not(.x-engagement-button) svg,
+.xms-save-all-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
   display: block;
 }
 
-.xms-save-all-btn:hover {
-  color: var(--xms-accent);
-}
-
-.xms-save-all-btn:hover::before {
-  background: rgba(29, 155, 240, 0.1);
-}
-
-.xms-save-all-btn:focus {
-  outline: none;
-}
-
-.xms-save-all-btn:focus-visible::before {
-  background: rgba(29, 155, 240, 0.1);
-}
-
+.xms-save-all-btn:hover,
 .xms-save-all-btn[data-state="downloading"] {
   color: var(--xms-accent);
 }

@@ -207,10 +207,33 @@ function buildTestPageHtml() {
     .engagement {
       display: flex;
       align-items: center;
-      gap: 16px;
-      margin-top: 12px;
+      margin-top: 8px;
+      margin-left: -12px;
       color: #71767b;
-      font-size: 13px;
+    }
+    .x-engagement-button {
+      appearance: none;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      font: inherit;
+    }
+    .x-engagement-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 2.5rem;
+      padding: 0 0.75rem;
+      box-sizing: border-box;
+    }
+    .x-engagement-pill > :first-child {
+      width: 1.25rem;
+      height: 1.25rem;
+      display: block;
+      flex-shrink: 0;
     }
     .relative { position: relative; }
     .overflow-hidden { overflow: hidden; }
@@ -239,9 +262,23 @@ function buildTestPageHtml() {
         </a>
       </div>
       <div role="group" class="engagement">
-        <span>Reply 12</span>
-        <span>Repost 48</span>
-        <span>Like 920</span>
+        <button type="button" class="group x-engagement-button text-secondary" aria-label="Reply">
+          <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"/></svg></span>
+        </button>
+        <button type="button" class="group x-engagement-button text-secondary" aria-label="Repost">
+          <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"/></svg></span>
+        </button>
+        <button type="button" class="group x-engagement-button text-secondary" aria-label="Like">
+          <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.358.63-2.92 1.61-.574 1.006-.597 2.45.148 4.023.897 1.876 2.413 3.322 4.798 5.198l.62.483.625-.484c2.386-1.875 3.9-3.32 4.798-5.196.745-1.575.722-3.02.147-4.023-.562-.98-1.675-1.54-2.92-1.61zM4.58 4.15c.808-1.41 2.41-2.17 4.04-2.26 1.581-.09 3.29.51 4.38 1.98 1.09-1.47 2.8-2.07 4.38-1.98 1.63.09 3.23.85 4.04 2.26.786 1.37.81 3.13-.14 5.14-1.04 2.17-3.07 4.09-5.68 6.14-.9.72-1.89 1.42-2.98 2.18-.16.11-.33.18-.5.18s-.34-.07-.5-.18c-1.09-.76-2.08-1.46-2.98-2.18-2.62-2.05-4.64-3.97-5.68-6.14-.95-2.01-.93-3.77-.14-5.14z"/></svg></span>
+        </button>
+        <div data-engagement-action="bookmark">
+          <button type="button" class="group x-engagement-button text-secondary" aria-label="Bookmark">
+            <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M4 4.5C4 3.12 5.119 2 6.5 2h11C18.881 2 20 3.12 20 4.5v18.44l-8-5.71-8 5.71V4.5zM6.5 4c-.276 0-.5.22-.5.5v14.69l6.5-4.64 6.5 4.64V4.5c0-.28-.224-.5-.5-.5h-11z"/></svg></span>
+          </button>
+        </div>
+        <button data-engagement-action="share" type="button" class="group x-engagement-button text-secondary" aria-label="Share">
+          <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M12 2.59l5.7 5.7-1.41 1.42L13 6.41V16h-2V6.41l-3.3 3.3-1.41-1.42L12 2.59zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z"/></svg></span>
+        </button>
       </div>
     </article>
 
@@ -438,6 +475,22 @@ async function run() {
     const initCheck = await cdp.eval(`(() => {
       const legacyBtns = document.querySelectorAll('#legacy-multi-tweet .xms-btn');
       const saveAllBtn = document.querySelector('#legacy-multi-tweet .xms-save-all-btn');
+      const shareBtn = document.querySelector('#legacy-multi-tweet [data-engagement-action="share"]');
+      const bookmarkBtn = document.querySelector('#legacy-multi-tweet [data-engagement-action="bookmark"] button');
+      const iconCenter = (el) => {
+        const svg = el?.querySelector("svg");
+        if (!svg) return null;
+        const r = svg.getBoundingClientRect();
+        return r.x + r.width / 2;
+      };
+      const sharePad = shareBtn ? getComputedStyle(shareBtn).paddingLeft : "";
+      const savePad = saveAllBtn ? getComputedStyle(saveAllBtn).paddingLeft : "";
+      const sharePill = shareBtn?.querySelector(".x-engagement-pill");
+      const savePill = saveAllBtn?.querySelector(".x-engagement-pill");
+      const sharePillPad = sharePill ? getComputedStyle(sharePill).paddingLeft : "";
+      const savePillPad = savePill ? getComputedStyle(savePill).paddingLeft : "";
+      const gapBookmarkShare = iconCenter(shareBtn) - iconCenter(bookmarkBtn);
+      const gapShareSave = iconCenter(saveAllBtn) - iconCenter(shareBtn);
       const redesignBtns = document.querySelectorAll('#redesign-2026-section .xms-btn');
       const gifBtns = document.querySelectorAll('#gif-tweet .xms-btn');
       const directLink = document.querySelector('#legacy-multi-tweet a[data-xms-orig-href]');
@@ -447,6 +500,13 @@ async function run() {
         legacyBtnCount: legacyBtns.length,
         hasSaveAll: Boolean(saveAllBtn),
         saveAllHasCount: Boolean(saveAllBtn?.querySelector('.xms-save-all-count')),
+        saveAllCloned: Boolean(saveAllBtn?.classList.contains("x-engagement-button") && savePill),
+        saveAllPad: savePad,
+        sharePad,
+        savePillPad,
+        sharePillPad,
+        gapBookmarkShare,
+        gapShareSave,
         saveAllLabel: saveAllBtn?.getAttribute('aria-label') || '',
         redesignBtnCount: redesignBtns.length,
         gifBtnCount: gifBtns.length,
@@ -460,6 +520,17 @@ async function run() {
     assert.equal(initCheck.legacyBtnCount, 4, "4 photo buttons should mount on 4-photo tweet");
     assert.equal(initCheck.hasSaveAll, true, "Save All button should mount on 4-photo tweet");
     assert.equal(initCheck.saveAllHasCount, false, "Save All should be an icon-only engagement control");
+    assert.equal(initCheck.saveAllCloned, true, "Save All should clone the share engagement control");
+    assert.equal(initCheck.saveAllPad, initCheck.sharePad, "Save All outer padding should match share");
+    assert.equal(initCheck.savePillPad, initCheck.sharePillPad, "Save All pill padding should match share");
+    assert.equal(initCheck.savePillPad, "12px", "2026 engagement pills use px-3 (12px)");
+    assert.ok(
+      Math.abs(initCheck.gapShareSave - initCheck.gapBookmarkShare) <= 1,
+      "Icon-to-icon gap after share should match bookmark→share: " + JSON.stringify({
+        gapBookmarkShare: initCheck.gapBookmarkShare,
+        gapShareSave: initCheck.gapShareSave,
+      })
+    );
     assert.match(initCheck.saveAllLabel, /4/, "Save All aria-label should include the count");
     assert.equal(initCheck.redesignBtnCount, 2, "2 video buttons should mount on 2026 redesigned QRT tweet (main + quoted)");
     assert.equal(initCheck.gifBtnCount, 1, "GIF button should mount on GIF tweet");

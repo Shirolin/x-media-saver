@@ -489,6 +489,36 @@ export class DomEngine {
     return btn;
   }
 
+  private buildSaveAllButton(share: HTMLElement | null, label: string): HTMLButtonElement {
+    const btn = (
+      share ? (share.cloneNode(true) as HTMLElement) : document.createElement("button")
+    ) as HTMLButtonElement;
+    if (btn.tagName !== "BUTTON") {
+      const fallback = document.createElement("button");
+      fallback.className = share?.className || "";
+      fallback.innerHTML = share?.innerHTML || "";
+      return this.buildSaveAllButton(fallback, label);
+    }
+    btn.type = "button";
+    btn.classList.add("xms-save-all-btn");
+    for (const attr of [...btn.attributes]) {
+      const name = attr.name;
+      if (name === "class" || name === "type") continue;
+      btn.removeAttribute(name);
+    }
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    const pill =
+      btn.querySelector<HTMLElement>(".x-engagement-pill") ||
+      btn.querySelector<HTMLElement>(":scope > span");
+    if (pill) {
+      pill.innerHTML = ICONS.downloadBar;
+    } else {
+      btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
+    }
+    return btn;
+  }
+
   private maybeMountSaveAllButton(article: HTMLElement): void {
     if (this.processedArticles.has(article)) return;
     // Do not mount inside nested quoted tweet articles
@@ -505,9 +535,9 @@ export class DomEngine {
     if (ownMediaBtns.length < 2) return;
 
     // Locate engagement bar (supports BOTH 2026 X DOM and Legacy X DOM)
+    const share = article.querySelector<HTMLElement>('[data-engagement-action="share"]');
     const actionBar =
-      article.querySelector<HTMLElement>('[data-engagement-action="share"]')?.parentElement ||
-      article.querySelector<HTMLElement>('[role="group"]:last-of-type');
+      share?.parentElement || article.querySelector<HTMLElement>('[role="group"]:last-of-type');
 
     if (!actionBar || actionBar.querySelector(".xms-save-all-btn")) return;
 
@@ -516,13 +546,12 @@ export class DomEngine {
     const locale = resolveLocale(this.getSettings().locale);
     const count = String(ownMediaBtns.length);
     const label = t(locale, "btnSaveAllCount").replace("{count}", count);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "xms-save-all-btn";
-    btn.title = label;
-    btn.setAttribute("aria-label", label);
-    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
-    actionBar.appendChild(btn);
+    const btn = this.buildSaveAllButton(share, label);
+    if (share && share.parentElement === actionBar) {
+      share.insertAdjacentElement("afterend", btn);
+    } else {
+      actionBar.appendChild(btn);
+    }
   }
 
   private setButtonState(

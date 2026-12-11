@@ -6,6 +6,12 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+### Changed
+
+- 「保存全部」克隆分享钮再换图标；外层 padding 钉死为 0，左右空位只走内层 `px-3`，跟书签/分享同一档。
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

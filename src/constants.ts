@@ -162,7 +162,7 @@ export const ICONS = {
   download:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>',
   downloadBar:
-    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3v9.59l2.3-2.3 1.4 1.42L12 16.4l-4.7-4.7 1.4-1.41 2.3 2.3V3z"/><path d="M5 18h14v2H5z"/></svg>',
+    '<svg fill="currentColor" viewBox="0 0 24 24" display="flex" role="img" width="1em" height="1em" aria-hidden="true"><path d="M13 11.17V4h-2v7.17L8.41 8.59 7 10l5 5 5-5-1.41-1.41z"/><path d="M5 18v2h14v-2z"/></svg>',
   check:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   historyCheck:
