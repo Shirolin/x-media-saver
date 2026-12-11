@@ -31,4 +31,6 @@ No analytics, no account, no remote log of your timeline. Policy: [PRIVACY.md](h
 
 TypeScript source, changelog, and issues: [github.com/Shirolin/x-media-saver](https://github.com/Shirolin/x-media-saver). Please report bugs there.
 
+If this script helps: [Afdian](https://ifdian.net/a/shirolin) · [Ko-fi](https://ko-fi.com/shirolin)
+
 Not affiliated with X Corp. X and Twitter are trademarks of X Corp.
