@@ -1,3 +1,7 @@
+<p>
+  <img src="docs/images/icon.png" alt="X Media Saver" width="96" height="96" />
+</p>
+
 # X Media Saver
 
 在 [x.com](https://x.com) / [twitter.com](https://twitter.com) **一键保存图片、视频、GIF 和组图**。按钮和设置跟 X 的 Light、Dim、Lights Out 走。

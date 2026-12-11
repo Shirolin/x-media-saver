@@ -1,3 +1,7 @@
+<p>
+  <img src="docs/images/icon.png" alt="X Media Saver" width="96" height="96" />
+</p>
+
 # X Media Saver
 
 [x.com](https://x.com) / [twitter.com](https://twitter.com) の **画像・動画・GIF・複数枚をワンクリック保存**。ボタンと設定は X の Light / Dim / Lights Out に合わせます。

@@ -1,3 +1,7 @@
+<p>
+  <img src="docs/images/icon.png" alt="X Media Saver" width="96" height="96" />
+</p>
+
 # X Media Saver
 
 One-click save for **images, videos, GIFs, and galleries** on [x.com](https://x.com) / [twitter.com](https://twitter.com). Buttons follow X Light, Dim, and Lights Out.

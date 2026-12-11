@@ -6,6 +6,12 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-11
+
+### Changed
+
+- 项目图标换成圆角矩形纸片叠图（照片 / 视频 / 下载），`@icon` 指向 `docs/images/icon.png`。
+
 ## [1.1.1] - 2026-12-11
 
 ### Changed

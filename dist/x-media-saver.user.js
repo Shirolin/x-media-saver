@@ -5,7 +5,7 @@
 // @name:ja      X (Twitter) 画像・動画ダウンローダー
 // @name:ko      X (Twitter) 이미지·동영상 다운로더
 // @namespace    https://github.com/Shirolin/x-media-saver
-// @version      1.1.1
+// @version      1.1.2
 // @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
 // @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
 // @description:zh-TW 一鍵下載 Twitter / X（推特）圖片、影片、GIF 與組圖。原圖或本機轉 JPG/WebP，最高位元率 MP4，支援批次儲存。
@@ -15,7 +15,7 @@
 // @license      MIT
 // @homepageURL  https://github.com/Shirolin/x-media-saver
 // @supportURL   https://github.com/Shirolin/x-media-saver/issues
-// @icon         https://raw.githubusercontent.com/Shirolin/x-media-saver/main/docs/images/icon.svg
+// @icon         https://raw.githubusercontent.com/Shirolin/x-media-saver/main/docs/images/icon.png
 // @match        https://x.com/*
 // @match        https://twitter.com/*
 // @match        https://mobile.x.com/*
@@ -470,7 +470,7 @@
   }
 
   // src/constants.ts
-  var APP_VERSION = "1.1.1";
+  var APP_VERSION = "1.1.2";
   var STORAGE_KEYS = {
     settings: "xms_settings_v1",
     history: "xms_history_v1",

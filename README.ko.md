@@ -1,3 +1,7 @@
+<p>
+  <img src="docs/images/icon.png" alt="X Media Saver" width="96" height="96" />
+</p>
+
 # X Media Saver
 
 [x.com](https://x.com) / [twitter.com](https://twitter.com)에서 **이미지, 동영상, GIF, 여러 장을 원클릭 저장**. 버튼과 설정은 X Light / Dim / Lights Out를 따릅니다.

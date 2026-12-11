@@ -18,7 +18,7 @@ function githubRaw(homepage, branch, repoPath) {
 
 const homepage = String(pkg.homepage ?? "").replace(/\/$/, "");
 const supportURL = pkg.bugs?.url ?? `${homepage}/issues`;
-const iconURL = githubRaw(homepage, "main", "docs/images/icon.svg");
+const iconURL = githubRaw(homepage, "main", "docs/images/icon.png");
 
 // Greasy Fork reads @name/@namespace/@version/@license/@supportURL/@compatible.
 // Do not emit @updateURL/@downloadURL/@installURL: GF strips them, and GitHub
