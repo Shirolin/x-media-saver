@@ -5,7 +5,7 @@
 // @name:ja      X (Twitter) 画像・動画ダウンローダー
 // @name:ko      X (Twitter) 이미지·동영상 다운로더
 // @namespace    https://github.com/Shirolin/x-media-saver
-// @version      1.0.9
+// @version      1.1.0
 // @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
 // @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
 // @description:zh-TW 一鍵下載 Twitter / X（推特）圖片、影片、GIF 與組圖。原圖或本機轉 JPG/WebP，最高位元率 MP4，支援批次儲存。
@@ -470,7 +470,7 @@
   }
 
   // src/constants.ts
-  var APP_VERSION = "1.0.9";
+  var APP_VERSION = "1.1.0";
   var STORAGE_KEYS = {
     settings: "xms_settings_v1",
     history: "xms_history_v1",
@@ -503,19 +503,19 @@
       template: "{dateCompact}_{author}_{tweetId}_{index}_{mediaName}.{ext}"
     }
   ];
-  var TEMPLATE_TOKENS = [
-    "{site}",
-    "{author}",
-    "{date}",
-    "{dateCompact}",
-    "{time}",
-    "{tweetId}",
-    "{index}",
-    "{mediaName}",
-    "{mediaId}",
-    "{type}",
-    "{sample}",
-    "{ext}"
+  var TEMPLATE_TOKEN_DEFS = [
+    { token: "{site}", labelKey: "tokenSite" },
+    { token: "{author}", labelKey: "tokenAuthor" },
+    { token: "{date}", labelKey: "tokenDate" },
+    { token: "{dateCompact}", labelKey: "tokenDateCompact" },
+    { token: "{time}", labelKey: "tokenTime" },
+    { token: "{tweetId}", labelKey: "tokenTweetId" },
+    { token: "{index}", labelKey: "tokenIndex" },
+    { token: "{mediaName}", labelKey: "tokenMediaName" },
+    { token: "{mediaId}", labelKey: "tokenMediaId" },
+    { token: "{type}", labelKey: "tokenType" },
+    { token: "{sample}", labelKey: "tokenSample" },
+    { token: "{ext}", labelKey: "tokenExt" }
   ];
   var BUTTON_OFFSET_MIN = 0;
   var BUTTON_OFFSET_MAX = 96;
@@ -540,7 +540,7 @@
     buttonCorner: "top-right",
     buttonOffsetX: 10,
     buttonOffsetY: 10,
-    buttonVisibility: "auto",
+    buttonVisibility: "always",
     buttonSize: "standard",
     enablePhotos: true,
     enableVideos: true,
@@ -549,6 +549,7 @@
     showFloatingTrigger: true,
     showMediaTypeBadge: true,
     shiftClickCopiesUrl: true,
+    rightClickCopiesUrl: false,
     filenameTemplate: FILENAME_PRESETS[0].template,
     dateTimezone: "utc",
     imageFormat: "original",
@@ -608,6 +609,7 @@
   };
   var ICONS = {
     download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>',
+    downloadBar: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3v9.59l2.3-2.3 1.4 1.42L12 16.4l-4.7-4.7 1.4-1.41 2.3 2.3V3z"/><path d="M5 18h14v2H5z"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
     historyCheck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0-9-9"/><path d="M3 12v4h4"/><path d="m9 12 2 2 4-4"/></svg>',
     warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>',
@@ -621,16 +623,43 @@
   // src/i18n.ts
   var zhCN = {
     appName: "X Media Saver",
-    menuOpenSettings: "打开 X Media Saver 设置",
-    settingsTitle: "X Media Saver",
+    menuOpenSettings: "打开设置",
+    settingsTitle: "设置",
     settingsSubtitle: "修改即时生效",
     close: "关闭",
     resetDefaults: "恢复默认",
+    resetConfirm: "再点一次，恢复全部设置",
     resetDone: "已恢复默认设置",
-    tabGeneral: "常规与外观",
-    tabFilename: "命名模板",
-    tabDownload: "下载与兼容",
-    tabHistory: "历史与诊断",
+    undo: "撤销",
+    tabGeneral: "外观",
+    tabFilename: "文件名",
+    tabDownload: "保存",
+    tabHistory: "记录",
+    appearanceMore: "更多外观",
+    advancedHeading: "高级选项",
+    shortcutsHeading: "快捷键",
+    shortcutSettings: "打开设置",
+    shortcutLightbox: "灯箱里保存当前这张",
+    shortcutShiftClick: "复制直链",
+    shortcutClick: "点击",
+    shortcutFabHidden: "悬浮设置按钮已关闭。按 Alt+S 可再打开。",
+    showFabAgain: "重新显示设置按钮",
+    importReplaceConfirm: "再点一次确认覆盖",
+    diagFallbackReady: "兜底已就绪",
+    enhancementsHint: "改的是页面外观，不是下载。",
+    btnSaveAllCount: "保存这 {count} 项",
+    tokenSite: "站点",
+    tokenAuthor: "作者",
+    tokenDate: "日期",
+    tokenDateCompact: "紧凑日期",
+    tokenTime: "时间",
+    tokenTweetId: "推文 ID",
+    tokenIndex: "序号",
+    tokenMediaName: "媒体名",
+    tokenMediaId: "媒体 ID",
+    tokenType: "类型",
+    tokenSample: "样张",
+    tokenExt: "扩展名",
     theme: "界面主题",
     themeAuto: "跟随 X 主题",
     themeLight: "浅色",
@@ -639,47 +668,48 @@
     language: "界面语言",
     langAuto: "自动检测",
     buttonCorner: "下载按钮位置",
-    buttonCornerHint: "换角落或加大边距，避免和其他脚本重叠。",
+    buttonCornerHint: "点预览图的角落，或加大边距，避免和其他脚本重叠。",
     cornerTopRight: "右上角",
     cornerTopLeft: "左上角",
     cornerBottomRight: "右下角",
     cornerBottomLeft: "左下角",
     buttonOffsetX: "水平边距",
     buttonOffsetY: "垂直边距",
-    buttonVisibility: "按钮显示方式",
-    visAuto: "智能（桌面悬停 / 触屏常显）",
-    visHover: "悬停媒体时显示",
-    visAlways: "始终淡显",
+    buttonVisibility: "按钮什么时候出现",
+    visAuto: "按设备自动（电脑悬停，手机一直显示）",
+    visHover: "悬停才出现",
+    visAlways: "一直半透明，悬停更实",
     buttonSize: "按钮尺寸",
     sizeStandard: "标准 (34px)",
     sizeCompact: "紧凑 (28px)",
-    mediaTypesHeading: "识别的媒体类型",
-    mediaTypesHint: "关闭后不再显示对应下载按钮。",
+    mediaTypesHeading: "要下载的媒体",
+    mediaTypesHint: "关掉的类型不会出现下载按钮。",
     enablePhotos: "图片",
     enableVideos: "视频",
     enableGifs: "GIF",
-    showSaveAllBar: "多图/视频推文显示「保存全部」快捷按钮",
-    showFloatingTrigger: "右下角显示悬浮设置入口",
-    showMediaTypeBadge: "按钮显示媒体类型角标 (GIF / MP4 / 数量)",
-    shiftClickCopiesUrl: "按住 Shift 点击（或右键）复制原图/视频直链",
+    showSaveAllBar: "多图推文显示「保存全部」",
+    showFloatingTrigger: "右下角显示设置按钮",
+    showMediaTypeBadge: "按钮上显示 GIF / MP4 / 数量",
+    shiftClickCopiesUrl: "Shift+点击复制直链",
+    rightClickCopiesUrl: "右键下载按钮复制直链（会盖住浏览器菜单）",
     presets: "推荐预设",
     presetOrdered: "有序增强（推荐）",
     presetClassic: "Click'n'Save 经典",
     presetCompact: "极简紧凑",
     presetDateFirst: "日期优先",
     templateLabel: "自定义文件名模板",
-    templateHint: "点击下方变量快速插入；非法路径字符将自动清洗",
+    templateHint: "点变量插入到光标处，不会整段替换。",
     previewLabel: "实时文件名预览",
     dateTimezone: "日期时区",
     tzUtc: "UTC 标准时间（跨时区一致）",
     tzLocal: "本地时间",
     imageFormat: "图片保存格式",
-    imageFormatHint: "JPG / WebP 会在本地转码。",
+    imageFormatHint: "JPG / WebP 会在本机转码。",
     fmtOriginal: "保持原始格式（不转码）",
     fmtJpg: "统一转为 JPG",
     fmtWebp: "统一转为 WebP",
     downloadEngine: "下载通道",
-    engineAuto: "自动优选（推荐：GM XHR → Fetch）",
+    engineAuto: "自动（推荐）",
     engineGmXhr: "仅 GM_xmlhttpRequest（绕过 Firefox 严格拦截）",
     engineFetch: "原生 Fetch 流式下载",
     engineGmDownload: "GM_download（调用浏览器原生下载器）",
@@ -688,18 +718,18 @@
     videoQuality: "视频画质偏好",
     vidHighest: "最高码率 MP4",
     vidBalanced: "均衡码率 (≤720p 优先)",
-    enableSyndicationFallback: "GraphQL 失效时启用公开 Syndication 兜底接口",
+    enableSyndicationFallback: "GraphQL 失败时用公开备用接口",
     historyMode: "已下载去重粒度",
     histByMedia: "按单个媒体（推荐）",
     histByTweet: "按整条推文",
-    enhancementsHeading: "附加增强功能",
+    enhancementsHeading: "页面增强（可选）",
     directLinks: "还原推文中的 t.co 短链为直链",
     expandCarouselGrid: "将多图横向轮播展开为 2 列网格",
     highlightVisitedLinks: "高亮已访问的外部链接",
     cleanPageTitle: "优化推文详情页浏览器标题",
     statImages: "已保存图片",
     statVideos: "已保存视频/GIF",
-    statCachedTweets: "本次会话已捕获推文",
+    statCachedTweets: "本页缓存（调试）",
     statStorage: "当前存储引擎",
     historyActions: "历史记录管理",
     exportHistory: "导出 JSON",
@@ -708,22 +738,23 @@
     clearHistory: "清空历史",
     clearHistoryConfirm: "再次点击确认清空",
     historyCompatibleHint: "支持导入本脚本与原版 Twitter Click'n'Save 导出的 JSON 记录。",
-    diagnosticsHeading: "运行时兼容性诊断",
+    diagnosticsHeading: "排查信息（可忽略）",
     diagManager: "脚本管理器",
     diagInterceptor: "被动网络捕获",
     diagQueryIds: "已自动学习接口",
     diagCapabilities: "可用能力",
     diagActive: "运行中",
     diagInactive: "未启用",
-    btnDownloadImage: "保存原图（Shift+点击复制直链）",
-    btnDownloadVideo: "保存视频（Shift+点击复制直链）",
-    btnDownloadGif: "保存 GIF (MP4)",
+    diagVersion: "脚本版本",
+    btnDownloadImage: "保存原图",
+    btnDownloadVideo: "保存视频",
+    btnDownloadGif: "保存 GIF",
     btnDownloadAll: "保存该推文全部媒体",
-    btnDownloadedBefore: "历史记录中已保存（点击重新下载）",
+    btnDownloadedBefore: "曾经保存过，点击重新下载",
     btnDownloadedNow: "刚刚已保存",
-    toastCopied: "已复制直链",
+    toastCopied: "已复制",
     toastCopyFailed: "复制直链失败",
-    toastSaved: "保存成功",
+    toastSaved: "已保存",
     toastBatchStart: "开始批量保存",
     toastBatchDone: "批量保存完成",
     toastSampleFallback: "原图不可用，已自动降级为可用最高清晰度",
@@ -737,16 +768,43 @@
   };
   var en = {
     appName: "X Media Saver",
-    menuOpenSettings: "Open X Media Saver Settings",
-    settingsTitle: "X Media Saver",
+    menuOpenSettings: "Open settings",
+    settingsTitle: "Settings",
     settingsSubtitle: "Changes apply immediately",
     close: "Close",
     resetDefaults: "Reset defaults",
+    resetConfirm: "Click again to reset all settings",
     resetDone: "Settings restored to defaults",
-    tabGeneral: "General & UI",
+    undo: "Undo",
+    tabGeneral: "Look",
     tabFilename: "Filename",
-    tabDownload: "Download & Compat",
-    tabHistory: "History & Diagnostics",
+    tabDownload: "Save",
+    tabHistory: "History",
+    appearanceMore: "More appearance",
+    advancedHeading: "Advanced",
+    shortcutsHeading: "Shortcuts",
+    shortcutSettings: "Open settings",
+    shortcutLightbox: "Save the current lightbox item",
+    shortcutShiftClick: "Copy direct URL",
+    shortcutClick: "Click",
+    shortcutFabHidden: "Floating settings button is off. Press Alt+S to open settings.",
+    showFabAgain: "Show the settings button again",
+    importReplaceConfirm: "Click again to replace",
+    diagFallbackReady: "Fallback ready",
+    enhancementsHint: "These change the page, not the download.",
+    btnSaveAllCount: "Save these {count}",
+    tokenSite: "Site",
+    tokenAuthor: "Author",
+    tokenDate: "Date",
+    tokenDateCompact: "Compact date",
+    tokenTime: "Time",
+    tokenTweetId: "Tweet ID",
+    tokenIndex: "Index",
+    tokenMediaName: "Media name",
+    tokenMediaId: "Media ID",
+    tokenType: "Type",
+    tokenSample: "Sample",
+    tokenExt: "Extension",
     theme: "Panel theme",
     themeAuto: "Match X theme",
     themeLight: "Light",
@@ -755,89 +813,91 @@
     language: "Language",
     langAuto: "Auto-detect",
     buttonCorner: "Download button position",
-    buttonCornerHint: "Pick a corner or inset so it does not overlap other scripts.",
+    buttonCornerHint: "Click a corner on the preview, or raise the inset so it does not overlap other scripts.",
     cornerTopRight: "Top-right",
     cornerTopLeft: "Top-left",
     cornerBottomRight: "Bottom-right",
     cornerBottomLeft: "Bottom-left",
     buttonOffsetX: "Horizontal inset",
     buttonOffsetY: "Vertical inset",
-    buttonVisibility: "Button visibility",
-    visAuto: "Smart (hover on desktop / visible on touch)",
-    visHover: "Reveal on hover",
-    visAlways: "Always subtle",
+    buttonVisibility: "When the button shows",
+    visAuto: "Auto by device (hover on desktop, always on touch)",
+    visHover: "Show on hover only",
+    visAlways: "Always faint, solid on hover",
     buttonSize: "Button size",
     sizeStandard: "Standard (34px)",
     sizeCompact: "Compact (28px)",
-    mediaTypesHeading: "Recognized media types",
+    mediaTypesHeading: "What to save",
     mediaTypesHint: "Turn a type off to hide its download button.",
     enablePhotos: "Photos",
     enableVideos: "Videos",
     enableGifs: "GIFs",
-    showSaveAllBar: 'Show "Save All" button in tweet action bar',
-    showFloatingTrigger: "Show floating settings launcher (bottom-right)",
-    showMediaTypeBadge: "Show media type badges (GIF / MP4 / count)",
-    shiftClickCopiesUrl: "Shift+Click (or right-click) copies direct URL",
+    showSaveAllBar: 'Show "Save All" on multi-image posts',
+    showFloatingTrigger: "Show settings button (bottom-right)",
+    showMediaTypeBadge: "Show GIF / MP4 / count on the button",
+    shiftClickCopiesUrl: "Shift+Click copies the direct URL",
+    rightClickCopiesUrl: "Right-click the download button copies the URL (replaces the browser menu)",
     presets: "Presets",
     presetOrdered: "Ordered (Recommended)",
     presetClassic: "Click'n'Save Classic",
     presetCompact: "Compact",
     presetDateFirst: "Date First",
     templateLabel: "Filename template",
-    templateHint: "Click a token to insert; illegal path characters are sanitized automatically",
+    templateHint: "Click a variable to insert at the cursor. It does not replace the whole name.",
     previewLabel: "Live preview",
     dateTimezone: "Date timezone",
     tzUtc: "UTC (consistent across timezones)",
     tzLocal: "Local time",
     imageFormat: "Saved image format",
-    imageFormatHint: "JPG / WebP are re-encoded locally.",
+    imageFormatHint: "JPG / WebP are re-encoded on this device.",
     fmtOriginal: "Keep original (no transcode)",
     fmtJpg: "Convert all photos to JPG",
     fmtWebp: "Convert all photos to WebP",
     downloadEngine: "Download transport",
-    engineAuto: "Auto (GM XHR → Fetch fallback)",
-    engineGmXhr: "GM_xmlhttpRequest (bypasses Firefox Strict ETP)",
+    engineAuto: "Auto (recommended)",
+    engineGmXhr: "GM_xmlhttpRequest only (bypasses Firefox Strict ETP)",
     engineFetch: "Native Fetch streaming",
     engineGmDownload: "GM_download (native download manager)",
-    gmDownloadSaveAs: 'Prompt "Save As" dialog when using GM_download',
+    gmDownloadSaveAs: 'Prompt "Save As" when using GM_download',
     maxConcurrency: "Max concurrent downloads",
     videoQuality: "Video quality",
     vidHighest: "Highest bitrate MP4",
     vidBalanced: "Balanced (≤720p preferred)",
-    enableSyndicationFallback: "Enable public Syndication fallback when GraphQL fails",
-    historyMode: "History deduplication granularity",
+    enableSyndicationFallback: "Use the public fallback if GraphQL fails",
+    historyMode: "Already-saved matching",
     histByMedia: "Per media item (recommended)",
-    histByTweet: "Per tweet ID",
-    enhancementsHeading: "Optional X enhancements",
+    histByTweet: "Per tweet",
+    enhancementsHeading: "Page extras (optional)",
     directLinks: "Expand t.co short links into direct URLs",
     expandCarouselGrid: "Expand multimedia carousel into a 2-column grid",
     highlightVisitedLinks: "Highlight visited external links",
     cleanPageTitle: "Clean tweet page browser title",
-    statImages: "Saved Images",
-    statVideos: "Saved Videos/GIFs",
-    statCachedTweets: "Session Tweets Cached",
-    statStorage: "Storage Backend",
-    historyActions: "History Backup",
+    statImages: "Saved images",
+    statVideos: "Saved videos/GIFs",
+    statCachedTweets: "Page cache (debug)",
+    statStorage: "Storage backend",
+    historyActions: "History backup",
     exportHistory: "Export JSON",
-    importHistory: "Replace Import",
-    mergeHistory: "Merge Import",
-    clearHistory: "Clear History",
+    importHistory: "Replace import",
+    mergeHistory: "Merge import",
+    clearHistory: "Clear history",
     clearHistoryConfirm: "Click again to confirm",
-    historyCompatibleHint: "Compatible with both X Media Saver and Twitter Click'n'Save JSON exports.",
-    diagnosticsHeading: "Runtime Diagnostics",
-    diagManager: "Userscript Manager",
-    diagInterceptor: "Passive Network Capture",
-    diagQueryIds: "Auto-learned Endpoints",
-    diagCapabilities: "Available Grants",
+    historyCompatibleHint: "Accepts JSON from this script and from Twitter Click'n'Save.",
+    diagnosticsHeading: "Troubleshooting (optional)",
+    diagManager: "Userscript manager",
+    diagInterceptor: "Passive network capture",
+    diagQueryIds: "Learned endpoints",
+    diagCapabilities: "Available grants",
     diagActive: "Active",
     diagInactive: "Inactive",
-    btnDownloadImage: "Save original image (Shift+Click to copy URL)",
-    btnDownloadVideo: "Save video (Shift+Click to copy URL)",
-    btnDownloadGif: "Save GIF (MP4)",
+    diagVersion: "Script version",
+    btnDownloadImage: "Save original image",
+    btnDownloadVideo: "Save video",
+    btnDownloadGif: "Save GIF",
     btnDownloadAll: "Save all media in this post",
-    btnDownloadedBefore: "Already saved in history (click to download again)",
+    btnDownloadedBefore: "Saved before (click to download again)",
     btnDownloadedNow: "Saved just now",
-    toastCopied: "Copied direct URL",
+    toastCopied: "Copied",
     toastCopyFailed: "Failed to copy URL",
     toastSaved: "Saved",
     toastBatchStart: "Starting batch save",
@@ -853,16 +913,43 @@
   };
   var ja = {
     appName: "X Media Saver",
-    menuOpenSettings: "X Media Saver 設定を開く",
-    settingsTitle: "X Media Saver",
+    menuOpenSettings: "設定を開く",
+    settingsTitle: "設定",
     settingsSubtitle: "変更はすぐに反映されます",
     close: "閉じる",
     resetDefaults: "初期値に戻す",
+    resetConfirm: "もう一度クリックで全設定を初期化",
     resetDone: "設定を初期値に戻しました",
-    tabGeneral: "一般・外観",
+    undo: "元に戻す",
+    tabGeneral: "外観",
     tabFilename: "ファイル名",
-    tabDownload: "ダウンロード・互換",
-    tabHistory: "履歴・診断",
+    tabDownload: "保存",
+    tabHistory: "履歴",
+    appearanceMore: "その他の外観",
+    advancedHeading: "詳細設定",
+    shortcutsHeading: "ショートカット",
+    shortcutSettings: "設定を開く",
+    shortcutLightbox: "ライトボックスの表示中の1枚を保存",
+    shortcutShiftClick: "直リンクをコピー",
+    shortcutClick: "クリック",
+    shortcutFabHidden: "設定ボタンを非表示にしています。Alt+S で開けます。",
+    showFabAgain: "設定ボタンを再表示",
+    importReplaceConfirm: "もう一度クリックで上書き",
+    diagFallbackReady: "フォールバック準備済み",
+    enhancementsHint: "ページの見た目の変更で、ダウンロードではありません。",
+    btnSaveAllCount: "この {count} 件を保存",
+    tokenSite: "サイト",
+    tokenAuthor: "投稿者",
+    tokenDate: "日付",
+    tokenDateCompact: "短い日付",
+    tokenTime: "時刻",
+    tokenTweetId: "ツイート ID",
+    tokenIndex: "番号",
+    tokenMediaName: "メディア名",
+    tokenMediaId: "メディア ID",
+    tokenType: "種類",
+    tokenSample: "サンプル",
+    tokenExt: "拡張子",
     theme: "テーマ",
     themeAuto: "X のテーマに連動",
     themeLight: "ライト",
@@ -871,48 +958,49 @@
     language: "表示言語",
     langAuto: "自動検出",
     buttonCorner: "ダウンロードボタン位置",
-    buttonCornerHint: "四隅や余白を変えて、他のスクリプトと重ならないようにします。",
+    buttonCornerHint: "プレビューの四隅をクリックするか、余白を広げて他スクリプトと重ねないようにします。",
     cornerTopRight: "右上",
     cornerTopLeft: "左上",
     cornerBottomRight: "右下",
     cornerBottomLeft: "左下",
     buttonOffsetX: "水平余白",
     buttonOffsetY: "垂直余白",
-    buttonVisibility: "ボタン表示モード",
-    visAuto: "自動（PCホバー / タッチ常時）",
-    visHover: "ホバー時のみ表示",
-    visAlways: "常に控えめに表示",
+    buttonVisibility: "ボタンを出すタイミング",
+    visAuto: "端末に合わせる（PCはホバー、タッチは常時）",
+    visHover: "ホバーしたときだけ",
+    visAlways: "常に薄く、ホバーで濃く",
     buttonSize: "ボタンサイズ",
     sizeStandard: "標準 (34px)",
     sizeCompact: "コンパクト (28px)",
-    mediaTypesHeading: "対象メディア",
+    mediaTypesHeading: "保存するメディア",
     mediaTypesHint: "オフにすると、その種類のボタンは出ません。",
     enablePhotos: "画像",
     enableVideos: "動画",
     enableGifs: "GIF",
-    showSaveAllBar: "ツイート下部に「すべて保存」ボタンを表示",
-    showFloatingTrigger: "右下に設定フローティングボタンを表示",
-    showMediaTypeBadge: "メディア種別バッジを表示 (GIF / MP4 / 枚数)",
-    shiftClickCopiesUrl: "Shift+クリック（または右クリック）で直リンクをコピー",
+    showSaveAllBar: "複数枚の投稿に「すべて保存」を表示",
+    showFloatingTrigger: "右下に設定ボタンを表示",
+    showMediaTypeBadge: "ボタンに GIF / MP4 / 枚数を表示",
+    shiftClickCopiesUrl: "Shift+クリックで直リンクをコピー",
+    rightClickCopiesUrl: "ダウンロードボタンを右クリックして直リンクをコピー（ブラウザメニューは出ません）",
     presets: "プリセット",
     presetOrdered: "連番付き（推奨）",
     presetClassic: "Click'n'Save クラシック",
     presetCompact: "コンパクト",
     presetDateFirst: "日付優先",
     templateLabel: "ファイル名テンプレート",
-    templateHint: "変数チップをクリックして挿入できます。禁止文字は自動除去されます",
+    templateHint: "変数をクリックするとカーソル位置に挿入されます。全体は置き換えません。",
     previewLabel: "リアルタイムプレビュー",
     dateTimezone: "日付のタイムゾーン",
     tzUtc: "UTC（タイムゾーン非依存）",
     tzLocal: "ローカル時刻",
     imageFormat: "保存する画像形式",
-    imageFormatHint: "JPG / WebP はローカルで再エンコードします。",
+    imageFormatHint: "JPG / WebP はこの端末で再エンコードします。",
     fmtOriginal: "オリジナルのまま（変換しない）",
     fmtJpg: "すべて JPG に変換",
     fmtWebp: "すべて WebP に変換",
     downloadEngine: "ダウンロード方式",
-    engineAuto: "自動選択（GM XHR → Fetch）",
-    engineGmXhr: "GM_xmlhttpRequest（Firefox 厳格保護回避）",
+    engineAuto: "自動（推奨）",
+    engineGmXhr: "GM_xmlhttpRequest のみ（Firefox 厳格保護回避）",
     engineFetch: "標準 Fetch ストリーミング",
     engineGmDownload: "GM_download（ブラウザ標準ダウンローダー）",
     gmDownloadSaveAs: "GM_download 使用時に保存先ダイアログを表示",
@@ -920,18 +1008,18 @@
     videoQuality: "動画品質",
     vidHighest: "最高ビットレート MP4",
     vidBalanced: "バランス (720p 以下優先)",
-    enableSyndicationFallback: "GraphQL 失敗時に公開 Syndication API を使用",
+    enableSyndicationFallback: "GraphQL 失敗時に公開 API へ切り替える",
     historyMode: "保存済み判定の単位",
     histByMedia: "メディア単位（推奨）",
-    histByTweet: "ツイート ID 単位",
-    enhancementsHeading: "補助機能",
+    histByTweet: "ツイート単位",
+    enhancementsHeading: "ページ補助（任意）",
     directLinks: "t.co 短縮リンクを直リンクに展開",
     expandCarouselGrid: "複数メディアカルーセルを 2 列グリッド展開",
     highlightVisitedLinks: "訪問済み外部リンクを強調表示",
     cleanPageTitle: "ツイート詳細のページタイトルを整理",
     statImages: "保存済み画像",
     statVideos: "保存済み動画/GIF",
-    statCachedTweets: "取得済みツイート",
+    statCachedTweets: "ページキャッシュ（デバッグ）",
     statStorage: "ストレージ",
     historyActions: "履歴バックアップ",
     exportHistory: "JSON エクスポート",
@@ -940,20 +1028,21 @@
     clearHistory: "履歴を消去",
     clearHistoryConfirm: "もう一度クリックで確定",
     historyCompatibleHint: "本スクリプトおよび Twitter Click'n'Save の JSON 形式に対応しています。",
-    diagnosticsHeading: "ランタイム診断",
+    diagnosticsHeading: "トラブルシュート（任意）",
     diagManager: "スクリプトマネージャー",
     diagInterceptor: "ネットワーク自動取得",
     diagQueryIds: "学習済みエンドポイント",
     diagCapabilities: "利用可能な権限",
     diagActive: "有効",
     diagInactive: "無効",
-    btnDownloadImage: "オリジナル画像を保存 (Shift+クリックでURLコピー)",
-    btnDownloadVideo: "動画を保存 (Shift+クリックでURLコピー)",
-    btnDownloadGif: "GIF (MP4) を保存",
+    diagVersion: "スクリプトバージョン",
+    btnDownloadImage: "オリジナル画像を保存",
+    btnDownloadVideo: "動画を保存",
+    btnDownloadGif: "GIF を保存",
     btnDownloadAll: "この投稿の全メディアを保存",
     btnDownloadedBefore: "保存済み（クリックで再保存）",
     btnDownloadedNow: "保存完了",
-    toastCopied: "直リンクをコピーしました",
+    toastCopied: "コピーしました",
     toastCopyFailed: "コピーに失敗しました",
     toastSaved: "保存完了",
     toastBatchStart: "一括保存を開始",
@@ -969,16 +1058,43 @@
   };
   var zhTW = {
     appName: "X Media Saver",
-    menuOpenSettings: "開啟 X Media Saver 設定",
-    settingsTitle: "X Media Saver",
+    menuOpenSettings: "開啟設定",
+    settingsTitle: "設定",
     settingsSubtitle: "修改立即生效",
     close: "關閉",
     resetDefaults: "還原預設",
+    resetConfirm: "再點一次，還原全部設定",
     resetDone: "已還原為預設設定",
-    tabGeneral: "一般與外觀",
-    tabFilename: "命名範本",
-    tabDownload: "下載與相容",
-    tabHistory: "歷史與診斷",
+    undo: "復原",
+    tabGeneral: "外觀",
+    tabFilename: "檔名",
+    tabDownload: "儲存",
+    tabHistory: "紀錄",
+    appearanceMore: "更多外觀",
+    advancedHeading: "進階選項",
+    shortcutsHeading: "快捷鍵",
+    shortcutSettings: "開啟設定",
+    shortcutLightbox: "燈箱裡儲存目前這張",
+    shortcutShiftClick: "複製直連",
+    shortcutClick: "點選",
+    shortcutFabHidden: "懸浮設定按鈕已關閉。按 Alt+S 可再開啟。",
+    showFabAgain: "重新顯示設定按鈕",
+    importReplaceConfirm: "再點一次確認覆蓋",
+    diagFallbackReady: "備援已就緒",
+    enhancementsHint: "改的是頁面外觀，不是下載。",
+    btnSaveAllCount: "儲存這 {count} 項",
+    tokenSite: "站點",
+    tokenAuthor: "作者",
+    tokenDate: "日期",
+    tokenDateCompact: "緊湊日期",
+    tokenTime: "時間",
+    tokenTweetId: "推文 ID",
+    tokenIndex: "序號",
+    tokenMediaName: "媒體名",
+    tokenMediaId: "媒體 ID",
+    tokenType: "類型",
+    tokenSample: "樣張",
+    tokenExt: "副檔名",
     theme: "介面主題",
     themeAuto: "跟隨 X 主題",
     themeLight: "淺色",
@@ -987,36 +1103,37 @@
     language: "介面語言",
     langAuto: "自動偵測",
     buttonCorner: "下載按鈕位置",
-    buttonCornerHint: "換角落或加大邊距，避免和其他腳本重疊。",
+    buttonCornerHint: "點預覽圖的角落，或加大邊距，避免和其他腳本重疊。",
     cornerTopRight: "右上角",
     cornerTopLeft: "左上角",
     cornerBottomRight: "右下角",
     cornerBottomLeft: "左下角",
     buttonOffsetX: "水平邊距",
     buttonOffsetY: "垂直邊距",
-    buttonVisibility: "按鈕顯示方式",
-    visAuto: "智慧（桌面懸停 / 觸控常顯）",
-    visHover: "懸停媒體時顯示",
-    visAlways: "始終淡顯",
+    buttonVisibility: "按鈕什麼時候出現",
+    visAuto: "依裝置自動（電腦懸停，手機一直顯示）",
+    visHover: "懸停才出現",
+    visAlways: "一直半透明，懸停更實",
     buttonSize: "按鈕尺寸",
     sizeStandard: "標準 (34px)",
     sizeCompact: "緊湊 (28px)",
-    mediaTypesHeading: "辨識的媒體類型",
-    mediaTypesHint: "關閉後不再顯示對應下載按鈕。",
+    mediaTypesHeading: "要下載的媒體",
+    mediaTypesHint: "關掉的類型不會出現下載按鈕。",
     enablePhotos: "圖片",
     enableVideos: "影片",
     enableGifs: "GIF",
-    showSaveAllBar: "多圖/影片推文顯示「全部儲存」快捷按鈕",
-    showFloatingTrigger: "右下角顯示懸浮設定入口",
-    showMediaTypeBadge: "按鈕顯示媒體類型角標 (GIF / MP4 / 數量)",
-    shiftClickCopiesUrl: "按住 Shift 點選（或右鍵）複製原圖/影片直連",
+    showSaveAllBar: "多圖推文顯示「全部儲存」",
+    showFloatingTrigger: "右下角顯示設定按鈕",
+    showMediaTypeBadge: "按鈕上顯示 GIF / MP4 / 數量",
+    shiftClickCopiesUrl: "Shift+點選複製直連",
+    rightClickCopiesUrl: "右鍵下載按鈕複製直連（會蓋住瀏覽器選單）",
     presets: "推薦預設",
     presetOrdered: "有序增強（建議）",
     presetClassic: "Click'n'Save 經典",
     presetCompact: "極簡緊湊",
     presetDateFirst: "日期優先",
     templateLabel: "自訂檔名範本",
-    templateHint: "點選下方變數快速插入；非法路徑字元將自動清洗",
+    templateHint: "點變數插入到游標處，不會整段取代。",
     previewLabel: "即時檔名預覽",
     dateTimezone: "日期時區",
     tzUtc: "UTC 標準時間（跨時區一致）",
@@ -1027,7 +1144,7 @@
     fmtJpg: "統一轉為 JPG",
     fmtWebp: "統一轉為 WebP",
     downloadEngine: "下載通道",
-    engineAuto: "自動優選（建議：GM XHR → Fetch）",
+    engineAuto: "自動（建議）",
     engineGmXhr: "僅 GM_xmlhttpRequest（略過 Firefox 嚴格攔截）",
     engineFetch: "原生 Fetch 串流下載",
     engineGmDownload: "GM_download（呼叫瀏覽器原生下載器）",
@@ -1036,18 +1153,18 @@
     videoQuality: "影片畫質偏好",
     vidHighest: "最高位元率 MP4",
     vidBalanced: "均衡位元率 (≤720p 優先)",
-    enableSyndicationFallback: "GraphQL 失效時啟用公開 Syndication 備援介面",
+    enableSyndicationFallback: "GraphQL 失敗時用公開備援介面",
     historyMode: "已下載去重粒度",
     histByMedia: "依單一媒體（建議）",
     histByTweet: "依整則推文",
-    enhancementsHeading: "附加增強功能",
+    enhancementsHeading: "頁面增強（選用）",
     directLinks: "還原推文中的 t.co 短網址為直連",
     expandCarouselGrid: "將多圖橫向輪播展開為 2 欄網格",
     highlightVisitedLinks: "醒目提示已造訪的外部連結",
     cleanPageTitle: "優化推文詳情頁瀏覽器標題",
     statImages: "已儲存圖片",
     statVideos: "已儲存影片/GIF",
-    statCachedTweets: "本次工作階段已擷取推文",
+    statCachedTweets: "本頁快取（偵錯）",
     statStorage: "目前儲存引擎",
     historyActions: "歷史紀錄管理",
     exportHistory: "匯出 JSON",
@@ -1056,22 +1173,23 @@
     clearHistory: "清空歷史",
     clearHistoryConfirm: "再次點選確認清空",
     historyCompatibleHint: "支援匯入本腳本與原版 Twitter Click'n'Save 匯出的 JSON 紀錄。",
-    diagnosticsHeading: "執行階段相容性診斷",
+    diagnosticsHeading: "排查資訊（可忽略）",
     diagManager: "腳本管理器",
     diagInterceptor: "被動網路擷取",
     diagQueryIds: "已自動學習介面",
     diagCapabilities: "可用能力",
     diagActive: "執行中",
     diagInactive: "未啟用",
-    btnDownloadImage: "儲存原圖（Shift+點選複製直連）",
-    btnDownloadVideo: "儲存影片（Shift+點選複製直連）",
-    btnDownloadGif: "儲存 GIF (MP4)",
+    diagVersion: "腳本版本",
+    btnDownloadImage: "儲存原圖",
+    btnDownloadVideo: "儲存影片",
+    btnDownloadGif: "儲存 GIF",
     btnDownloadAll: "儲存該推文全部媒體",
-    btnDownloadedBefore: "歷史紀錄中已儲存（點選重新下載）",
+    btnDownloadedBefore: "曾經儲存過，點選重新下載",
     btnDownloadedNow: "剛剛已儲存",
-    toastCopied: "已複製直連",
+    toastCopied: "已複製",
     toastCopyFailed: "複製直連失敗",
-    toastSaved: "儲存成功",
+    toastSaved: "已儲存",
     toastBatchStart: "開始批次儲存",
     toastBatchDone: "批次儲存完成",
     toastSampleFallback: "原圖不可用，已自動降級為可用最高解析度",
@@ -1085,16 +1203,43 @@
   };
   var ko = {
     appName: "X Media Saver",
-    menuOpenSettings: "X Media Saver 설정 열기",
-    settingsTitle: "X Media Saver",
+    menuOpenSettings: "설정 열기",
+    settingsTitle: "설정",
     settingsSubtitle: "변경 사항이 바로 적용됩니다",
     close: "닫기",
     resetDefaults: "기본값으로 되돌리기",
+    resetConfirm: "한 번 더 누르면 모든 설정을 되돌립니다",
     resetDone: "설정을 기본값으로 되돌렸습니다",
-    tabGeneral: "일반 및 모양",
+    undo: "실행 취소",
+    tabGeneral: "모양",
     tabFilename: "파일 이름",
-    tabDownload: "다운로드 및 호환",
-    tabHistory: "기록 및 진단",
+    tabDownload: "저장",
+    tabHistory: "기록",
+    appearanceMore: "모양 더 보기",
+    advancedHeading: "고급",
+    shortcutsHeading: "단축키",
+    shortcutSettings: "설정 열기",
+    shortcutLightbox: "라이트박스에서 지금 보는 항목 저장",
+    shortcutShiftClick: "직링크 복사",
+    shortcutClick: "클릭",
+    shortcutFabHidden: "설정 버튼이 꺼져 있습니다. Alt+S로 다시 열 수 있습니다.",
+    showFabAgain: "설정 버튼 다시 보이기",
+    importReplaceConfirm: "한 번 더 눌러 덮어쓰기",
+    diagFallbackReady: "대체 경로 준비됨",
+    enhancementsHint: "페이지 모양만 바꿉니다. 다운로드가 아닙니다.",
+    btnSaveAllCount: "이 {count}개 저장",
+    tokenSite: "사이트",
+    tokenAuthor: "작성자",
+    tokenDate: "날짜",
+    tokenDateCompact: "짧은 날짜",
+    tokenTime: "시간",
+    tokenTweetId: "게시물 ID",
+    tokenIndex: "번호",
+    tokenMediaName: "미디어 이름",
+    tokenMediaId: "미디어 ID",
+    tokenType: "종류",
+    tokenSample: "샘플",
+    tokenExt: "확장자",
     theme: "패널 테마",
     themeAuto: "X 테마 따르기",
     themeLight: "라이트",
@@ -1103,47 +1248,48 @@
     language: "언어",
     langAuto: "자동 감지",
     buttonCorner: "다운로드 버튼 위치",
-    buttonCornerHint: "모서리나 여백을 바꿔 다른 스크립트와 겹치지 않게 하세요.",
+    buttonCornerHint: "미리보기 모서리를 누르거나 여백을 늘려 다른 스크립트와 겹치지 않게 하세요.",
     cornerTopRight: "오른쪽 위",
     cornerTopLeft: "왼쪽 위",
     cornerBottomRight: "오른쪽 아래",
     cornerBottomLeft: "왼쪽 아래",
     buttonOffsetX: "가로 여백",
     buttonOffsetY: "세로 여백",
-    buttonVisibility: "버튼 표시 방식",
-    visAuto: "스마트 (데스크톱은 호버 / 터치는 항상 표시)",
-    visHover: "미디어에 올렸을 때 표시",
-    visAlways: "항상 은은하게 표시",
+    buttonVisibility: "버튼이 언제 보일지",
+    visAuto: "기기별 자동 (데스크톱은 호버, 터치는 항상)",
+    visHover: "올렸을 때만 표시",
+    visAlways: "항상 흐리게, 올리면 진하게",
     buttonSize: "버튼 크기",
     sizeStandard: "표준 (34px)",
     sizeCompact: "작게 (28px)",
-    mediaTypesHeading: "인식할 미디어 종류",
+    mediaTypesHeading: "저장할 미디어",
     mediaTypesHint: "끄면 해당 종류의 다운로드 버튼이 나오지 않습니다.",
     enablePhotos: "이미지",
     enableVideos: "동영상",
     enableGifs: "GIF",
-    showSaveAllBar: "여러 장/동영상 게시물에 「모두 저장」 버튼 표시",
-    showFloatingTrigger: "오른쪽 아래에 설정 플로팅 버튼 표시",
-    showMediaTypeBadge: "버튼에 미디어 종류 배지 표시 (GIF / MP4 / 개수)",
-    shiftClickCopiesUrl: "Shift+클릭(또는 우클릭)으로 원본 이미지/동영상 직링크 복사",
+    showSaveAllBar: "여러 장 게시물에 「모두 저장」 표시",
+    showFloatingTrigger: "오른쪽 아래에 설정 버튼 표시",
+    showMediaTypeBadge: "버튼에 GIF / MP4 / 개수 표시",
+    shiftClickCopiesUrl: "Shift+클릭으로 직링크 복사",
+    rightClickCopiesUrl: "다운로드 버튼을 우클릭해 직링크 복사 (브라우저 메뉴는 가려짐)",
     presets: "추천 프리셋",
     presetOrdered: "순서 강화 (권장)",
     presetClassic: "Click'n'Save 클래식",
     presetCompact: "최소 구성",
     presetDateFirst: "날짜 우선",
     templateLabel: "사용자 지정 파일 이름 템플릿",
-    templateHint: "아래 변수를 클릭해 삽입합니다. 경로에 쓸 수 없는 문자는 자동으로 제거됩니다",
+    templateHint: "변수를 클릭하면 커서 위치에 삽입됩니다. 이름 전체를 바꾸지 않습니다.",
     previewLabel: "실시간 파일 이름 미리보기",
     dateTimezone: "날짜 시간대",
     tzUtc: "UTC (시간대와 관계없이 동일)",
     tzLocal: "로컬 시간",
     imageFormat: "이미지 저장 형식",
-    imageFormatHint: "JPG / WebP는 기기에서 다시 인코딩합니다.",
+    imageFormatHint: "JPG / WebP는 이 기기에서 다시 인코딩합니다.",
     fmtOriginal: "원본 유지 (변환 없음)",
     fmtJpg: "모두 JPG로 변환",
     fmtWebp: "모두 WebP로 변환",
     downloadEngine: "다운로드 방식",
-    engineAuto: "자동 선택 (권장: GM XHR → Fetch)",
+    engineAuto: "자동 (권장)",
     engineGmXhr: "GM_xmlhttpRequest만 (Firefox 엄격 차단 우회)",
     engineFetch: "네이티브 Fetch 스트리밍",
     engineGmDownload: "GM_download (브라우저 기본 다운로더)",
@@ -1152,18 +1298,18 @@
     videoQuality: "동영상 화질",
     vidHighest: "최고 비트레이트 MP4",
     vidBalanced: "균형 (720p 이하 우선)",
-    enableSyndicationFallback: "GraphQL 실패 시 공개 Syndication 대체 API 사용",
+    enableSyndicationFallback: "GraphQL이 실패하면 공개 대체 API 사용",
     historyMode: "중복 저장 판정 단위",
     histByMedia: "미디어 항목별 (권장)",
-    histByTweet: "게시물 ID별",
-    enhancementsHeading: "추가 기능",
+    histByTweet: "게시물별",
+    enhancementsHeading: "페이지 부가 기능 (선택)",
     directLinks: "게시물의 t.co 짧은 링크를 직링크로 펼치기",
     expandCarouselGrid: "여러 장 가로 캐러셀을 2열 격자로 펼치기",
     highlightVisitedLinks: "방문한 외부 링크 강조",
     cleanPageTitle: "게시물 상세 페이지 브라우저 제목 정리",
     statImages: "저장한 이미지",
     statVideos: "저장한 동영상/GIF",
-    statCachedTweets: "이 세션에서 수집한 게시물",
+    statCachedTweets: "페이지 캐시 (디버그)",
     statStorage: "현재 저장소",
     historyActions: "기록 관리",
     exportHistory: "JSON 내보내기",
@@ -1172,20 +1318,21 @@
     clearHistory: "기록 지우기",
     clearHistoryConfirm: "한 번 더 클릭해 확인",
     historyCompatibleHint: "이 스크립트와 Twitter Click'n'Save에서 내보낸 JSON을 가져올 수 있습니다.",
-    diagnosticsHeading: "런타임 호환성 진단",
+    diagnosticsHeading: "문제 해결 (무시해도 됨)",
     diagManager: "스크립트 관리자",
     diagInterceptor: "수동 네트워크 캡처",
     diagQueryIds: "자동 학습한 엔드포인트",
     diagCapabilities: "사용 가능한 권한",
     diagActive: "실행 중",
     diagInactive: "꺼짐",
-    btnDownloadImage: "원본 이미지 저장 (Shift+클릭으로 직링크 복사)",
-    btnDownloadVideo: "동영상 저장 (Shift+클릭으로 직링크 복사)",
-    btnDownloadGif: "GIF (MP4) 저장",
+    diagVersion: "스크립트 버전",
+    btnDownloadImage: "원본 이미지 저장",
+    btnDownloadVideo: "동영상 저장",
+    btnDownloadGif: "GIF 저장",
     btnDownloadAll: "이 게시물의 모든 미디어 저장",
-    btnDownloadedBefore: "기록에 이미 저장됨 (클릭하면 다시 다운로드)",
+    btnDownloadedBefore: "예전에 저장됨 (클릭하면 다시 다운로드)",
     btnDownloadedNow: "방금 저장됨",
-    toastCopied: "직링크를 복사했습니다",
+    toastCopied: "복사됨",
     toastCopyFailed: "직링크 복사에 실패했습니다",
     toastSaved: "저장됨",
     toastBatchStart: "일괄 저장 시작",
@@ -1912,6 +2059,7 @@ html[data-xms-size="compact"] {
   height: var(--xms-btn-size);
   padding: 0;
   border-radius: 9999px;
+  overflow: hidden;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -2021,16 +2169,6 @@ html[data-xms-visibility="always"] .xms-btn {
   transform: scale(1);
 }
 
-.xms-btn[data-state="saved-before"] {
-  background: rgba(29, 155, 240, 0.86);
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.xms-btn[data-state="saved-now"] {
-  background: rgba(0, 186, 124, 0.92);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
 .xms-btn[data-state="warning"] {
   background: rgba(245, 158, 11, 0.92);
   border-color: rgba(255, 255, 255, 0.4);
@@ -2042,6 +2180,8 @@ html[data-xms-visibility="always"] .xms-btn {
 }
 
 .xms-btn-icon {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   width: 17px;
   height: 17px;
@@ -2062,6 +2202,8 @@ html[data-xms-size="compact"] .xms-btn-icon {
 }
 
 .xms-btn-badge {
+  position: relative;
+  z-index: 1;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -2078,52 +2220,48 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   gap: 0;
 }
 
-/* Circular SVG progress ring */
-.xms-ring {
+/* Progress fill follows the pill, not a circle */
+.xms-btn::before {
+  content: "";
   position: absolute;
-  inset: -2px;
-  width: calc(100% + 4px);
-  height: calc(100% + 4px);
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(29, 155, 240, 0.45);
+  transform: scaleX(var(--xms-progress, 0));
+  transform-origin: left center;
   pointer-events: none;
   opacity: 0;
-  transform: rotate(-90deg);
-  transition: opacity 120ms ease;
+  z-index: 0;
+  transition: transform 120ms linear, opacity 120ms ease;
 }
 
-.xms-btn[data-state="downloading"] .xms-ring,
-.xms-btn[data-state="queued"] .xms-ring {
+.xms-btn[data-state="downloading"]::before,
+.xms-btn[data-state="queued"]::before {
   opacity: 1;
 }
 
-.xms-ring-track {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.2);
-  stroke-width: 2.5;
+.xms-btn[data-state="queued"]::before {
+  transform: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(29, 155, 240, 0.42) 50%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  animation: xms-fill-sweep 1.1s ease-in-out infinite;
 }
 
-.xms-ring-fill {
-  fill: none;
-  stroke: var(--xms-accent);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 94.25;
-  stroke-dashoffset: var(--xms-ring-offset, 94.25);
-  transition: stroke-dashoffset 120ms linear;
-}
-
-.xms-btn[data-state="queued"] .xms-ring-fill {
-  stroke-dashoffset: 68;
-  animation: xms-spin 1s linear infinite;
-  transform-origin: center;
-}
-
-@keyframes xms-spin {
+@keyframes xms-fill-sweep {
+  from {
+    background-position: 100% 0;
+  }
   to {
-    transform: rotate(360deg);
+    background-position: -120% 0;
   }
 }
 
-/* Same 20×20 slot as bookmark/share. Count is a corner glyph, not extra width. */
+/* Same 40×40 hit / 20px glyph as X bookmark & share. Count lives in the label. */
 .xms-save-all-btn {
   appearance: none;
   -webkit-appearance: none;
@@ -2131,8 +2269,8 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   margin: 0;
   border: 0;
@@ -2146,20 +2284,21 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   position: relative;
 }
 
-.xms-save-all-icon {
-  position: relative;
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.xms-save-all-icon::before {
+.xms-save-all-btn::before {
   content: "";
   position: absolute;
-  inset: -7px;
+  inset: 4px;
   border-radius: 9999px;
   background: transparent;
   pointer-events: none;
+}
+
+.xms-save-all-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 20px;
+  height: 20px;
 }
 
 .xms-save-all-btn svg {
@@ -2168,37 +2307,11 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   display: block;
 }
 
-.xms-save-all-count {
-  position: absolute;
-  right: -1px;
-  bottom: -1px;
-  z-index: 1;
-  box-sizing: border-box;
-  min-width: 10px;
-  height: 10px;
-  padding: 0 2px;
-  border-radius: 999px;
-  font-size: 8px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 10px;
-  text-align: center;
-  color: inherit;
-  background: currentColor;
-  -webkit-text-fill-color: #fff;
-  pointer-events: none;
-}
-
-.xms-save-all-btn[data-digits="2"] .xms-save-all-count {
-  font-size: 7px;
-  min-width: 12px;
-}
-
 .xms-save-all-btn:hover {
   color: var(--xms-accent);
 }
 
-.xms-save-all-btn:hover .xms-save-all-icon::before {
+.xms-save-all-btn:hover::before {
   background: rgba(29, 155, 240, 0.1);
 }
 
@@ -2206,16 +2319,12 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   outline: none;
 }
 
-.xms-save-all-btn:focus-visible .xms-save-all-icon::before {
+.xms-save-all-btn:focus-visible::before {
   background: rgba(29, 155, 240, 0.1);
 }
 
 .xms-save-all-btn[data-state="downloading"] {
   color: var(--xms-accent);
-}
-
-.xms-save-all-btn[data-state="saved-now"] {
-  color: var(--xms-success);
 }
 
 html[data-xms-save-all="false"] .xms-save-all-btn {
@@ -2247,8 +2356,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 @media (prefers-reduced-motion: reduce) {
   .xms-btn,
-  .xms-ring,
-  .xms-ring-fill,
+  .xms-btn::before,
   .xms-save-all-btn {
     transition: none !important;
     animation: none !important;
@@ -2350,10 +2458,6 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   display: none;
 }
 
-.fab-label {
-  display: none;
-}
-
 .fab:hover {
   transform: scale(1.04);
   border-color: var(--accent);
@@ -2399,46 +2503,50 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   display: inline-flex;
 }
 
-/* Toast Stack */
 .toast-stack {
   position: fixed;
-  right: 16px;
-  bottom: 68px;
+  left: 50%;
+  bottom: 32px;
   z-index: 2147483001;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(320px, calc(100vw - 32px));
+  justify-content: center;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 32px));
+  transform: translateX(-50%);
   pointer-events: none;
 }
 
 .toast {
   pointer-events: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 14px 10px 12px;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
-  animation: toast-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 16px;
+  background: #1e2024;
+  color: #e7e9ea;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: toast-in 160ms ease-out;
 }
 
-.toast[data-kind="success"] { border-left-color: var(--success); }
-.toast[data-kind="warning"] { border-left-color: var(--warn); }
-.toast[data-kind="error"] { border-left-color: var(--danger); }
+.root[data-theme="dim"] .toast {
+  background: #1e2732;
+  color: #f7f9f9;
+}
+
+.root[data-theme="light"] .toast {
+  background: #ffffff;
+  color: #0f1419;
+  box-shadow: 0 4px 18px rgba(15, 20, 25, 0.16);
+}
 
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.98);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
@@ -2446,54 +2554,31 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
 }
 
 .toast-title {
-  font-size: 13px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.toast-dot {
-  display: none;
-}
-
-.toast-detail {
-  font-size: 12px;
-  color: var(--muted);
-  word-break: break-all;
-}
-
-.toast-bar {
-  height: 3px;
-  border-radius: 9999px;
-  background: var(--surface-hover);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 20px;
   overflow: hidden;
-  margin-top: 4px;
-}
-
-.toast-bar-fill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 140ms linear;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .toast-retry {
   all: unset;
   cursor: pointer;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
+  flex-shrink: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  color: #1d9bf0;
 }
+
 .toast-retry:hover {
-  background: var(--accent);
-  color: #fff;
+  text-decoration: underline;
 }
 
 /* Modal Backdrop & Shell */
@@ -2549,12 +2634,6 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   border-bottom: 1px solid var(--border);
 }
 
-.header-title-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
 .header-title-row {
   display: flex;
   align-items: center;
@@ -2569,16 +2648,10 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   line-height: 1.2;
 }
 
-.version-pill {
+.modal-product {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  padding: 0;
-  background: none;
-}
-
-.modal-subtitle {
-  display: none;
 }
 
 .icon-btn {
@@ -2730,34 +2803,104 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   min-width: 0;
 }
 
-.corner-picker {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  width: 120px;
-  height: 88px;
+.pos-preview {
+  position: relative;
+  width: 168px;
+  height: 104px;
   flex-shrink: 0;
-  border: 1px solid var(--border);
+}
+
+.pos-preview-stage {
+  position: absolute;
+  inset: 0;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--border);
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.08), transparent 42%),
+    linear-gradient(165deg, #657786 0%, #0f1419 100%);
+  pointer-events: none;
+}
+
+.pos-preview-btn {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.pos-preview-btn svg {
+  width: 11px;
+  height: 11px;
+}
+
+.pos-preview[data-preview-corner="top-right"] .pos-preview-btn {
+  top: calc(var(--preview-oy) * 0.42px);
+  right: calc(var(--preview-ox) * 0.42px);
+  left: auto;
+  bottom: auto;
+}
+
+.pos-preview[data-preview-corner="top-left"] .pos-preview-btn {
+  top: calc(var(--preview-oy) * 0.42px);
+  left: calc(var(--preview-ox) * 0.42px);
+  right: auto;
+  bottom: auto;
+}
+
+.pos-preview[data-preview-corner="bottom-right"] .pos-preview-btn {
+  bottom: calc(var(--preview-oy) * 0.42px);
+  right: calc(var(--preview-ox) * 0.42px);
+  top: auto;
+  left: auto;
+}
+
+.pos-preview[data-preview-corner="bottom-left"] .pos-preview-btn {
+  bottom: calc(var(--preview-oy) * 0.42px);
+  left: calc(var(--preview-ox) * 0.42px);
+  top: auto;
+  right: auto;
+}
+
+.corner-picker {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: transparent;
+  z-index: 2;
 }
 
 .corner-cell {
   position: relative;
   border: 0;
   padding: 0;
-  background: var(--surface);
+  background: transparent;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
 }
 
 .corner-cell:hover {
-  background: var(--surface-hover);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .corner-cell[aria-pressed="true"] {
-  background: rgba(29, 155, 240, 0.28);
+  background: rgba(29, 155, 240, 0.22);
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 
 .corner-cell:focus-visible {
@@ -2765,24 +2908,6 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   outline-offset: -2px;
   z-index: 1;
 }
-
-.corner-dot {
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.corner-cell[aria-pressed="true"] .corner-dot {
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.corner-cell[data-corner="top-left"] .corner-dot { top: 8px; left: 8px; }
-.corner-cell[data-corner="top-right"] .corner-dot { top: 8px; right: 8px; }
-.corner-cell[data-corner="bottom-left"] .corner-dot { bottom: 8px; left: 8px; }
-.corner-cell[data-corner="bottom-right"] .corner-dot { bottom: 8px; right: 8px; }
 
 @media (max-width: 540px) {
   .position-row {
@@ -2943,9 +3068,22 @@ input[type="text"]:focus {
 }
 
 .token-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border-style: dashed;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+
+.token-label {
+  font-weight: 600;
+}
+
+.token-code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--muted);
 }
 
 .preview-box {
@@ -3112,6 +3250,110 @@ input[type="text"]:focus {
   color: var(--success);
 }
 
+.fold {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.fold > summary {
+  cursor: pointer;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  list-style: none;
+}
+
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.fold > summary::after {
+  content: "";
+  float: right;
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.fold[open] > summary {
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.fold[open] > summary::after {
+  margin-top: 8px;
+  transform: rotate(-135deg);
+}
+
+.fold-body {
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.shortcut-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 /* Modal Footer */
 .modal-footer {
   display: flex;
@@ -3123,18 +3365,14 @@ input[type="text"]:focus {
   background: var(--bg);
 }
 
-.btn-text {
-  all: unset;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--accent);
-  padding: 8px 4px;
-  border-radius: 8px;
-}
-
-.btn-text:hover {
-  text-decoration: underline;
+.modal-footer .btn {
+  height: auto;
+  min-height: 34px;
+  max-width: 70%;
+  white-space: normal;
+  line-height: 1.25;
+  padding: 6px 12px;
+  text-align: center;
 }
 
 .footer-hint {
@@ -3156,7 +3394,6 @@ input[type="text"]:focus {
   var SKIP_IMAGE_URLS = new Set([
     "https://pbs.twimg.com/media/GxJIrSUagAAK-ZP?format=jpg&name=240x240"
   ]);
-  var RING_CIRCUMFERENCE = 94.25;
 
   class DomEngine {
     compat;
@@ -3513,13 +3750,10 @@ input[type="text"]:focus {
       btn.setAttribute("aria-label", t(locale, labelKey));
       btn.title = t(locale, labelKey);
       btn.innerHTML = `
-      <svg class="xms-ring" viewBox="0 0 36 36" aria-hidden="true">
-        <circle class="xms-ring-track" cx="18" cy="18" r="15"></circle>
-        <circle class="xms-ring-fill" cx="18" cy="18" r="15"></circle>
-      </svg>
       <span class="xms-btn-icon">${alreadySaved ? ICONS.historyCheck : meta.kind === "multi" ? ICONS.layers : ICONS.download}</span>
       ${badgeText ? `<span class="xms-btn-badge">${badgeText}</span>` : ""}
     `;
+      btn.style.setProperty("--xms-progress", "0");
       btn.dataset.state = initialState;
       this.buttonMeta.set(btn, meta);
       container.appendChild(btn);
@@ -3542,14 +3776,13 @@ input[type="text"]:focus {
       this.processedArticles.add(article);
       const locale = resolveLocale(this.getSettings().locale);
       const count = String(ownMediaBtns.length);
-      const label = `${t(locale, "btnDownloadAll")} (${count})`;
+      const label = t(locale, "btnSaveAllCount").replace("{count}", count);
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "xms-save-all-btn";
       btn.title = label;
       btn.setAttribute("aria-label", label);
-      btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}<span class="xms-save-all-count">${count}</span></span>`;
-      btn.dataset.digits = String(count.length);
+      btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
       actionBar.appendChild(btn);
     }
     setButtonState(btn, state, progressPercent, tooltip) {
@@ -3569,16 +3802,8 @@ input[type="text"]:focus {
           iconWrap.innerHTML = meta?.kind === "multi" ? ICONS.layers : ICONS.download;
         }
       }
-      const ringFill = btn.querySelector(".xms-ring-fill");
-      if (ringFill) {
-        if (typeof progressPercent === "number") {
-          const clamped = Math.max(0, Math.min(100, progressPercent));
-          const offset = RING_CIRCUMFERENCE * (1 - clamped / 100);
-          ringFill.style.setProperty("--xms-ring-offset", offset.toFixed(2));
-        } else {
-          ringFill.style.setProperty("--xms-ring-offset", String(RING_CIRCUMFERENCE));
-        }
-      }
+      const clamped = Math.max(0, Math.min(100, progressPercent ?? 0));
+      btn.style.setProperty("--xms-progress", (clamped / 100).toFixed(3));
       if (tooltip) {
         btn.title = tooltip;
       }
@@ -3609,7 +3834,7 @@ input[type="text"]:focus {
         }
       }, true);
       document.addEventListener("contextmenu", (ev) => {
-        if (!this.getSettings().shiftClickCopiesUrl)
+        if (!this.getSettings().rightClickCopiesUrl)
           return;
         const target = ev.target;
         const mediaBtn = target?.closest(".xms-btn");
@@ -3651,17 +3876,15 @@ input[type="text"]:focus {
         });
         const ok = await this.compat.copyText(directUrl);
         this.ui.showToast({
-          id: `copy-${Date.now()}`,
+          id: "xms-copy",
           kind: ok ? "success" : "error",
-          title: t(locale, ok ? "toastCopied" : "toastCopyFailed"),
-          detail: directUrl
+          title: t(locale, ok ? "toastCopied" : "toastCopyFailed")
         });
       } catch (err) {
         this.ui.showToast({
-          id: `copy-err-${Date.now()}`,
+          id: "xms-copy",
           kind: "error",
-          title: t(locale, "toastCopyFailed"),
-          detail: err instanceof Error ? err.message : String(err)
+          title: t(locale, "toastCopyFailed")
         });
       }
     }
@@ -3719,28 +3942,25 @@ input[type="text"]:focus {
         if (outcome.isSample) {
           this.setButtonState(btn, "warning", 100, t(locale, "toastSampleFallback"));
           this.ui.showToast({
-            id: `warn-${Date.now()}`,
+            id: "xms-sample",
             kind: "warning",
-            title: t(locale, "toastSampleFallback"),
-            detail: outcome.filename
+            title: t(locale, "toastSampleFallback")
           });
         } else {
-          this.setButtonState(btn, "saved-now", 100, `${t(locale, "btnDownloadedNow")}: ${outcome.filename}`);
+          this.setButtonState(btn, "saved-now", 100, t(locale, "btnDownloadedNow"));
           this.ui.showToast({
-            id: `saved-${outcome.filename}`,
+            id: "xms-saved",
             kind: "success",
-            title: t(locale, "toastSaved"),
-            detail: outcome.filename
+            title: t(locale, "toastSaved")
           });
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
         this.setButtonState(btn, "error", 0, msg);
         this.ui.showToast({
-          id: `err-${Date.now()}`,
+          id: "xms-error",
           kind: "error",
           title: t(locale, "toastDownloadFailed"),
-          detail: msg,
           retry: () => void this.handleMediaButtonClick(btn)
         });
       }
@@ -3752,8 +3972,7 @@ input[type="text"]:focus {
       this.ui.showToast({
         id: toastId,
         kind: "progress",
-        title: t(locale, "toastBatchStart"),
-        progress: 10
+        title: "0/1"
       });
       try {
         const res = await this.downloader.downloadAllFromTweet(meta.tweetId || "", meta.author, [meta.url], (done, total) => {
@@ -3762,15 +3981,14 @@ input[type="text"]:focus {
           this.ui.showToast({
             id: toastId,
             kind: "progress",
-            title: `${t(locale, "toastBatchStart")} (${done}/${total})`,
-            progress: pct
+            title: `${done}/${total}`
           });
         });
         this.setButtonState(btn, res.failed > 0 ? "warning" : "saved-now", 100);
         this.ui.showToast({
           id: toastId,
           kind: res.failed > 0 ? "warning" : "success",
-          title: `${t(locale, "toastBatchDone")} (${res.succeeded}/${res.total})`
+          title: res.failed > 0 ? `${res.succeeded}/${res.total}` : t(locale, "toastSaved")
         });
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -3779,7 +3997,6 @@ input[type="text"]:focus {
           id: toastId,
           kind: "error",
           title: t(locale, "toastDownloadFailed"),
-          detail: msg,
           retry: () => void this.handleMultiMediaThumbClick(btn, meta)
         });
       }
@@ -3803,32 +4020,28 @@ input[type="text"]:focus {
       this.ui.showToast({
         id: toastId,
         kind: "progress",
-        title: `${t(locale, "toastBatchStart")} @${ctx.author || ""}`.trim(),
-        progress: 5
+        title: `0/${ownMediaBtns.length}`
       });
       try {
         const res = await this.downloader.downloadAllFromTweet(ctx.tweetId || "", ctx.author, ownPhotos, (done, total) => {
-          const pct = Math.round(done / total * 100);
           this.ui.showToast({
             id: toastId,
             kind: "progress",
-            title: `${t(locale, "toastBatchStart")} (${done}/${total})`,
-            progress: pct
+            title: `${done}/${total}`
           });
         }, { skipNetworkIfPhotosPresent: !hasVideoInDom });
         saveAllBtn.dataset.state = "saved-now";
         this.ui.showToast({
           id: toastId,
           kind: res.failed > 0 ? "warning" : "success",
-          title: `${t(locale, "toastBatchDone")} (${res.succeeded}/${res.total})`
+          title: res.failed > 0 ? `${res.succeeded}/${res.total}` : t(locale, "toastSaved")
         });
       } catch (err) {
         saveAllBtn.dataset.state = "idle";
         this.ui.showToast({
           id: toastId,
           kind: "error",
-          title: t(locale, "toastDownloadFailed"),
-          detail: err instanceof Error ? err.message : String(err)
+          title: t(locale, "toastDownloadFailed")
         });
       }
     }
@@ -4997,6 +5210,8 @@ input[type="text"]:focus {
     activeTab = "general";
     isOpen = false;
     confirmClearPending = false;
+    confirmResetPending = false;
+    confirmReplacePending = false;
     theme = "dark";
     locale = "zh-CN";
     toasts = new Map;
@@ -5023,8 +5238,8 @@ input[type="text"]:focus {
       fab.type = "button";
       fab.className = "fab";
       fab.style.pointerEvents = "auto";
-      fab.setAttribute("aria-label", this.msg("settingsTitle"));
-      fab.innerHTML = `<span class="fab-icon">${ICONS.download}</span><span class="fab-label">XMS</span><span class="fab-badge">0</span>`;
+      fab.setAttribute("aria-label", this.msg("menuOpenSettings"));
+      fab.innerHTML = `<span class="fab-icon">${ICONS.settings}</span><span class="fab-badge">0</span>`;
       fab.addEventListener("click", () => this.openModal());
       root.appendChild(fab);
       const toastStack = document.createElement("div");
@@ -5068,6 +5283,9 @@ input[type="text"]:focus {
     }
     refreshLocale() {
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
+      if (this.fabBtn) {
+        this.fabBtn.setAttribute("aria-label", this.msg("menuOpenSettings"));
+      }
       if (this.isOpen) {
         this.renderModalContent();
       }
@@ -5096,6 +5314,8 @@ input[type="text"]:focus {
         return;
       this.isOpen = true;
       this.confirmClearPending = false;
+      this.confirmResetPending = false;
+      this.confirmReplacePending = false;
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
       this.renderModalContent();
       this.modalBackdrop.classList.add("open");
@@ -5105,11 +5325,17 @@ input[type="text"]:focus {
         return;
       this.isOpen = false;
       this.confirmClearPending = false;
+      this.confirmResetPending = false;
+      this.confirmReplacePending = false;
       this.modalBackdrop.classList.remove("open");
     }
     showToast(toast) {
       if (!this.toastStack)
         return;
+      for (const id of [...this.toasts.keys()]) {
+        if (id !== toast.id)
+          this.dismissToast(id);
+      }
       const existing = this.toasts.get(toast.id);
       if (existing) {
         if (existing.timer)
@@ -5147,16 +5373,13 @@ input[type="text"]:focus {
       row.className = "toast-row";
       const title = document.createElement("div");
       title.className = "toast-title";
-      const dot = document.createElement("span");
-      dot.className = "toast-dot";
-      title.appendChild(dot);
-      title.appendChild(document.createTextNode(toast.title));
+      title.textContent = toast.title;
       row.appendChild(title);
       if (toast.retry) {
         const retryBtn = document.createElement("button");
         retryBtn.type = "button";
         retryBtn.className = "toast-retry";
-        retryBtn.textContent = this.msg("retry");
+        retryBtn.textContent = toast.actionLabel || this.msg("retry");
         retryBtn.addEventListener("click", () => {
           this.dismissToast(toast.id);
           toast.retry?.();
@@ -5164,21 +5387,6 @@ input[type="text"]:focus {
         row.appendChild(retryBtn);
       }
       el.appendChild(row);
-      if (toast.detail) {
-        const detail = document.createElement("div");
-        detail.className = "toast-detail";
-        detail.textContent = toast.detail;
-        el.appendChild(detail);
-      }
-      if (typeof toast.progress === "number") {
-        const bar = document.createElement("div");
-        bar.className = "toast-bar";
-        const fill = document.createElement("div");
-        fill.className = "toast-bar-fill";
-        fill.style.width = `${Math.max(0, Math.min(100, toast.progress))}%`;
-        bar.appendChild(fill);
-        el.appendChild(bar);
-      }
     }
     renderModalContent() {
       if (!this.modalBackdrop)
@@ -5186,35 +5394,18 @@ input[type="text"]:focus {
       const s = this.callbacks.getSettings();
       const stats = this.callbacks.getHistoryStats();
       const diag = this.callbacks.getDiagnostics();
-      const previewName = this.computePreviewFilename(s);
       const tabs = [
         { id: "general", label: this.msg("tabGeneral") },
-        { id: "filename", label: this.msg("tabFilename") },
         { id: "download", label: this.msg("tabDownload") },
+        { id: "filename", label: this.msg("tabFilename") },
         { id: "history", label: this.msg("tabHistory") }
       ];
-      const presetButtons = FILENAME_PRESETS.map((p) => {
-        const active = s.filenameTemplate === p.template ? " active" : "";
-        return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
-      }).join("");
-      const tokenButtons = TEMPLATE_TOKENS.map((tok) => `<button type="button" class="chip token-chip" data-token="${tok}">${tok}</button>`).join("");
-      const capabilities = [];
-      if (diag.hasGmXhr)
-        capabilities.push("GM_xhr");
-      if (diag.hasGmDownload)
-        capabilities.push("GM_download");
-      if (diag.hasClipboard)
-        capabilities.push("GM_clipboard");
-      if (capabilities.length === 0)
-        capabilities.push("Web APIs");
       this.modalBackdrop.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-label="${this.escapeAttr(this.msg("settingsTitle"))}">
         <div class="modal-header">
-          <div class="header-title-wrap">
-            <div class="header-title-row">
-              <h2 class="modal-title">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
-              <span class="version-pill">v${this.escapeHtml(APP_VERSION)}</span>
-            </div>
+          <div class="header-title-row">
+            <h2 class="modal-title">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
+            <span class="modal-product">${this.escapeHtml(this.msg("appName"))}</span>
           </div>
           <button type="button" class="icon-btn" data-action="close" aria-label="${this.escapeAttr(this.msg("close"))}">
             ${ICONS.close}
@@ -5233,8 +5424,79 @@ input[type="text"]:focus {
         </div>
 
         <div class="modal-body">
-          <!-- TAB 1: GENERAL & UI -->
-          <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+          ${this.renderAppearancePanel(s)}
+          ${this.renderSavePanel(s)}
+          ${this.renderFilenamePanel(s)}
+          ${this.renderHistoryPanel(s, stats, diag)}
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-action="reset">${this.escapeHtml(this.msg("resetDefaults"))}</button>
+          <span class="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))} · Alt+S</span>
+        </div>
+      </div>
+    `;
+      this.bindModalEvents();
+    }
+    renderAppearancePanel(s) {
+      const fabHiddenCallout = s.showFloatingTrigger ? "" : `
+        <div class="callout">
+          <span>${this.escapeHtml(this.msg("shortcutFabHidden"))}</span>
+          <button type="button" class="btn btn-primary" data-action="show-fab">${this.escapeHtml(this.msg("showFabAgain"))}</button>
+        </div>`;
+      return `
+      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+        ${fabHiddenCallout}
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
+          <select data-setting="locale">
+            <option value="auto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
+            <option value="en" ${s.locale === "en" ? "selected" : ""}>English</option>
+            <option value="zh-CN" ${s.locale === "zh-CN" ? "selected" : ""}>简体中文</option>
+            <option value="zh-TW" ${s.locale === "zh-TW" ? "selected" : ""}>繁體中文</option>
+            <option value="ja" ${s.locale === "ja" ? "selected" : ""}>日本語</option>
+            <option value="ko" ${s.locale === "ko" ? "selected" : ""}>한국어</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("buttonCorner"))}</span>
+          <span class="field-hint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
+          <div class="position-row">
+            ${this.renderPositionPreview(s)}
+            <div class="offset-sliders">
+              <label class="field">
+                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
+                <div class="range-row">
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
+                  <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
+                </div>
+              </label>
+              <label class="field">
+                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
+                <div class="range-row">
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
+                  <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
+          <span class="field-hint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
+          <div class="toggle-list">
+            ${this.renderToggle("enablePhotos", this.msg("enablePhotos"), s.enablePhotos)}
+            ${this.renderToggle("enableVideos", this.msg("enableVideos"), s.enableVideos)}
+            ${this.renderToggle("enableGifs", this.msg("enableGifs"), s.enableGifs)}
+            ${this.renderToggle("showSaveAllBar", this.msg("showSaveAllBar"), s.showSaveAllBar)}
+          </div>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("appearanceMore"))}</summary>
+          <div class="fold-body">
             <div class="field-grid">
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("theme"))}</span>
@@ -5245,50 +5507,6 @@ input[type="text"]:focus {
                   <option value="dark" ${s.theme === "dark" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDark"))}</option>
                 </select>
               </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
-                <select data-setting="locale">
-                  <option value="auto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
-                  <option value="en" ${s.locale === "en" ? "selected" : ""}>English</option>
-                  <option value="zh-CN" ${s.locale === "zh-CN" ? "selected" : ""}>简体中文</option>
-                  <option value="zh-TW" ${s.locale === "zh-TW" ? "selected" : ""}>繁體中文</option>
-                  <option value="ja" ${s.locale === "ja" ? "selected" : ""}>日本語</option>
-                  <option value="ko" ${s.locale === "ko" ? "selected" : ""}>한국어</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("buttonCorner"))}</span>
-              <span class="field-hint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
-              <div class="position-row">
-                <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
-                  ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
-                  ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
-                  ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
-                  ${this.renderCornerCell("bottom-right", s.buttonCorner, this.msg("cornerBottomRight"))}
-                </div>
-                <div class="offset-sliders">
-                  <label class="field">
-                    <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
-                    <div class="range-row">
-                      <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
-                      <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
-                    </div>
-                  </label>
-                  <label class="field">
-                    <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
-                    <div class="range-row">
-                      <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
-                      <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-grid">
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonSize"))}</span>
                 <select data-setting="buttonSize">
@@ -5296,78 +5514,66 @@ input[type="text"]:focus {
                   <option value="compact" ${s.buttonSize === "compact" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeCompact"))}</option>
                 </select>
               </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
-                <select data-setting="buttonVisibility">
-                  <option value="auto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
-                  <option value="hover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
-                  <option value="always" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
-                </select>
-              </label>
             </div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
-              <span class="field-hint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
-              <div class="toggle-list">
-                ${this.renderToggle("enablePhotos", this.msg("enablePhotos"), s.enablePhotos)}
-                ${this.renderToggle("enableVideos", this.msg("enableVideos"), s.enableVideos)}
-                ${this.renderToggle("enableGifs", this.msg("enableGifs"), s.enableGifs)}
-                ${this.renderToggle("showSaveAllBar", this.msg("showSaveAllBar"), s.showSaveAllBar)}
-              </div>
-            </div>
-
+            <label class="field">
+              <span class="field-label">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
+              <select data-setting="buttonVisibility">
+                <option value="always" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
+                <option value="auto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
+                <option value="hover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
+              </select>
+            </label>
             <div class="toggle-list">
               ${this.renderToggle("showMediaTypeBadge", this.msg("showMediaTypeBadge"), s.showMediaTypeBadge)}
-              ${this.renderToggle("shiftClickCopiesUrl", this.msg("shiftClickCopiesUrl"), s.shiftClickCopiesUrl)}
               ${this.renderToggle("showFloatingTrigger", this.msg("showFloatingTrigger"), s.showFloatingTrigger)}
             </div>
           </div>
+        </details>
+      </div>
+    `;
+    }
+    renderSavePanel(s) {
+      return `
+      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
+            <select data-setting="imageFormat">
+              <option value="original" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
+              <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
+              <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
+            <select data-setting="videoQuality">
+              <option value="highest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
+              <option value="balanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
+            </select>
+          </label>
+        </div>
+        <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
 
-          <!-- TAB 2: FILENAME -->
-          <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
-              <div class="chip-row">${presetButtons}</div>
-            </div>
-
-            <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("templateLabel"))}</span>
-              <input type="text" data-setting="filenameTemplate" value="${this.escapeAttr(s.filenameTemplate)}" />
-              <span class="field-hint">${this.escapeHtml(this.msg("templateHint"))}</span>
-            </label>
-
-            <div class="chip-row">${tokenButtons}</div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("previewLabel"))}</span>
-              <div class="preview-box" data-role="filename-preview">${this.escapeHtml(previewName)}</div>
-            </div>
-
-            <div class="field-grid">
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("dateTimezone"))}</span>
-                <select data-setting="dateTimezone">
-                  <option value="utc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
-                  <option value="local" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
-                <select data-setting="imageFormat">
-                  <option value="original" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
-                  <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
-                  <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
-                </select>
-              </label>
-            </div>
-            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
+          <div class="range-row">
+            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
+            <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
           </div>
+        </label>
 
-          <!-- TAB 3: DOWNLOAD & COMPAT -->
-          <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("shortcutsHeading"))}</span>
+          ${this.renderShortcutList()}
+          <div class="toggle-list">
+            ${this.renderToggle("shiftClickCopiesUrl", this.msg("shiftClickCopiesUrl"), s.shiftClickCopiesUrl)}
+            ${this.renderToggle("rightClickCopiesUrl", this.msg("rightClickCopiesUrl"), s.rightClickCopiesUrl)}
+          </div>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("advancedHeading"))}</summary>
+          <div class="fold-body">
             <label class="field">
               <span class="field-label">${this.escapeHtml(this.msg("downloadEngine"))}</span>
               <select data-setting="downloadEngine">
@@ -5377,39 +5583,14 @@ input[type="text"]:focus {
                 <option value="gm_download" ${s.downloadEngine === "gm_download" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmDownload"))}</option>
               </select>
             </label>
-
-            <div class="field-grid">
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
-                <select data-setting="videoQuality">
-                  <option value="highest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
-                  <option value="balanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("historyMode"))}</span>
-                <select data-setting="historyMode">
-                  <option value="media" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
-                  <option value="tweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
-                </select>
-              </label>
-            </div>
-
-            <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
-              <div class="range-row">
-                <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
-                <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
-              </div>
-            </label>
-
-            <div class="toggle-list">
+            <div class="toggle-list" data-role="gm-save-as" ${s.downloadEngine !== "gm_download" ? "hidden" : ""}>
               ${this.renderToggle("gmDownloadSaveAs", this.msg("gmDownloadSaveAs"), s.gmDownloadSaveAs)}
+            </div>
+            <div class="toggle-list">
               ${this.renderToggle("enableSyndicationFallback", this.msg("enableSyndicationFallback"), s.enableSyndicationFallback)}
             </div>
-
             <div class="section-heading">${this.escapeHtml(this.msg("enhancementsHeading"))}</div>
+            <span class="field-hint">${this.escapeHtml(this.msg("enhancementsHint"))}</span>
             <div class="toggle-list">
               ${this.renderToggle("directLinks", this.msg("directLinks"), s.directLinks)}
               ${this.renderToggle("expandCarouselGrid", this.msg("expandCarouselGrid"), s.expandCarouselGrid)}
@@ -5417,44 +5598,109 @@ input[type="text"]:focus {
               ${this.renderToggle("cleanPageTitle", this.msg("cleanPageTitle"), s.cleanPageTitle)}
             </div>
           </div>
+        </details>
+      </div>
+    `;
+    }
+    renderFilenamePanel(s) {
+      const previewName = this.computePreviewFilename(s);
+      const presetButtons = FILENAME_PRESETS.map((p) => {
+        const active = s.filenameTemplate === p.template ? " active" : "";
+        return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
+      }).join("");
+      const tokenButtons = TEMPLATE_TOKEN_DEFS.map((def) => `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label">${this.escapeHtml(this.msg(def.labelKey))}</span><span class="token-code">${def.token}</span></button>`).join("");
+      return `
+      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
+          <div class="chip-row">${presetButtons}</div>
+        </div>
 
-          <!-- TAB 4: HISTORY & DIAGNOSTICS -->
-          <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
-            <div class="stats-grid">
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
-                <span class="stat-value" data-stat="images">${stats.images}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
-                <span class="stat-value" data-stat="videos">${stats.videos}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
-                <span class="stat-value">${diag.cachedTweets}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statStorage"))}</span>
-                <span class="stat-value">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
-              </div>
-            </div>
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("templateLabel"))}</span>
+          <input type="text" data-setting="filenameTemplate" value="${this.escapeAttr(s.filenameTemplate)}" />
+          <span class="field-hint">${this.escapeHtml(this.msg("templateHint"))}</span>
+        </label>
 
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("historyActions"))}</span>
-              <div class="btn-row">
-                <button type="button" class="btn btn-primary" data-action="export">${this.escapeHtml(this.msg("exportHistory"))}</button>
-                <button type="button" class="btn" data-action="import">${this.escapeHtml(this.msg("importHistory"))}</button>
-                <button type="button" class="btn" data-action="merge">${this.escapeHtml(this.msg("mergeHistory"))}</button>
-                <button type="button" class="btn btn-danger" data-action="clear">${this.escapeHtml(this.msg("clearHistory"))}</button>
-              </div>
-              <span class="field-hint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
-            </div>
+        <div class="chip-row">${tokenButtons}</div>
 
-            <div class="section-heading">${this.escapeHtml(this.msg("diagnosticsHeading"))}</div>
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("previewLabel"))}</span>
+          <div class="preview-box" data-role="filename-preview">${this.escapeHtml(previewName)}</div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("dateTimezone"))}</span>
+          <select data-setting="dateTimezone">
+            <option value="utc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
+            <option value="local" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
+          </select>
+        </label>
+      </div>
+    `;
+    }
+    renderHistoryPanel(s, stats, diag) {
+      const capabilities = [];
+      if (diag.hasGmXhr)
+        capabilities.push("GM_xhr");
+      if (diag.hasGmDownload)
+        capabilities.push("GM_download");
+      if (diag.hasClipboard)
+        capabilities.push("GM_clipboard");
+      if (capabilities.length === 0)
+        capabilities.push("Web APIs");
+      const queryIds = diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : this.msg("diagFallbackReady");
+      return `
+      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+            <span class="stat-value" data-stat="images">${stats.images}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+            <span class="stat-value" data-stat="videos">${stats.videos}</span>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("historyMode"))}</span>
+          <select data-setting="historyMode">
+            <option value="media" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
+            <option value="tweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("historyActions"))}</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-action="export">${this.escapeHtml(this.msg("exportHistory"))}</button>
+            <button type="button" class="btn" data-action="import">${this.escapeHtml(this.msg("importHistory"))}</button>
+            <button type="button" class="btn" data-action="merge">${this.escapeHtml(this.msg("mergeHistory"))}</button>
+            <button type="button" class="btn btn-danger" data-action="clear">${this.escapeHtml(this.msg("clearHistory"))}</button>
+          </div>
+          <span class="field-hint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("diagnosticsHeading"))}</summary>
+          <div class="fold-body">
             <div class="diag-table">
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("diagVersion"))}</span>
+                <span class="diag-val">v${this.escapeHtml(APP_VERSION)}</span>
+              </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagManager"))}</span>
                 <span class="diag-val">${this.escapeHtml(diag.manager)}</span>
+              </div>
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
+                <span class="diag-val">${diag.cachedTweets}</span>
+              </div>
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("statStorage"))}</span>
+                <span class="diag-val">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagInterceptor"))}</span>
@@ -5464,7 +5710,7 @@ input[type="text"]:focus {
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagQueryIds"))}</span>
-                <span class="diag-val">${this.escapeHtml(diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : "Fallback Ready")}</span>
+                <span class="diag-val">${this.escapeHtml(queryIds)}</span>
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagCapabilities"))}</span>
@@ -5472,15 +5718,47 @@ input[type="text"]:focus {
               </div>
             </div>
           </div>
+        </details>
+      </div>
+    `;
+    }
+    renderPositionPreview(s) {
+      return `
+      <div
+        class="pos-preview"
+        data-role="pos-preview"
+        data-preview-corner="${s.buttonCorner}"
+        style="--preview-ox:${s.buttonOffsetX};--preview-oy:${s.buttonOffsetY}"
+      >
+        <div class="pos-preview-stage" aria-hidden="true">
+          <span class="pos-preview-btn">${ICONS.download}</span>
         </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn-text" data-action="reset">${this.escapeHtml(this.msg("resetDefaults"))}</button>
-          <span class="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))}</span>
+        <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+          ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
+          ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
+          ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
+          ${this.renderCornerCell("bottom-right", s.buttonCorner, this.msg("cornerBottomRight"))}
         </div>
       </div>
     `;
-      this.bindModalEvents();
+    }
+    renderShortcutList() {
+      return `
+      <div class="shortcut-list">
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>Alt</kbd><kbd>S</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutSettings"))}</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>S</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutLightbox"))}</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>Shift</kbd><kbd>${this.escapeHtml(this.msg("shortcutClick"))}</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutShiftClick"))}</span>
+        </div>
+      </div>
+    `;
     }
     renderToggle(key, label, checked) {
       return `
@@ -5495,7 +5773,7 @@ input[type="text"]:focus {
     }
     renderCornerCell(corner, current, label) {
       const pressed = corner === current;
-      return `<button type="button" class="corner-cell" data-corner="${corner}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(label)}"><span class="corner-dot"></span></button>`;
+      return `<button type="button" class="corner-cell" data-corner="${corner}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(label)}"></button>`;
     }
     bindModalEvents() {
       if (!this.modalBackdrop)
@@ -5504,19 +5782,43 @@ input[type="text"]:focus {
         tabBtn.addEventListener("click", () => {
           this.activeTab = tabBtn.dataset.tab || "general";
           this.confirmClearPending = false;
+          this.confirmResetPending = false;
+          this.confirmReplacePending = false;
           this.renderModalContent();
         });
       });
       this.modalBackdrop.querySelectorAll('[data-action="close"]').forEach((el) => {
         el.addEventListener("click", () => this.closeModal());
       });
+      this.modalBackdrop.querySelector('[data-action="show-fab"]')?.addEventListener("click", () => {
+        this.callbacks.updateSettings({ showFloatingTrigger: true });
+        this.syncFabVisibility();
+        this.renderModalContent();
+      });
       this.modalBackdrop.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
+        const resetBtn = this.modalBackdrop?.querySelector('[data-action="reset"]');
+        if (!this.confirmResetPending) {
+          this.confirmResetPending = true;
+          if (resetBtn) {
+            resetBtn.textContent = this.msg("resetConfirm");
+            resetBtn.classList.add("btn-danger");
+          }
+          return;
+        }
+        this.confirmResetPending = false;
+        const previous = { ...this.callbacks.getSettings() };
         this.callbacks.resetSettings();
         this.renderModalContent();
         this.showToast({
           id: "xms-reset",
           kind: "info",
-          title: this.msg("resetDone")
+          title: this.msg("resetDone"),
+          actionLabel: this.msg("undo"),
+          retry: () => {
+            this.callbacks.updateSettings(previous);
+            this.renderModalContent();
+          },
+          durationMs: 8000
         });
       });
       this.modalBackdrop.querySelectorAll("[data-setting]").forEach((input) => {
@@ -5541,6 +5843,12 @@ input[type="text"]:focus {
             this.updateFilenamePreview();
           } else if (key === "showFloatingTrigger") {
             this.syncFabVisibility();
+            this.renderModalContent();
+          } else if (key === "buttonOffsetX" || key === "buttonOffsetY") {
+            this.syncPositionPreview();
+          } else if (key === "downloadEngine") {
+            const extra = this.modalBackdrop?.querySelector('[data-role="gm-save-as"]');
+            extra?.toggleAttribute("hidden", value !== "gm_download");
           }
         });
       });
@@ -5551,6 +5859,9 @@ input[type="text"]:focus {
           this.modalBackdrop?.querySelectorAll("[data-corner]").forEach((el) => {
             el.setAttribute("aria-pressed", el === btn ? "true" : "false");
           });
+          const preview = this.modalBackdrop?.querySelector("[data-role='pos-preview']");
+          if (preview)
+            preview.dataset.previewCorner = corner;
         });
       });
       this.modalBackdrop.querySelectorAll("[data-preset]").forEach((btn) => {
@@ -5580,6 +5891,14 @@ input[type="text"]:focus {
         this.callbacks.onExportHistory();
       });
       this.modalBackdrop.querySelector('[data-action="import"]')?.addEventListener("click", () => {
+        const importBtn = this.modalBackdrop?.querySelector('[data-action="import"]');
+        if (!this.confirmReplacePending) {
+          this.confirmReplacePending = true;
+          if (importBtn)
+            importBtn.textContent = this.msg("importReplaceConfirm");
+          return;
+        }
+        this.confirmReplacePending = false;
         this.pickJsonFile("replace");
       });
       this.modalBackdrop.querySelector('[data-action="merge"]')?.addEventListener("click", () => {
@@ -5596,6 +5915,14 @@ input[type="text"]:focus {
         await this.callbacks.onClearHistory();
         this.renderModalContent();
       });
+    }
+    syncPositionPreview() {
+      const preview = this.modalBackdrop?.querySelector("[data-role='pos-preview']");
+      if (!preview)
+        return;
+      const s = this.callbacks.getSettings();
+      preview.style.setProperty("--preview-ox", String(s.buttonOffsetX));
+      preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
     }
     pickJsonFile(mode) {
       const input = document.createElement("input");

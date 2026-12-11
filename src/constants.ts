@@ -39,19 +39,19 @@ export const FILENAME_PRESETS = [
   },
 ] as const;
 
-export const TEMPLATE_TOKENS = [
-  "{site}",
-  "{author}",
-  "{date}",
-  "{dateCompact}",
-  "{time}",
-  "{tweetId}",
-  "{index}",
-  "{mediaName}",
-  "{mediaId}",
-  "{type}",
-  "{sample}",
-  "{ext}",
+export const TEMPLATE_TOKEN_DEFS = [
+  { token: "{site}", labelKey: "tokenSite" },
+  { token: "{author}", labelKey: "tokenAuthor" },
+  { token: "{date}", labelKey: "tokenDate" },
+  { token: "{dateCompact}", labelKey: "tokenDateCompact" },
+  { token: "{time}", labelKey: "tokenTime" },
+  { token: "{tweetId}", labelKey: "tokenTweetId" },
+  { token: "{index}", labelKey: "tokenIndex" },
+  { token: "{mediaName}", labelKey: "tokenMediaName" },
+  { token: "{mediaId}", labelKey: "tokenMediaId" },
+  { token: "{type}", labelKey: "tokenType" },
+  { token: "{sample}", labelKey: "tokenSample" },
+  { token: "{ext}", labelKey: "tokenExt" },
 ] as const;
 
 export const BUTTON_OFFSET_MIN = 0;
@@ -79,7 +79,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   buttonCorner: "top-right",
   buttonOffsetX: 10,
   buttonOffsetY: 10,
-  buttonVisibility: "auto",
+  buttonVisibility: "always",
   buttonSize: "standard",
   enablePhotos: true,
   enableVideos: true,
@@ -88,6 +88,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showFloatingTrigger: true,
   showMediaTypeBadge: true,
   shiftClickCopiesUrl: true,
+  rightClickCopiesUrl: false,
 
   filenameTemplate: FILENAME_PRESETS[0].template,
   dateTimezone: "utc",
@@ -160,6 +161,8 @@ export const DEFAULT_FIELD_TOGGLES = {
 export const ICONS = {
   download:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 19h14"/></svg>',
+  downloadBar:
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 3v9.59l2.3-2.3 1.4 1.42L12 16.4l-4.7-4.7 1.4-1.41 2.3 2.3V3z"/><path d="M5 18h14v2H5z"/></svg>',
   check:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
   historyCheck:

@@ -50,7 +50,7 @@ X 页面 fetch/XHR  ──page-world hook──► CustomEvent
 - 媒体类型开关：`enablePhotos` / `enableVideos` / `enableGifs` 独立；关了就不挂按钮。
 - 图片转码：原图 / JPG / WebP。JPG/WebP 在本地 canvas 再编码，不只改 CDN `format=`。
 - 视频：优先 `ext_tw_video` / `video.twimg.com` 最高码率 MP4；GIF 从 `tweet_video_thumb` 路径识别。
-- 文件名模板：`TEMPLATE_TOKENS`（`{author}` `{tweetId}` `{date}` `{mediaName}` `{ext}` 等）；预设在 `FILENAME_PRESETS`。
+- 文件名模板：`TEMPLATE_TOKEN_DEFS`（`{author}` `{tweetId}` `{date}` `{mediaName}` `{ext}` 等）；预设在 `FILENAME_PRESETS`。
 - 历史去重：按媒体或按推文；可导入 AlttiRi Twitter Click'n'Save JSON。
 - 解析链：页面 GraphQL 缓存 → `TweetResultByRestId` → syndication。
 - 主题：跟 X Light / Dim / Lights Out 走；设置面板在 Shadow DOM。
@@ -59,7 +59,7 @@ X 页面 fetch/XHR  ──page-world hook──► CustomEvent
 
 ## 设置面
 
-设置面板四个 tab：一般、文件名、下载、历史。存储键在 `STORAGE_KEYS`（`src/constants.ts`）。热键：`Alt+S` 开关面板；灯箱里 `S` 下当前图；`Shift+点击` 复制直链（可关）。
+设置面板四个 tab：外观、保存、文件名、记录。存储键在 `STORAGE_KEYS`（`src/constants.ts`）。热键：`Alt+S` 开关面板；灯箱里 `S` 下当前图；`Shift+点击` 复制直链（可关）。
 
 ## 兼容层存储
 

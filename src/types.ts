@@ -59,6 +59,7 @@ export interface UserSettings {
   showFloatingTrigger: boolean;
   showMediaTypeBadge: boolean;
   shiftClickCopiesUrl: boolean;
+  rightClickCopiesUrl: boolean;
 
   // Naming
   filenameTemplate: string;
@@ -139,5 +140,6 @@ export interface ToastMessage {
   detail?: string;
   progress?: number;
   retry?: () => void;
+  actionLabel?: string;
   durationMs?: number;
 }

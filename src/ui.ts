@@ -5,7 +5,7 @@ import {
   DEFAULT_SETTINGS,
   FILENAME_PRESETS,
   ICONS,
-  TEMPLATE_TOKENS,
+  TEMPLATE_TOKEN_DEFS,
 } from "./constants.ts";
 import { renderFilename } from "./filename.ts";
 import { resolveLocale, t, type MessageKey } from "./i18n.ts";
@@ -43,6 +43,8 @@ export class UiController {
   private activeTab = "general";
   private isOpen = false;
   private confirmClearPending = false;
+  private confirmResetPending = false;
+  private confirmReplacePending = false;
   private theme: ResolvedTheme = "dark";
   private locale: ResolvedLocale = "zh-CN";
   private toasts = new Map<string, { el: HTMLElement; timer: ReturnType<typeof setTimeout> | null }>();
@@ -71,22 +73,19 @@ export class UiController {
     root.dataset.theme = this.theme;
     shadow.appendChild(root);
 
-    // Floating launcher button
     const fab = document.createElement("button");
     fab.type = "button";
     fab.className = "fab";
     fab.style.pointerEvents = "auto";
-    fab.setAttribute("aria-label", this.msg("settingsTitle"));
-    fab.innerHTML = `<span class="fab-icon">${ICONS.download}</span><span class="fab-label">XMS</span><span class="fab-badge">0</span>`;
+    fab.setAttribute("aria-label", this.msg("menuOpenSettings"));
+    fab.innerHTML = `<span class="fab-icon">${ICONS.settings}</span><span class="fab-badge">0</span>`;
     fab.addEventListener("click", () => this.openModal());
     root.appendChild(fab);
 
-    // Toast stack
     const toastStack = document.createElement("div");
     toastStack.className = "toast-stack";
     root.appendChild(toastStack);
 
-    // Settings modal backdrop
     const backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
     backdrop.style.pointerEvents = "auto";
@@ -131,6 +130,9 @@ export class UiController {
 
   refreshLocale(): void {
     this.locale = resolveLocale(this.callbacks.getSettings().locale);
+    if (this.fabBtn) {
+      this.fabBtn.setAttribute("aria-label", this.msg("menuOpenSettings"));
+    }
     if (this.isOpen) {
       this.renderModalContent();
     }
@@ -160,6 +162,8 @@ export class UiController {
     if (!this.modalBackdrop) return;
     this.isOpen = true;
     this.confirmClearPending = false;
+    this.confirmResetPending = false;
+    this.confirmReplacePending = false;
     this.locale = resolveLocale(this.callbacks.getSettings().locale);
     this.renderModalContent();
     this.modalBackdrop.classList.add("open");
@@ -169,11 +173,17 @@ export class UiController {
     if (!this.modalBackdrop) return;
     this.isOpen = false;
     this.confirmClearPending = false;
+    this.confirmResetPending = false;
+    this.confirmReplacePending = false;
     this.modalBackdrop.classList.remove("open");
   }
 
   showToast(toast: ToastMessage): void {
     if (!this.toastStack) return;
+
+    for (const id of [...this.toasts.keys()]) {
+      if (id !== toast.id) this.dismissToast(id);
+    }
 
     const existing = this.toasts.get(toast.id);
     if (existing) {
@@ -215,17 +225,14 @@ export class UiController {
 
     const title = document.createElement("div");
     title.className = "toast-title";
-    const dot = document.createElement("span");
-    dot.className = "toast-dot";
-    title.appendChild(dot);
-    title.appendChild(document.createTextNode(toast.title));
+    title.textContent = toast.title;
     row.appendChild(title);
 
     if (toast.retry) {
       const retryBtn = document.createElement("button");
       retryBtn.type = "button";
       retryBtn.className = "toast-retry";
-      retryBtn.textContent = this.msg("retry");
+      retryBtn.textContent = toast.actionLabel || this.msg("retry");
       retryBtn.addEventListener("click", () => {
         this.dismissToast(toast.id);
         toast.retry?.();
@@ -234,23 +241,6 @@ export class UiController {
     }
 
     el.appendChild(row);
-
-    if (toast.detail) {
-      const detail = document.createElement("div");
-      detail.className = "toast-detail";
-      detail.textContent = toast.detail;
-      el.appendChild(detail);
-    }
-
-    if (typeof toast.progress === "number") {
-      const bar = document.createElement("div");
-      bar.className = "toast-bar";
-      const fill = document.createElement("div");
-      fill.className = "toast-bar-fill";
-      fill.style.width = `${Math.max(0, Math.min(100, toast.progress))}%`;
-      bar.appendChild(fill);
-      el.appendChild(bar);
-    }
   }
 
   private renderModalContent(): void {
@@ -259,40 +249,19 @@ export class UiController {
     const stats = this.callbacks.getHistoryStats();
     const diag = this.callbacks.getDiagnostics();
 
-    const previewName = this.computePreviewFilename(s);
-
     const tabs = [
       { id: "general", label: this.msg("tabGeneral") },
-      { id: "filename", label: this.msg("tabFilename") },
       { id: "download", label: this.msg("tabDownload") },
+      { id: "filename", label: this.msg("tabFilename") },
       { id: "history", label: this.msg("tabHistory") },
     ];
-
-    const presetButtons = FILENAME_PRESETS.map((p) => {
-      const active = s.filenameTemplate === p.template ? " active" : "";
-      return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(
-        this.msg(p.labelKey as MessageKey)
-      )}</button>`;
-    }).join("");
-
-    const tokenButtons = TEMPLATE_TOKENS.map(
-      (tok) => `<button type="button" class="chip token-chip" data-token="${tok}">${tok}</button>`
-    ).join("");
-
-    const capabilities: string[] = [];
-    if (diag.hasGmXhr) capabilities.push("GM_xhr");
-    if (diag.hasGmDownload) capabilities.push("GM_download");
-    if (diag.hasClipboard) capabilities.push("GM_clipboard");
-    if (capabilities.length === 0) capabilities.push("Web APIs");
 
     this.modalBackdrop.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true" aria-label="${this.escapeAttr(this.msg("settingsTitle"))}">
         <div class="modal-header">
-          <div class="header-title-wrap">
-            <div class="header-title-row">
-              <h2 class="modal-title">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
-              <span class="version-pill">v${this.escapeHtml(APP_VERSION)}</span>
-            </div>
+          <div class="header-title-row">
+            <h2 class="modal-title">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
+            <span class="modal-product">${this.escapeHtml(this.msg("appName"))}</span>
           </div>
           <button type="button" class="icon-btn" data-action="close" aria-label="${this.escapeAttr(this.msg("close"))}">
             ${ICONS.close}
@@ -315,8 +284,84 @@ export class UiController {
         </div>
 
         <div class="modal-body">
-          <!-- TAB 1: GENERAL & UI -->
-          <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+          ${this.renderAppearancePanel(s)}
+          ${this.renderSavePanel(s)}
+          ${this.renderFilenamePanel(s)}
+          ${this.renderHistoryPanel(s, stats, diag)}
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" data-action="reset">${this.escapeHtml(this.msg("resetDefaults"))}</button>
+          <span class="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))} · Alt+S</span>
+        </div>
+      </div>
+    `;
+
+    this.bindModalEvents();
+  }
+
+  private renderAppearancePanel(s: UserSettings): string {
+    const fabHiddenCallout = s.showFloatingTrigger
+      ? ""
+      : `
+        <div class="callout">
+          <span>${this.escapeHtml(this.msg("shortcutFabHidden"))}</span>
+          <button type="button" class="btn btn-primary" data-action="show-fab">${this.escapeHtml(this.msg("showFabAgain"))}</button>
+        </div>`;
+
+    return `
+      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+        ${fabHiddenCallout}
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
+          <select data-setting="locale">
+            <option value="auto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
+            <option value="en" ${s.locale === "en" ? "selected" : ""}>English</option>
+            <option value="zh-CN" ${s.locale === "zh-CN" ? "selected" : ""}>简体中文</option>
+            <option value="zh-TW" ${s.locale === "zh-TW" ? "selected" : ""}>繁體中文</option>
+            <option value="ja" ${s.locale === "ja" ? "selected" : ""}>日本語</option>
+            <option value="ko" ${s.locale === "ko" ? "selected" : ""}>한국어</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("buttonCorner"))}</span>
+          <span class="field-hint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
+          <div class="position-row">
+            ${this.renderPositionPreview(s)}
+            <div class="offset-sliders">
+              <label class="field">
+                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
+                <div class="range-row">
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
+                  <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
+                </div>
+              </label>
+              <label class="field">
+                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
+                <div class="range-row">
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
+                  <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
+          <span class="field-hint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
+          <div class="toggle-list">
+            ${this.renderToggle("enablePhotos", this.msg("enablePhotos"), s.enablePhotos)}
+            ${this.renderToggle("enableVideos", this.msg("enableVideos"), s.enableVideos)}
+            ${this.renderToggle("enableGifs", this.msg("enableGifs"), s.enableGifs)}
+            ${this.renderToggle("showSaveAllBar", this.msg("showSaveAllBar"), s.showSaveAllBar)}
+          </div>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("appearanceMore"))}</summary>
+          <div class="fold-body">
             <div class="field-grid">
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("theme"))}</span>
@@ -327,50 +372,6 @@ export class UiController {
                   <option value="dark" ${s.theme === "dark" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDark"))}</option>
                 </select>
               </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
-                <select data-setting="locale">
-                  <option value="auto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
-                  <option value="en" ${s.locale === "en" ? "selected" : ""}>English</option>
-                  <option value="zh-CN" ${s.locale === "zh-CN" ? "selected" : ""}>简体中文</option>
-                  <option value="zh-TW" ${s.locale === "zh-TW" ? "selected" : ""}>繁體中文</option>
-                  <option value="ja" ${s.locale === "ja" ? "selected" : ""}>日本語</option>
-                  <option value="ko" ${s.locale === "ko" ? "selected" : ""}>한국어</option>
-                </select>
-              </label>
-            </div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("buttonCorner"))}</span>
-              <span class="field-hint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
-              <div class="position-row">
-                <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
-                  ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
-                  ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
-                  ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
-                  ${this.renderCornerCell("bottom-right", s.buttonCorner, this.msg("cornerBottomRight"))}
-                </div>
-                <div class="offset-sliders">
-                  <label class="field">
-                    <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
-                    <div class="range-row">
-                      <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
-                      <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
-                    </div>
-                  </label>
-                  <label class="field">
-                    <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
-                    <div class="range-row">
-                      <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
-                      <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-grid">
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonSize"))}</span>
                 <select data-setting="buttonSize">
@@ -378,78 +379,67 @@ export class UiController {
                   <option value="compact" ${s.buttonSize === "compact" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeCompact"))}</option>
                 </select>
               </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
-                <select data-setting="buttonVisibility">
-                  <option value="auto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
-                  <option value="hover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
-                  <option value="always" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
-                </select>
-              </label>
             </div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
-              <span class="field-hint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
-              <div class="toggle-list">
-                ${this.renderToggle("enablePhotos", this.msg("enablePhotos"), s.enablePhotos)}
-                ${this.renderToggle("enableVideos", this.msg("enableVideos"), s.enableVideos)}
-                ${this.renderToggle("enableGifs", this.msg("enableGifs"), s.enableGifs)}
-                ${this.renderToggle("showSaveAllBar", this.msg("showSaveAllBar"), s.showSaveAllBar)}
-              </div>
-            </div>
-
+            <label class="field">
+              <span class="field-label">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
+              <select data-setting="buttonVisibility">
+                <option value="always" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
+                <option value="auto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
+                <option value="hover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
+              </select>
+            </label>
             <div class="toggle-list">
               ${this.renderToggle("showMediaTypeBadge", this.msg("showMediaTypeBadge"), s.showMediaTypeBadge)}
-              ${this.renderToggle("shiftClickCopiesUrl", this.msg("shiftClickCopiesUrl"), s.shiftClickCopiesUrl)}
               ${this.renderToggle("showFloatingTrigger", this.msg("showFloatingTrigger"), s.showFloatingTrigger)}
             </div>
           </div>
+        </details>
+      </div>
+    `;
+  }
 
-          <!-- TAB 2: FILENAME -->
-          <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
-              <div class="chip-row">${presetButtons}</div>
-            </div>
+  private renderSavePanel(s: UserSettings): string {
+    return `
+      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+        <div class="field-grid">
+          <label class="field">
+            <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
+            <select data-setting="imageFormat">
+              <option value="original" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
+              <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
+              <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
+            <select data-setting="videoQuality">
+              <option value="highest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
+              <option value="balanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
+            </select>
+          </label>
+        </div>
+        <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
 
-            <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("templateLabel"))}</span>
-              <input type="text" data-setting="filenameTemplate" value="${this.escapeAttr(s.filenameTemplate)}" />
-              <span class="field-hint">${this.escapeHtml(this.msg("templateHint"))}</span>
-            </label>
-
-            <div class="chip-row">${tokenButtons}</div>
-
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("previewLabel"))}</span>
-              <div class="preview-box" data-role="filename-preview">${this.escapeHtml(previewName)}</div>
-            </div>
-
-            <div class="field-grid">
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("dateTimezone"))}</span>
-                <select data-setting="dateTimezone">
-                  <option value="utc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
-                  <option value="local" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
-                <select data-setting="imageFormat">
-                  <option value="original" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
-                  <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
-                  <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
-                </select>
-              </label>
-            </div>
-            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
+          <div class="range-row">
+            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
+            <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
           </div>
+        </label>
 
-          <!-- TAB 3: DOWNLOAD & COMPAT -->
-          <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("shortcutsHeading"))}</span>
+          ${this.renderShortcutList()}
+          <div class="toggle-list">
+            ${this.renderToggle("shiftClickCopiesUrl", this.msg("shiftClickCopiesUrl"), s.shiftClickCopiesUrl)}
+            ${this.renderToggle("rightClickCopiesUrl", this.msg("rightClickCopiesUrl"), s.rightClickCopiesUrl)}
+          </div>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("advancedHeading"))}</summary>
+          <div class="fold-body">
             <label class="field">
               <span class="field-label">${this.escapeHtml(this.msg("downloadEngine"))}</span>
               <select data-setting="downloadEngine">
@@ -459,39 +449,14 @@ export class UiController {
                 <option value="gm_download" ${s.downloadEngine === "gm_download" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmDownload"))}</option>
               </select>
             </label>
-
-            <div class="field-grid">
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
-                <select data-setting="videoQuality">
-                  <option value="highest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
-                  <option value="balanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
-                </select>
-              </label>
-
-              <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("historyMode"))}</span>
-                <select data-setting="historyMode">
-                  <option value="media" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
-                  <option value="tweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
-                </select>
-              </label>
-            </div>
-
-            <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
-              <div class="range-row">
-                <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
-                <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
-              </div>
-            </label>
-
-            <div class="toggle-list">
+            <div class="toggle-list" data-role="gm-save-as" ${s.downloadEngine !== "gm_download" ? "hidden" : ""}>
               ${this.renderToggle("gmDownloadSaveAs", this.msg("gmDownloadSaveAs"), s.gmDownloadSaveAs)}
+            </div>
+            <div class="toggle-list">
               ${this.renderToggle("enableSyndicationFallback", this.msg("enableSyndicationFallback"), s.enableSyndicationFallback)}
             </div>
-
             <div class="section-heading">${this.escapeHtml(this.msg("enhancementsHeading"))}</div>
+            <span class="field-hint">${this.escapeHtml(this.msg("enhancementsHint"))}</span>
             <div class="toggle-list">
               ${this.renderToggle("directLinks", this.msg("directLinks"), s.directLinks)}
               ${this.renderToggle("expandCarouselGrid", this.msg("expandCarouselGrid"), s.expandCarouselGrid)}
@@ -499,44 +464,120 @@ export class UiController {
               ${this.renderToggle("cleanPageTitle", this.msg("cleanPageTitle"), s.cleanPageTitle)}
             </div>
           </div>
+        </details>
+      </div>
+    `;
+  }
 
-          <!-- TAB 4: HISTORY & DIAGNOSTICS -->
-          <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
-            <div class="stats-grid">
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
-                <span class="stat-value" data-stat="images">${stats.images}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
-                <span class="stat-value" data-stat="videos">${stats.videos}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
-                <span class="stat-value">${diag.cachedTweets}</span>
-              </div>
-              <div class="stat-card">
-                <span class="stat-label">${this.escapeHtml(this.msg("statStorage"))}</span>
-                <span class="stat-value">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
-              </div>
-            </div>
+  private renderFilenamePanel(s: UserSettings): string {
+    const previewName = this.computePreviewFilename(s);
+    const presetButtons = FILENAME_PRESETS.map((p) => {
+      const active = s.filenameTemplate === p.template ? " active" : "";
+      return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(
+        this.msg(p.labelKey as MessageKey)
+      )}</button>`;
+    }).join("");
 
-            <div class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("historyActions"))}</span>
-              <div class="btn-row">
-                <button type="button" class="btn btn-primary" data-action="export">${this.escapeHtml(this.msg("exportHistory"))}</button>
-                <button type="button" class="btn" data-action="import">${this.escapeHtml(this.msg("importHistory"))}</button>
-                <button type="button" class="btn" data-action="merge">${this.escapeHtml(this.msg("mergeHistory"))}</button>
-                <button type="button" class="btn btn-danger" data-action="clear">${this.escapeHtml(this.msg("clearHistory"))}</button>
-              </div>
-              <span class="field-hint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
-            </div>
+    const tokenButtons = TEMPLATE_TOKEN_DEFS.map(
+      (def) =>
+        `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label">${this.escapeHtml(
+          this.msg(def.labelKey)
+        )}</span><span class="token-code">${def.token}</span></button>`
+    ).join("");
 
-            <div class="section-heading">${this.escapeHtml(this.msg("diagnosticsHeading"))}</div>
+    return `
+      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
+          <div class="chip-row">${presetButtons}</div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("templateLabel"))}</span>
+          <input type="text" data-setting="filenameTemplate" value="${this.escapeAttr(s.filenameTemplate)}" />
+          <span class="field-hint">${this.escapeHtml(this.msg("templateHint"))}</span>
+        </label>
+
+        <div class="chip-row">${tokenButtons}</div>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("previewLabel"))}</span>
+          <div class="preview-box" data-role="filename-preview">${this.escapeHtml(previewName)}</div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("dateTimezone"))}</span>
+          <select data-setting="dateTimezone">
+            <option value="utc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
+            <option value="local" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
+          </select>
+        </label>
+      </div>
+    `;
+  }
+
+  private renderHistoryPanel(s: UserSettings, stats: HistoryStats, diag: RuntimeDiagnostics): string {
+    const capabilities: string[] = [];
+    if (diag.hasGmXhr) capabilities.push("GM_xhr");
+    if (diag.hasGmDownload) capabilities.push("GM_download");
+    if (diag.hasClipboard) capabilities.push("GM_clipboard");
+    if (capabilities.length === 0) capabilities.push("Web APIs");
+    const queryIds =
+      diag.capturedQueryIds.length > 0
+        ? diag.capturedQueryIds.slice(0, 4).join(", ")
+        : this.msg("diagFallbackReady");
+
+    return `
+      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+            <span class="stat-value" data-stat="images">${stats.images}</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+            <span class="stat-value" data-stat="videos">${stats.videos}</span>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("historyMode"))}</span>
+          <select data-setting="historyMode">
+            <option value="media" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
+            <option value="tweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
+          </select>
+        </label>
+
+        <div class="field">
+          <span class="field-label">${this.escapeHtml(this.msg("historyActions"))}</span>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" data-action="export">${this.escapeHtml(this.msg("exportHistory"))}</button>
+            <button type="button" class="btn" data-action="import">${this.escapeHtml(this.msg("importHistory"))}</button>
+            <button type="button" class="btn" data-action="merge">${this.escapeHtml(this.msg("mergeHistory"))}</button>
+            <button type="button" class="btn btn-danger" data-action="clear">${this.escapeHtml(this.msg("clearHistory"))}</button>
+          </div>
+          <span class="field-hint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
+        </div>
+
+        <details class="fold">
+          <summary>${this.escapeHtml(this.msg("diagnosticsHeading"))}</summary>
+          <div class="fold-body">
             <div class="diag-table">
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("diagVersion"))}</span>
+                <span class="diag-val">v${this.escapeHtml(APP_VERSION)}</span>
+              </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagManager"))}</span>
                 <span class="diag-val">${this.escapeHtml(diag.manager)}</span>
+              </div>
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
+                <span class="diag-val">${diag.cachedTweets}</span>
+              </div>
+              <div class="diag-row">
+                <span class="diag-key">${this.escapeHtml(this.msg("statStorage"))}</span>
+                <span class="diag-val">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagInterceptor"))}</span>
@@ -546,7 +587,7 @@ export class UiController {
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagQueryIds"))}</span>
-                <span class="diag-val">${this.escapeHtml(diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : "Fallback Ready")}</span>
+                <span class="diag-val">${this.escapeHtml(queryIds)}</span>
               </div>
               <div class="diag-row">
                 <span class="diag-key">${this.escapeHtml(this.msg("diagCapabilities"))}</span>
@@ -554,16 +595,49 @@ export class UiController {
               </div>
             </div>
           </div>
-        </div>
+        </details>
+      </div>
+    `;
+  }
 
-        <div class="modal-footer">
-          <button type="button" class="btn-text" data-action="reset">${this.escapeHtml(this.msg("resetDefaults"))}</button>
-          <span class="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))}</span>
+  private renderPositionPreview(s: UserSettings): string {
+    return `
+      <div
+        class="pos-preview"
+        data-role="pos-preview"
+        data-preview-corner="${s.buttonCorner}"
+        style="--preview-ox:${s.buttonOffsetX};--preview-oy:${s.buttonOffsetY}"
+      >
+        <div class="pos-preview-stage" aria-hidden="true">
+          <span class="pos-preview-btn">${ICONS.download}</span>
+        </div>
+        <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+          ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
+          ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
+          ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
+          ${this.renderCornerCell("bottom-right", s.buttonCorner, this.msg("cornerBottomRight"))}
         </div>
       </div>
     `;
+  }
 
-    this.bindModalEvents();
+  private renderShortcutList(): string {
+    return `
+      <div class="shortcut-list">
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>Alt</kbd><kbd>S</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutSettings"))}</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>S</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutLightbox"))}</span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-keys"><kbd>Shift</kbd><kbd>${this.escapeHtml(this.msg("shortcutClick"))}</kbd></span>
+          <span>${this.escapeHtml(this.msg("shortcutShiftClick"))}</span>
+        </div>
+      </div>
+    `;
   }
 
   private renderToggle(key: keyof UserSettings, label: string, checked: boolean): string {
@@ -580,7 +654,7 @@ export class UiController {
 
   private renderCornerCell(corner: ButtonCorner, current: ButtonCorner, label: string): string {
     const pressed = corner === current;
-    return `<button type="button" class="corner-cell" data-corner="${corner}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(label)}"><span class="corner-dot"></span></button>`;
+    return `<button type="button" class="corner-cell" data-corner="${corner}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(label)}"></button>`;
   }
 
   private bindModalEvents(): void {
@@ -590,6 +664,8 @@ export class UiController {
       tabBtn.addEventListener("click", () => {
         this.activeTab = tabBtn.dataset.tab || "general";
         this.confirmClearPending = false;
+        this.confirmResetPending = false;
+        this.confirmReplacePending = false;
         this.renderModalContent();
       });
     });
@@ -598,17 +674,39 @@ export class UiController {
       el.addEventListener("click", () => this.closeModal());
     });
 
+    this.modalBackdrop.querySelector('[data-action="show-fab"]')?.addEventListener("click", () => {
+      this.callbacks.updateSettings({ showFloatingTrigger: true });
+      this.syncFabVisibility();
+      this.renderModalContent();
+    });
+
     this.modalBackdrop.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
+      const resetBtn = this.modalBackdrop?.querySelector<HTMLButtonElement>('[data-action="reset"]');
+      if (!this.confirmResetPending) {
+        this.confirmResetPending = true;
+        if (resetBtn) {
+          resetBtn.textContent = this.msg("resetConfirm");
+          resetBtn.classList.add("btn-danger");
+        }
+        return;
+      }
+      this.confirmResetPending = false;
+      const previous = { ...this.callbacks.getSettings() };
       this.callbacks.resetSettings();
       this.renderModalContent();
       this.showToast({
         id: "xms-reset",
         kind: "info",
         title: this.msg("resetDone"),
+        actionLabel: this.msg("undo"),
+        retry: () => {
+          this.callbacks.updateSettings(previous);
+          this.renderModalContent();
+        },
+        durationMs: 8000,
       });
     });
 
-    // Live settings bindings
     this.modalBackdrop.querySelectorAll<HTMLInputElement | HTMLSelectElement>("[data-setting]").forEach((input) => {
       const key = input.dataset.setting as keyof UserSettings;
       const evName = input.type === "text" || input.type === "range" ? "input" : "change";
@@ -632,6 +730,12 @@ export class UiController {
           this.updateFilenamePreview();
         } else if (key === "showFloatingTrigger") {
           this.syncFabVisibility();
+          this.renderModalContent();
+        } else if (key === "buttonOffsetX" || key === "buttonOffsetY") {
+          this.syncPositionPreview();
+        } else if (key === "downloadEngine") {
+          const extra = this.modalBackdrop?.querySelector<HTMLElement>('[data-role="gm-save-as"]');
+          extra?.toggleAttribute("hidden", value !== "gm_download");
         }
       });
     });
@@ -643,10 +747,11 @@ export class UiController {
         this.modalBackdrop?.querySelectorAll("[data-corner]").forEach((el) => {
           el.setAttribute("aria-pressed", el === btn ? "true" : "false");
         });
+        const preview = this.modalBackdrop?.querySelector<HTMLElement>("[data-role='pos-preview']");
+        if (preview) preview.dataset.previewCorner = corner;
       });
     });
 
-    // Filename presets
     this.modalBackdrop.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tmpl = btn.dataset.preset || DEFAULT_SETTINGS.filenameTemplate;
@@ -655,7 +760,6 @@ export class UiController {
       });
     });
 
-    // Token insertion chips
     this.modalBackdrop.querySelectorAll<HTMLButtonElement>("[data-token]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const tok = btn.dataset.token || "";
@@ -674,12 +778,18 @@ export class UiController {
       });
     });
 
-    // History actions
     this.modalBackdrop.querySelector('[data-action="export"]')?.addEventListener("click", () => {
       this.callbacks.onExportHistory();
     });
 
     this.modalBackdrop.querySelector('[data-action="import"]')?.addEventListener("click", () => {
+      const importBtn = this.modalBackdrop?.querySelector<HTMLButtonElement>('[data-action="import"]');
+      if (!this.confirmReplacePending) {
+        this.confirmReplacePending = true;
+        if (importBtn) importBtn.textContent = this.msg("importReplaceConfirm");
+        return;
+      }
+      this.confirmReplacePending = false;
       this.pickJsonFile("replace");
     });
 
@@ -698,6 +808,14 @@ export class UiController {
       await this.callbacks.onClearHistory();
       this.renderModalContent();
     });
+  }
+
+  private syncPositionPreview(): void {
+    const preview = this.modalBackdrop?.querySelector<HTMLElement>("[data-role='pos-preview']");
+    if (!preview) return;
+    const s = this.callbacks.getSettings();
+    preview.style.setProperty("--preview-ox", String(s.buttonOffsetX));
+    preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
   }
 
   private pickJsonFile(mode: "replace" | "merge"): void {

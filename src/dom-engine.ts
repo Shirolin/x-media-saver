@@ -20,8 +20,6 @@ const SKIP_IMAGE_URLS = new Set([
   "https://pbs.twimg.com/media/GxJIrSUagAAK-ZP?format=jpg&name=240x240",
 ]);
 
-const RING_CIRCUMFERENCE = 94.25;
-
 interface ButtonMeta {
   kind: MediaKind | "banner" | "multi";
   url: string;
@@ -480,13 +478,10 @@ export class DomEngine {
     btn.title = t(locale, labelKey);
 
     btn.innerHTML = `
-      <svg class="xms-ring" viewBox="0 0 36 36" aria-hidden="true">
-        <circle class="xms-ring-track" cx="18" cy="18" r="15"></circle>
-        <circle class="xms-ring-fill" cx="18" cy="18" r="15"></circle>
-      </svg>
       <span class="xms-btn-icon">${alreadySaved ? ICONS.historyCheck : meta.kind === "multi" ? ICONS.layers : ICONS.download}</span>
       ${badgeText ? `<span class="xms-btn-badge">${badgeText}</span>` : ""}
     `;
+    btn.style.setProperty("--xms-progress", "0");
 
     btn.dataset.state = initialState;
     this.buttonMeta.set(btn, meta);
@@ -520,14 +515,13 @@ export class DomEngine {
 
     const locale = resolveLocale(this.getSettings().locale);
     const count = String(ownMediaBtns.length);
-    const label = `${t(locale, "btnDownloadAll")} (${count})`;
+    const label = t(locale, "btnSaveAllCount").replace("{count}", count);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "xms-save-all-btn";
     btn.title = label;
     btn.setAttribute("aria-label", label);
-    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.download}<span class="xms-save-all-count">${count}</span></span>`;
-    btn.dataset.digits = String(count.length);
+    btn.innerHTML = `<span class="xms-save-all-icon">${ICONS.downloadBar}</span>`;
     actionBar.appendChild(btn);
   }
 
@@ -554,16 +548,8 @@ export class DomEngine {
       }
     }
 
-    const ringFill = btn.querySelector<SVGCircleElement>(".xms-ring-fill");
-    if (ringFill) {
-      if (typeof progressPercent === "number") {
-        const clamped = Math.max(0, Math.min(100, progressPercent));
-        const offset = RING_CIRCUMFERENCE * (1 - clamped / 100);
-        ringFill.style.setProperty("--xms-ring-offset", offset.toFixed(2));
-      } else {
-        ringFill.style.setProperty("--xms-ring-offset", String(RING_CIRCUMFERENCE));
-      }
-    }
+    const clamped = Math.max(0, Math.min(100, progressPercent ?? 0));
+    btn.style.setProperty("--xms-progress", (clamped / 100).toFixed(3));
 
     if (tooltip) {
       btn.title = tooltip;
@@ -607,7 +593,7 @@ export class DomEngine {
     document.addEventListener(
       "contextmenu",
       (ev: MouseEvent) => {
-        if (!this.getSettings().shiftClickCopiesUrl) return;
+        if (!this.getSettings().rightClickCopiesUrl) return;
         const target = ev.target as Element | null;
         const mediaBtn = target?.closest<HTMLButtonElement>(".xms-btn");
         if (!mediaBtn) return;
@@ -656,17 +642,15 @@ export class DomEngine {
       });
       const ok = await this.compat.copyText(directUrl);
       this.ui.showToast({
-        id: `copy-${Date.now()}`,
+        id: "xms-copy",
         kind: ok ? "success" : "error",
         title: t(locale, ok ? "toastCopied" : "toastCopyFailed"),
-        detail: directUrl,
       });
     } catch (err) {
       this.ui.showToast({
-        id: `copy-err-${Date.now()}`,
+        id: "xms-copy",
         kind: "error",
         title: t(locale, "toastCopyFailed"),
-        detail: err instanceof Error ? err.message : String(err),
       });
     }
   }
@@ -733,28 +717,25 @@ export class DomEngine {
       if (outcome.isSample) {
         this.setButtonState(btn, "warning", 100, t(locale, "toastSampleFallback"));
         this.ui.showToast({
-          id: `warn-${Date.now()}`,
+          id: "xms-sample",
           kind: "warning",
           title: t(locale, "toastSampleFallback"),
-          detail: outcome.filename,
         });
       } else {
-        this.setButtonState(btn, "saved-now", 100, `${t(locale, "btnDownloadedNow")}: ${outcome.filename}`);
+        this.setButtonState(btn, "saved-now", 100, t(locale, "btnDownloadedNow"));
         this.ui.showToast({
-          id: `saved-${outcome.filename}`,
+          id: "xms-saved",
           kind: "success",
           title: t(locale, "toastSaved"),
-          detail: outcome.filename,
         });
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       this.setButtonState(btn, "error", 0, msg);
       this.ui.showToast({
-        id: `err-${Date.now()}`,
+        id: "xms-error",
         kind: "error",
         title: t(locale, "toastDownloadFailed"),
-        detail: msg,
         retry: () => void this.handleMediaButtonClick(btn),
       });
     }
@@ -770,8 +751,7 @@ export class DomEngine {
     this.ui.showToast({
       id: toastId,
       kind: "progress",
-      title: t(locale, "toastBatchStart"),
-      progress: 10,
+      title: "0/1",
     });
 
     try {
@@ -785,8 +765,7 @@ export class DomEngine {
           this.ui.showToast({
             id: toastId,
             kind: "progress",
-            title: `${t(locale, "toastBatchStart")} (${done}/${total})`,
-            progress: pct,
+            title: `${done}/${total}`,
           });
         }
       );
@@ -795,7 +774,7 @@ export class DomEngine {
       this.ui.showToast({
         id: toastId,
         kind: res.failed > 0 ? "warning" : "success",
-        title: `${t(locale, "toastBatchDone")} (${res.succeeded}/${res.total})`,
+        title: res.failed > 0 ? `${res.succeeded}/${res.total}` : t(locale, "toastSaved"),
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -804,7 +783,6 @@ export class DomEngine {
         id: toastId,
         kind: "error",
         title: t(locale, "toastDownloadFailed"),
-        detail: msg,
         retry: () => void this.handleMultiMediaThumbClick(btn, meta),
       });
     }
@@ -836,8 +814,7 @@ export class DomEngine {
     this.ui.showToast({
       id: toastId,
       kind: "progress",
-      title: `${t(locale, "toastBatchStart")} @${ctx.author || ""}`.trim(),
-      progress: 5,
+      title: `0/${ownMediaBtns.length}`,
     });
 
     try {
@@ -846,12 +823,10 @@ export class DomEngine {
         ctx.author,
         ownPhotos,
         (done, total) => {
-          const pct = Math.round((done / total) * 100);
           this.ui.showToast({
             id: toastId,
             kind: "progress",
-            title: `${t(locale, "toastBatchStart")} (${done}/${total})`,
-            progress: pct,
+            title: `${done}/${total}`,
           });
         },
         { skipNetworkIfPhotosPresent: !hasVideoInDom }
@@ -861,7 +836,7 @@ export class DomEngine {
       this.ui.showToast({
         id: toastId,
         kind: res.failed > 0 ? "warning" : "success",
-        title: `${t(locale, "toastBatchDone")} (${res.succeeded}/${res.total})`,
+        title: res.failed > 0 ? `${res.succeeded}/${res.total}` : t(locale, "toastSaved"),
       });
     } catch (err) {
       saveAllBtn.dataset.state = "idle";
@@ -869,7 +844,6 @@ export class DomEngine {
         id: toastId,
         kind: "error",
         title: t(locale, "toastDownloadFailed"),
-        detail: err instanceof Error ? err.message : String(err),
       });
     }
   }

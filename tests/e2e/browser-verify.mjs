@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,11 +26,117 @@ function findChromeBinary() {
   throw new Error("No Chromium/Chrome/Edge browser found for E2E verification.");
 }
 
-// 1x1 valid PNG payload for mocked media downloads
+// 1x1 PNG for bench/healthcheck traffic. Display photos are Unsplash JPEGs cached in .tmp.
 const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=",
   "base64"
 );
+
+const photoCacheDir = path.join(tmpDir, "e2e-photos");
+const STOCK_FETCH_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "image/avif,image/webp,image/apng,image/jpeg,image/*,*/*;q=0.8",
+};
+
+const STOCK_PHOTOS = [
+  {
+    key: "PHOTO_A1",
+    file: "photo-a1.jpg",
+    urls: [
+      "https://images.unsplash.com/photo-1516849841032-87cbff01fee3?auto=format&fit=crop&w=800&h=600&q=75",
+      "https://picsum.photos/id/1015/800/600.jpg",
+    ],
+  },
+  {
+    key: "PHOTO_A2",
+    file: "photo-a2.jpg",
+    urls: [
+      "https://images.unsplash.com/photo-1446776877081-d282a0f896e2?auto=format&fit=crop&w=800&h=600&q=75",
+      "https://picsum.photos/id/1018/800/600.jpg",
+    ],
+  },
+  {
+    key: "PHOTO_A3",
+    file: "photo-a3.jpg",
+    urls: [
+      "https://images.unsplash.com/photo-1541185933-ef5d8ac014c7?auto=format&fit=crop&w=800&h=600&q=75",
+      "https://picsum.photos/id/1022/800/600.jpg",
+    ],
+  },
+  {
+    key: "PHOTO_A4",
+    file: "photo-a4.jpg",
+    urls: [
+      "https://images.unsplash.com/photo-1517976487492-5750f3195933?auto=format&fit=crop&w=800&h=600&q=75",
+      "https://picsum.photos/id/1040/800/600.jpg",
+    ],
+  },
+  {
+    key: "GIF",
+    file: "gif-poster.jpg",
+    urls: [
+      "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&h=500&q=75",
+      "https://picsum.photos/id/1025/800/500.jpg",
+    ],
+  },
+];
+
+/** @type {Record<string, Buffer>} */
+const stockPhotoBytes = {};
+
+async function fetchStockBuffer(urls, label) {
+  const errors = [];
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, { headers: STOCK_FETCH_HEADERS, redirect: "follow" });
+      if (!res.ok) {
+        errors.push(`${url} → HTTP ${res.status}`);
+        continue;
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.length < 8000) {
+        errors.push(`${url} → too small (${buf.length} bytes)`);
+        continue;
+      }
+      return buf;
+    } catch (err) {
+      errors.push(`${url} → ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  throw new Error(`Failed to download stock photo ${label}:\n${errors.join("\n")}`);
+}
+
+async function ensureStockPhotos() {
+  mkdirSync(photoCacheDir, { recursive: true });
+  await Promise.all(
+    STOCK_PHOTOS.map(async (spec) => {
+      const dest = path.join(photoCacheDir, spec.file);
+      if (existsSync(dest) && statSync(dest).size > 8000) {
+        stockPhotoBytes[spec.key] = readFileSync(dest);
+        return;
+      }
+      const buf = await fetchStockBuffer(spec.urls, spec.key);
+      writeFileSync(dest, buf);
+      stockPhotoBytes[spec.key] = buf;
+    })
+  );
+}
+
+function imageContentType(buf) {
+  if (buf[0] === 0xff && buf[1] === 0xd8) return "image/jpeg";
+  if (buf[0] === 0x89 && buf[1] === 0x50) return "image/png";
+  return "application/octet-stream";
+}
+
+function mediaForMockPath(urlPath) {
+  if (urlPath.includes("PHOTO_A1")) return stockPhotoBytes.PHOTO_A1;
+  if (urlPath.includes("PHOTO_A2")) return stockPhotoBytes.PHOTO_A2;
+  if (urlPath.includes("PHOTO_A3")) return stockPhotoBytes.PHOTO_A3;
+  if (urlPath.includes("PHOTO_A4")) return stockPhotoBytes.PHOTO_A4;
+  if (urlPath.includes("tweet_video_thumb") || urlPath.includes("GIF98765")) return stockPhotoBytes.GIF;
+  return TINY_PNG;
+}
 
 const newDomSnippetPath = path.join(tmpDir, "x-new-dom-sample.html");
 const real2026Html = existsSync(newDomSnippetPath)
@@ -59,36 +165,38 @@ function buildTestPageHtml() {
   <style>
     body {
       margin: 0;
-      padding: 24px;
-      background-color: rgb(0, 0, 0);
-      color: #f3f5f7;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: 56px;
+      background: #000;
+      color: #e7e9ea;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
     .feed {
-      max-width: 620px;
+      max-width: 598px;
       margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
+      border-left: 1px solid #2f3336;
+      border-right: 1px solid #2f3336;
     }
     article {
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 16px;
-      padding: 16px;
-      background: rgba(255,255,255,0.03);
+      padding: 12px 16px;
+      border-bottom: 1px solid #2f3336;
     }
+    article a { color: #1d9bf0; text-decoration: none; }
+    .meta { color: #71767b; font-size: 15px; }
+    .meta strong { color: #e7e9ea; }
     .grid-2x2 {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
+      gap: 2px;
       margin: 12px 0;
+      border-radius: 16px;
+      overflow: hidden;
     }
     .photo-box {
       position: relative;
-      height: 150px;
-      border-radius: 12px;
+      aspect-ratio: 4 / 3;
+      height: auto;
       overflow: hidden;
-      background: linear-gradient(135deg, #1d3557, #457b9d);
+      background: #202327;
     }
     .photo-box img {
       width: 100%;
@@ -100,21 +208,21 @@ function buildTestPageHtml() {
       display: flex;
       align-items: center;
       gap: 16px;
-      margin-top: 10px;
-      color: #8b98a5;
+      margin-top: 12px;
+      color: #71767b;
       font-size: 13px;
     }
     .relative { position: relative; }
     .overflow-hidden { overflow: hidden; }
     .bg-black { background: #111; }
-    video { width: 100%; height: 180px; background: #18222f; display: block; border-radius: 10px; }
+    video { width: 100%; height: 180px; background: #18222f; display: block; border-radius: 16px; }
   </style>
 </head>
 <body>
   <main class="feed" id="feed">
     <!-- Case 1: Legacy X Multi-Photo Tweet (4 photos + t.co link + engagement bar) -->
     <article data-testid="tweet" id="legacy-multi-tweet">
-      <div><strong>SpaceX</strong> @SpaceX · <a href="/SpaceX/status/1888000111222333444"><time datetime="2026-11-28T10:00:00Z">Nov 28</time></a></div>
+      <div class="meta"><strong>SpaceX</strong> @SpaceX · <a href="/SpaceX/status/1888000111222333444"><time datetime="2026-11-28T10:00:00Z">Nov 28</time></a></div>
       <p>Four launch photos <a href="https://t.co/abc123XYZ">example.com/starship</a></p>
       <div class="grid-2x2">
         <a href="/SpaceX/status/1888000111222333444/photo/1" class="photo-box" data-testid="tweetPhoto">
@@ -163,12 +271,13 @@ async function startMockServer() {
       return;
     }
     if (url.startsWith("/mock-cdn/")) {
+      const body = mediaForMockPath(url);
       res.writeHead(200, {
-        "content-type": "image/png",
-        "content-length": String(TINY_PNG.length),
+        "content-type": imageContentType(body),
+        "content-length": String(body.length),
         "last-modified": "Sat, 28 Nov 2026 15:55:00 GMT",
       });
-      res.end(TINY_PNG);
+      res.end(body);
       return;
     }
     if (url.includes("/i/api/graphql/")) {
@@ -264,6 +373,7 @@ async function run() {
   assert.ok(existsSync(userscriptPath), "Built dist/x-media-saver.user.js must exist");
   const userscriptCode = readFileSync(userscriptPath, "utf8");
 
+  await ensureStockPhotos();
   const { server, port } = await startMockServer();
   const chromeBin = findChromeBinary();
   const debugPort = 9222 + Math.floor(Math.random() * 500);
@@ -336,7 +446,7 @@ async function run() {
         hasHandle: Boolean(window.__XMS__),
         legacyBtnCount: legacyBtns.length,
         hasSaveAll: Boolean(saveAllBtn),
-        saveAllText: saveAllBtn?.querySelector('.xms-save-all-count')?.textContent?.trim() || '',
+        saveAllHasCount: Boolean(saveAllBtn?.querySelector('.xms-save-all-count')),
         saveAllLabel: saveAllBtn?.getAttribute('aria-label') || '',
         redesignBtnCount: redesignBtns.length,
         gifBtnCount: gifBtns.length,
@@ -349,7 +459,7 @@ async function run() {
     assert.equal(initCheck.hasHandle, true, "window.__XMS__ should be initialized");
     assert.equal(initCheck.legacyBtnCount, 4, "4 photo buttons should mount on 4-photo tweet");
     assert.equal(initCheck.hasSaveAll, true, "Save All button should mount on 4-photo tweet");
-    assert.equal(initCheck.saveAllText, "4", "Save All should show icon + count, not a text label");
+    assert.equal(initCheck.saveAllHasCount, false, "Save All should be an icon-only engagement control");
     assert.match(initCheck.saveAllLabel, /4/, "Save All aria-label should include the count");
     assert.equal(initCheck.redesignBtnCount, 2, "2 video buttons should mount on 2026 redesigned QRT tweet (main + quoted)");
     assert.equal(initCheck.gifBtnCount, 1, "GIF button should mount on GIF tweet");
@@ -440,7 +550,7 @@ async function run() {
       "Interceptor should learn live GraphQL queryId"
     );
 
-    // 3. Verify clicking photo download button triggers download, updates button state -> saved-now, updates history & toast
+    // 3. Clicking a photo downloads, marks the button saved-now, and records history.
     const dlCheck = await cdp.eval(`(async () => {
       // Intercept blob anchor click so test does not pop OS file prompts
       const downloads = [];
@@ -470,14 +580,35 @@ async function run() {
     assert.equal(dlCheck.downloads.length, 1, "Clicking photo button should download 1 file");
     assert.ok(dlCheck.downloads[0].download.includes("SpaceX"), "Filename should contain author");
     assert.ok(dlCheck.downloads[0].download.includes("1888000111222333444"), "Filename should contain tweet ID");
-    assert.ok(dlCheck.downloads[0].download.endsWith(".png"), "Original format should keep the served PNG");
+    assert.ok(dlCheck.downloads[0].download.endsWith(".jpg"), "Original format should keep the served JPEG");
     assert.equal(dlCheck.btnState, "saved-now", "Button should transition to saved-now state");
     assert.equal(dlCheck.historyStats.images, 1, "History should record 1 saved image");
-    assert.ok(dlCheck.toasts.length >= 1, "Success toast should appear in Shadow DOM HUD");
+    assert.equal(dlCheck.toasts.length, 1, "A single save should show one snackbar");
+    assert.equal(dlCheck.toasts[0].trim(), "已保存");
 
-    // 3b. JPG transcode: mock CDN always serves PNG; jpg preference must re-encode and rename
+    const toastBox = await cdp.eval(`(() => {
+      const el = document.getElementById("xms-shadow-host").shadowRoot.querySelector(".toast");
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height };
+    })()`);
+    assert.ok(toastBox && toastBox.width > 0, "Snackbar should have a layout box for the close-up shot");
+    const pad = 48;
+    const toastShot = await cdp.send("Page.captureScreenshot", {
+      format: "png",
+      clip: {
+        x: Math.max(0, toastBox.x - pad),
+        y: Math.max(0, toastBox.y - pad),
+        width: toastBox.width + pad * 2,
+        height: toastBox.height + pad * 2,
+        scale: 4,
+      },
+    });
+    writeFileSync(path.join(tmpDir, "verify-toast.png"), Buffer.from(toastShot.data, "base64"));
+
+    // 3b. WebP transcode: stock photos are JPEG; webp preference must re-encode and rename
     const transcodeCheck = await cdp.eval(`(async () => {
-      window.__XMS__.updateSettings({ imageFormat: 'jpg' });
+      window.__XMS__.updateSettings({ imageFormat: 'webp' });
       const downloads = [];
       const origClick = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function() {
@@ -489,24 +620,89 @@ async function run() {
       };
       const btns = document.querySelectorAll('#legacy-multi-tweet .xms-btn');
       btns[1].click();
-      await new Promise(r => setTimeout(r, 600));
+      await new Promise(r => setTimeout(r, 1500));
       window.__XMS__.updateSettings({ imageFormat: 'original' });
       return { downloads, btnState: btns[1]?.dataset.state };
     })()`);
-    assert.equal(transcodeCheck.downloads.length, 1, "JPG preference should still download 1 file");
+    assert.equal(transcodeCheck.downloads.length, 1, "WebP preference should still download 1 file");
     assert.ok(
-      transcodeCheck.downloads[0].endsWith(".jpg"),
-      "PNG payload should be transcoded to JPG: " + transcodeCheck.downloads[0]
+      transcodeCheck.downloads[0].endsWith(".webp"),
+      "JPEG payload should be transcoded to WebP: " + transcodeCheck.downloads[0]
     );
     assert.equal(transcodeCheck.btnState, "saved-now");
 
-    // 4. Capture feed overlay UI screenshot (showing saved-now green check, idle buttons, MP4/GIF badges, Save All bar & Toast HUD)
+    // 4. Capture feed overlay (saved check on glass, idle buttons, Save All, snackbar)
     await cdp.eval(`(() => {
       window.__XMS__.updateSettings({ buttonVisibility: 'always' });
+      const other = document.getElementById("redesign-2026-section");
+      const gif = document.getElementById("gif-tweet");
+      if (other) other.hidden = true;
+      if (gif) gif.hidden = true;
     })()`);
-    await new Promise((r) => setTimeout(r, 150));
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 640,
+      height: 620,
+      deviceScaleFactor: 2,
+      mobile: false,
+    });
+    await new Promise((r) => setTimeout(r, 200));
     const feedShot = await cdp.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(tmpDir, "verify-feed-overlay.png"), Buffer.from(feedShot.data, "base64"));
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    await cdp.eval(`(() => {
+      const legacy = document.getElementById("legacy-multi-tweet");
+      const other = document.getElementById("redesign-2026-section");
+      const gif = document.getElementById("gif-tweet");
+      if (legacy) legacy.hidden = true;
+      if (other) other.hidden = true;
+      if (gif) gif.hidden = false;
+      window.scrollTo(0, 0);
+    })()`);
+    await new Promise((r) => setTimeout(r, 80));
+    const progressBox = await cdp.eval(`(() => {
+      const btn = document.querySelector("#gif-tweet .xms-btn");
+      if (!btn) return null;
+      btn.dataset.state = "downloading";
+      btn.style.setProperty("--xms-progress", "0.62");
+      btn.style.opacity = "1";
+      btn.style.transform = "scale(1)";
+      const r = btn.getBoundingClientRect();
+      return { x: r.x, y: r.y, width: r.width, height: r.height, kind: btn.dataset.kind };
+    })()`);
+    assert.ok(progressBox && progressBox.width > 8 && progressBox.width < 120, "Badge pill should be a compact overlay, not the media box: " + JSON.stringify(progressBox));
+    assert.ok(progressBox.y >= 0 && progressBox.y < 800, "Progress pill should be in the viewport");
+    const progressPad = 28;
+    const progressShot = await cdp.send("Page.captureScreenshot", {
+      format: "png",
+      clip: {
+        x: Math.max(0, progressBox.x - progressPad),
+        y: Math.max(0, progressBox.y - progressPad),
+        width: progressBox.width + progressPad * 2,
+        height: progressBox.height + progressPad * 2,
+        scale: 4,
+      },
+    });
+    writeFileSync(path.join(tmpDir, "verify-progress.png"), Buffer.from(progressShot.data, "base64"));
+    await cdp.eval(`(() => {
+      const btn = document.querySelector("#gif-tweet .xms-btn");
+      if (btn) {
+        btn.dataset.state = "idle";
+        btn.style.setProperty("--xms-progress", "0");
+        btn.style.opacity = "";
+        btn.style.transform = "";
+      }
+      const legacy = document.getElementById("legacy-multi-tweet");
+      const other = document.getElementById("redesign-2026-section");
+      const gif = document.getElementById("gif-tweet");
+      if (legacy) legacy.hidden = false;
+      if (other) other.hidden = false;
+      if (gif) gif.hidden = false;
+    })()`);
 
     // 4b. Verify Save All button downloads all 4 photos in parallel + verify Issue #67 video download resolves main video correctly
     const batchAndQrtCheck = await cdp.eval(`(async () => {
@@ -550,11 +746,17 @@ async function run() {
         photos: Boolean(shadow.querySelector('input[data-setting="enablePhotos"]')),
         videos: Boolean(shadow.querySelector('input[data-setting="enableVideos"]')),
         gifs: Boolean(shadow.querySelector('input[data-setting="enableGifs"]')),
+        title: shadow.querySelector('.modal-title')?.textContent,
+        hasPreview: Boolean(shadow.querySelector('[data-role="pos-preview"]')),
+        fabLabel: shadow.querySelector('.fab')?.getAttribute('aria-label'),
       };
     })()`);
     assert.equal(settingsUiCheck.photos, true, "Settings should expose a photos type toggle");
     assert.equal(settingsUiCheck.videos, true, "Settings should expose a videos type toggle");
     assert.equal(settingsUiCheck.gifs, true, "Settings should expose a GIFs type toggle");
+    assert.equal(settingsUiCheck.title, "设置", "Settings dialog title should be the task name, not the product name");
+    assert.equal(settingsUiCheck.hasPreview, true, "Appearance tab should show a live button-position preview");
+    assert.equal(settingsUiCheck.fabLabel, "打开设置", "FAB should advertise settings, not download");
     await new Promise((r) => setTimeout(r, 200));
     const darkDownloadShot = await cdp.eval(`(() => {
       const shadow = document.getElementById('xms-shadow-host').shadowRoot;
@@ -680,7 +882,9 @@ async function run() {
       themeTransitions: ["dark", filenameTabCheck.dimTheme, lightCheck.lightTheme],
       incremental100ImagesMs: Number(perfCheck.elapsedMs.toFixed(1)),
       screenshots: [
+        ".tmp/verify-toast.png",
         ".tmp/verify-feed-overlay.png",
+        ".tmp/verify-progress.png",
         ".tmp/verify-dark-settings.png",
         ".tmp/verify-dark-download.png",
         ".tmp/verify-dim-filename.png",

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import { TEMPLATE_TOKEN_DEFS } from "../../src/constants.ts";
 import { localeFromLanguageTag, t } from "../../src/i18n.ts";
 import type { ResolvedLocale } from "../../src/types.ts";
 
@@ -13,6 +14,16 @@ describe("i18n dictionaries", () => {
       assert.notEqual(t(loc, "btnDownloadAll"), "btnDownloadAll", `${loc} btnDownloadAll`);
       assert.notEqual(t(loc, "settingsTitle"), "settingsTitle", `${loc} settingsTitle`);
       assert.ok(t(loc, "retry").length > 0);
+    }
+  });
+
+  it("uses settings as the panel title and keeps token labels", () => {
+    assert.equal(t("zh-CN", "settingsTitle"), "设置");
+    assert.equal(t("en", "settingsTitle"), "Settings");
+    for (const def of TEMPLATE_TOKEN_DEFS) {
+      for (const loc of LOCALES) {
+        assert.notEqual(t(loc, def.labelKey), def.labelKey, `${loc} ${def.labelKey}`);
+      }
     }
   });
 

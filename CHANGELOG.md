@@ -6,9 +6,13 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 
 - 界面语言补繁體中文、한국어；自动检测 `zh-TW` / `zh-HK` / `zh-Hant` 和 `ko`。
+- 设置按任务重排：外观（含按钮位置预览）、保存、文件名、记录；引擎 / Syndication / 诊断 / 页面增强进高级。
+- 设置页展示快捷键；文件名变量带人话标签；恢复默认可撤销。
 
 ### Changed
 
@@ -16,6 +20,10 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 - GitHub README / About：标题和 FAQ 写清 Twitter / X（推特）图片、视频下载，补 topic。
 - 设置语言、userscript `@name` / `@description`、Greasy Fork 附加说明、GitHub README 覆盖英 / 简 / 繁 / 日 / 韩。
 - GitHub README 收成用户向：安装三步、功能说人话、五语同一结构；仓库目录表挪到 CONTRIBUTING / PROJECT。
+- 右下角入口改为设置齿轮；新安装默认一直半透明显示下载按钮；右键不再默认劫持浏览器菜单。
+- 已保存不再把 overlay 涂成薄荷绿；勾还是那颗玻璃钮。底栏提示改成 X 同款深色圆角条，不再堆文件名、也不再做成下载按钮的复制品。
+- 下载进度改成按钮内从左往右的半透明填充，圆形和 MP4 胶囊都能跟上，不再套一圈对不齐的进度环。
+- 「保存全部」收成操作栏同款：20px 实心下载图标、40px 热区，数量只留在提示里，不再角标。
 
 ## [1.0.9] - 2026-12-09
 
