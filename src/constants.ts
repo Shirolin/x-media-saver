@@ -23,6 +23,16 @@ export const FILENAME_PRESETS = [
     template: "[x] {author}—{date}—{tweetId}—{index}_{mediaName}.{ext}",
   },
   {
+    id: "author-display-at",
+    labelKey: "presetDisplayAuthor",
+    template: "twitter_{authorName}(@{author})_{date}-{time}-{tweetId}_{index}.{ext}",
+  },
+  {
+    id: "author-numeric-id",
+    labelKey: "presetAuthorId",
+    template: "twitter_{authorName}_id{authorId}_{dateCompact}_{tweetId}_{index}.{ext}",
+  },
+  {
     id: "alttiri-classic",
     labelKey: "presetClassic",
     template: "[twitter]{sample} {author}—{date}—{tweetId}—{mediaName}.{ext}",
@@ -41,11 +51,13 @@ export const FILENAME_PRESETS = [
 
 export const TEMPLATE_TOKEN_DEFS = [
   { token: "{site}", labelKey: "tokenSite" },
+  { token: "{authorName}", labelKey: "tokenAuthorName" },
   { token: "{author}", labelKey: "tokenAuthor" },
+  { token: "{authorId}", labelKey: "tokenAuthorId" },
+  { token: "{tweetId}", labelKey: "tokenTweetId" },
   { token: "{date}", labelKey: "tokenDate" },
   { token: "{dateCompact}", labelKey: "tokenDateCompact" },
   { token: "{time}", labelKey: "tokenTime" },
-  { token: "{tweetId}", labelKey: "tokenTweetId" },
   { token: "{index}", labelKey: "tokenIndex" },
   { token: "{mediaName}", labelKey: "tokenMediaName" },
   { token: "{mediaId}", labelKey: "tokenMediaId" },

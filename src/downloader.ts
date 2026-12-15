@@ -31,6 +31,7 @@ export interface DownloadRequest {
   tweetId: string;
   author: string;
   authorName?: string;
+  authorId?: string;
   url: string;
   mediaId?: string;
   index?: number;
@@ -188,6 +189,7 @@ export class DownloadService {
               site: "x",
               author: req.author,
               authorName: req.authorName,
+              authorId: req.authorId,
               tweetId: req.tweetId,
               mediaId: req.mediaId || mediaName,
               mediaName,
@@ -242,6 +244,7 @@ export class DownloadService {
             site: "x",
             author: req.author,
             authorName: req.authorName,
+            authorId: req.authorId,
             tweetId: req.tweetId,
             mediaId: req.mediaId || mediaName,
             mediaName,
@@ -290,6 +293,7 @@ export class DownloadService {
     let mediaUrl: string | null = null;
     let author = params.authorHint || "unknown";
     let authorName: string | undefined;
+    let authorId: string | undefined;
     let mediaKind: MediaKind = "video";
     let mediaId: string | undefined;
     let index = (params.videoIndex ?? 0) + 1;
@@ -319,6 +323,7 @@ export class DownloadService {
           mediaUrl = chosenVariant?.url || matched.downloadUrl;
           author = record.author !== "unknown" ? record.author : author;
           authorName = record.authorName;
+          authorId = record.authorId;
           mediaKind = matched.type;
           mediaId = matched.mediaId;
           index = matched.index;
@@ -344,6 +349,7 @@ export class DownloadService {
       tweetId: resolvedTweetId,
       author,
       authorName,
+      authorId,
       url: mediaUrl,
       mediaId,
       index,
@@ -366,6 +372,7 @@ export class DownloadService {
           site: "x",
           author: req.author,
           authorName: req.authorName,
+          authorId: req.authorId,
           tweetId: req.tweetId,
           mediaId: req.mediaId || mediaName,
           mediaName,
@@ -391,6 +398,7 @@ export class DownloadService {
         site: "x",
         author: req.author,
         authorName: req.authorName,
+        authorId: req.authorId,
         tweetId: req.tweetId,
         mediaId: req.mediaId || mediaName,
         mediaName,
@@ -522,6 +530,7 @@ export class DownloadService {
         tweetId: record.tweetId,
         author: record.author,
         authorName: record.authorName,
+        authorId: record.authorId,
         url: item.downloadUrl || item.previewUrl,
         mediaId: item.mediaId,
         index: item.index,
@@ -537,6 +546,7 @@ export class DownloadService {
       tweetId: record.tweetId,
       author: record.author,
       authorName: record.authorName,
+      authorId: record.authorId,
       url: variant?.url || item.downloadUrl,
       mediaId: item.mediaId,
       index: item.index,

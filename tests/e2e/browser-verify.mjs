@@ -323,7 +323,7 @@ async function startMockServer() {
           tweetResult: {
             result: {
               rest_id: "2126661268379426976",
-              core: { user_results: { result: { core: { screen_name: "scarlettzen1", name: "Scarlett" } } } },
+              core: { user_results: { result: { rest_id: "34743251", core: { screen_name: "scarlettzen1", name: "Scarlett" } } } },
               legacy: {
                 created_at: "Sat Nov 28 15:55:00 +0000 2026",
                 extended_entities: {
@@ -777,6 +777,9 @@ async function run() {
 
     // 4b. Verify Save All button downloads all 4 photos in parallel + verify Issue #67 video download resolves main video correctly
     const batchAndQrtCheck = await cdp.eval(`(async () => {
+      window.__XMS__.updateSettings({
+        filenameTemplate: '{authorName}(@{author})_{authorId}_{tweetId}_{index}.{ext}',
+      });
       const downloads = [];
       const origClick = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function() {
@@ -806,6 +809,19 @@ async function run() {
     assert.ok(
       batchAndQrtCheck.downloads.some((f) => f.includes("2126661268379426976") && f.includes("scarlettzen1")),
       "Main video in 2026 redesigned QRT tweet must resolve to main tweet ID 2126661268379426976 (Issue #67)"
+    );
+    assert.ok(
+      batchAndQrtCheck.downloads.some((f) =>
+        f.includes("Scarlett(@scarlettzen1)_34743251_2126661268379426976_1")
+      ),
+      "Single download should carry display name, @username, numeric authorId, post ID, and index"
+    );
+    const groupDownloads = batchAndQrtCheck.downloads.filter((f) => f.includes("1888000111222333444"));
+    assert.equal(groupDownloads.length, 4, "Save All should download all 4 group photos");
+    assert.equal(new Set(groupDownloads).size, 4, "Group photos must stay unique via {index}");
+    assert.ok(
+      groupDownloads.every((f) => f.startsWith("SpaceX(@SpaceX)_unknown_1888000111222333444_")),
+      "Missing authorId should fall back to unknown without blocking group downloads"
     );
     assert.equal(batchAndQrtCheck.mainVideoBtnState, "saved-now");
 
@@ -851,6 +867,29 @@ async function run() {
       const shadow = document.getElementById('xms-shadow-host').shadowRoot;
       shadow.querySelector('[data-tab="filename"]').click();
       await new Promise(r => setTimeout(r, 80));
+
+      const tokenLabels = {};
+      for (const tok of ['{authorName}', '{author}', '{authorId}', '{tweetId}']) {
+        const chip = shadow.querySelector('[data-token="' + tok + '"]');
+        tokenLabels[tok] = chip ? chip.querySelector('.token-label')?.textContent : null;
+      }
+
+      // Apply the clickable #1 preset (display name + @username + time + post ID)
+      const presetBtn = Array.from(shadow.querySelectorAll('[data-preset]'))
+        .find(b => (b.dataset.preset || '').includes('(@{author})'));
+      presetBtn.click();
+      await new Promise(r => setTimeout(r, 80));
+      const presetTemplate = shadow.querySelector('input[data-setting="filenameTemplate"]').value;
+      const presetPreview = shadow.querySelector('[data-role="filename-preview"]').textContent;
+
+      // Clicking {authorId} inserts it at the cursor
+      const tokenInput = shadow.querySelector('input[data-setting="filenameTemplate"]');
+      tokenInput.focus();
+      tokenInput.setSelectionRange(tokenInput.value.length, tokenInput.value.length);
+      shadow.querySelector('[data-token="{authorId}"]').click();
+      await new Promise(r => setTimeout(r, 80));
+      const tokenInsertValue = shadow.querySelector('input[data-setting="filenameTemplate"]').value;
+
       const input = shadow.querySelector('input[data-setting="filenameTemplate"]');
       input.value = '{dateCompact}_{author}_{index}.{ext}';
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -861,11 +900,29 @@ async function run() {
       document.body.style.backgroundColor = 'rgb(21, 32, 43)';
       await new Promise(r => setTimeout(r, 80));
       const dimTheme = shadow.querySelector('.root').dataset.theme;
-      return { preview, activePresets, dimTheme };
+      return { preview, activePresets, dimTheme, tokenLabels, presetTemplate, presetPreview, tokenInsertValue };
     })()`);
     assert.equal(filenameTabCheck.preview, "20261128_SpaceX_1.jpg");
     assert.equal(filenameTabCheck.activePresets, 0, "Custom template should clear active preset pill");
     assert.equal(filenameTabCheck.dimTheme, "dim", "Auto-theme should switch to Dim immediately");
+    assert.deepEqual(filenameTabCheck.tokenLabels, {
+      "{authorName}": "显示名",
+      "{author}": "@用户名",
+      "{authorId}": "数字账号 ID",
+      "{tweetId}": "帖子 ID",
+    });
+    assert.equal(
+      filenameTabCheck.presetTemplate,
+      "twitter_{authorName}(@{author})_{date}-{time}-{tweetId}_{index}.{ext}"
+    );
+    assert.equal(
+      filenameTabCheck.presetPreview,
+      "twitter_SpaceX Official(@SpaceX)_2026.11.28-155500-2126661268379426976_1.jpg"
+    );
+    assert.equal(
+      filenameTabCheck.tokenInsertValue,
+      `${filenameTabCheck.presetTemplate}{authorId}`
+    );
 
     const dimShot = await cdp.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(tmpDir, "verify-dim-filename.png"), Buffer.from(dimShot.data, "base64"));

@@ -4,6 +4,7 @@ export interface FilenameContext {
   site?: string;
   author: string;
   authorName?: string;
+  authorId?: string;
   tweetId: string;
   mediaId?: string;
   mediaName: string;
@@ -137,6 +138,7 @@ export function renderFilename(template: string, ctx: FilenameContext): string {
     site: ctx.site || "x",
     author: (ctx.author || "unknown").replace(/^@/, ""),
     authorName: ctx.authorName || ctx.author || "unknown",
+    authorId: ctx.authorId || "unknown",
     tweetId: ctx.tweetId || "0",
     mediaId: ctx.mediaId || ctx.mediaName || "0",
     mediaName: ctx.mediaName || "media",

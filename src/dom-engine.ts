@@ -731,6 +731,7 @@ export class DomEngine {
           tweetId: meta.tweetId || "0",
           author: cachedTweet?.author || meta.author || "unknown",
           authorName: cachedTweet?.authorName,
+          authorId: cachedTweet?.authorId,
           url: matchedPhoto?.downloadUrl || meta.url,
           mediaId: matchedPhoto?.mediaId,
           index: matchedPhoto?.index ?? meta.photoIndex,
