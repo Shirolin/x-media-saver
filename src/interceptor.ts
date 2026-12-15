@@ -1,11 +1,37 @@
 import type { CompatLayer } from "./compat.ts";
 import { extractTweetsFromGraphQL, TweetCache } from "./parser.ts";
+import type { TweetRecord } from "./types.ts";
 
 export interface LearnedEndpoint {
   operation: string;
   queryId: string;
   features?: string;
   fieldToggles?: string;
+  style?: "legacy" | "relay";
+  baseUrl?: string;
+  variables?: string;
+}
+
+export function parseGraphQLEndpoint(rawUrl: string, baseOrigin = "https://x.com"): LearnedEndpoint | null {
+  try {
+    const u = new URL(rawUrl, baseOrigin);
+    const m = u.pathname.match(/^(\/i\/api)?\/graphql\/([^/]+)\/([^/?]+)/);
+    if (!m) return null;
+    const [, legacyPrefix, queryId, operation] = m;
+    if (!queryId || !operation) return null;
+    const style: "legacy" | "relay" = legacyPrefix ? "legacy" : "relay";
+    return {
+      operation,
+      queryId,
+      style,
+      baseUrl: `${u.origin}${legacyPrefix ? "/i/api/graphql" : "/graphql"}`,
+      features: u.searchParams.get("features") || undefined,
+      fieldToggles: u.searchParams.get("fieldToggles") || undefined,
+      variables: u.searchParams.get("variables") || undefined,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export const NET_CAPTURE_EVENT = "xms:net-capture";
@@ -28,7 +54,7 @@ export function buildPageHookSource(eventName: string): string {
     var EVENT = ${JSON.stringify(eventName)};
     function matchUrl(u) {
       return typeof u === "string" && (
-        u.indexOf("/i/api/graphql/") !== -1 ||
+        u.indexOf("/graphql/") !== -1 ||
         u.indexOf("/i/api/2/") !== -1 ||
         u.indexOf("/i/api/1.1/") !== -1
       );
@@ -126,6 +152,11 @@ export class NetworkInterceptor {
   private interceptedCount = 0;
   private readonly endpoints = new Map<string, LearnedEndpoint>();
   private capturedAuthorization: string | null = null;
+  private onTweetsCaptured?: (records: TweetRecord[]) => void;
+
+  setOnTweetsCaptured(callback: (records: TweetRecord[]) => void): void {
+    this.onTweetsCaptured = callback;
+  }
 
   constructor(compat: CompatLayer, cache: TweetCache) {
     this.compat = compat;
@@ -232,25 +263,19 @@ export class NetworkInterceptor {
     if (tweets.length > 0) {
       this.cache.putMany(tweets);
       this.interceptedCount++;
+      try {
+        this.onTweetsCaptured?.(tweets);
+      } catch {
+        // UI refresh must not break interception
+      }
     }
   }
 
   private learnEndpointFromUrl(rawUrl: string): void {
-    try {
-      const u = new URL(rawUrl, location.origin);
-      const m = u.pathname.match(/\/i\/api\/graphql\/([^/]+)\/([^/?]+)/);
-      if (!m) return;
-      const [, queryId, operation] = m;
-      if (queryId && operation) {
-        this.endpoints.set(operation, {
-          operation,
-          queryId,
-          features: u.searchParams.get("features") || undefined,
-          fieldToggles: u.searchParams.get("fieldToggles") || undefined,
-        });
-      }
-    } catch {
-      // ignore
+    const baseOrigin = typeof location !== "undefined" ? location.origin : "https://x.com";
+    const parsed = parseGraphQLEndpoint(rawUrl, baseOrigin);
+    if (parsed) {
+      this.endpoints.set(parsed.operation, parsed);
     }
   }
 

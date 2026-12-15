@@ -10,7 +10,7 @@ import {
 } from "./media-resolver.ts";
 import { TweetCache } from "./parser.ts";
 import { getOverlayStyles } from "./styles.ts";
-import type { ButtonState, MediaKind, UserSettings } from "./types.ts";
+import type { ButtonState, MediaItem, MediaKind, UserSettings } from "./types.ts";
 import { UiController } from "./ui.ts";
 
 const MEDIA_URL_RE =
@@ -86,6 +86,12 @@ export class DomEngine {
           if (target instanceof HTMLImageElement || target instanceof HTMLVideoElement) {
             this.processedMedia.delete(target);
             this.enqueueRoot(target);
+          } else if (typeof HTMLSourceElement !== "undefined" && target instanceof HTMLSourceElement) {
+            const parentVideo = target.parentElement;
+            if (parentVideo && parentVideo.tagName === "VIDEO") {
+              this.processedMedia.delete(parentVideo);
+              this.enqueueRoot(parentVideo);
+            }
           }
           continue;
         }
@@ -93,7 +99,13 @@ export class DomEngine {
         for (let j = 0; j < added.length; j++) {
           const node = added[j];
           if (node.nodeType === Node.ELEMENT_NODE) {
-            this.enqueueRoot(node as Element);
+            const el = node as Element;
+            if (el.tagName === "SOURCE" && el.parentElement?.tagName === "VIDEO") {
+              this.processedMedia.delete(el.parentElement);
+              this.enqueueRoot(el.parentElement);
+            } else {
+              this.enqueueRoot(el);
+            }
           }
         }
       }
@@ -274,6 +286,79 @@ export class DomEngine {
     return null;
   }
 
+  private findCachedMedia(tweetId: string | null, mediaKey: string | null, url: string | null): MediaItem | null {
+    if (!tweetId) return null;
+    const record = this.cache.get(tweetId);
+    if (!record || record.medias.length === 0) return null;
+    const key = mediaKey || extractMediaKeyFromUrl(url);
+    if (key) {
+      const byKey = record.medias.find(
+        (m) =>
+          m.mediaId === key ||
+          m.mediaKey === key ||
+          extractMediaKeyFromUrl(m.previewUrl) === key ||
+          extractMediaKeyFromUrl(m.downloadUrl) === key
+      );
+      if (byKey) return byKey;
+    }
+    const clean = url ? url.split("?")[0] : "";
+    if (clean) {
+      const byUrl = record.medias.find((m) => {
+        const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
+        const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
+        return preview === clean || download === clean;
+      });
+      if (byUrl) return byUrl;
+    }
+    return null;
+  }
+
+  private hasGifIndicator(video: HTMLVideoElement, container: HTMLElement): boolean {
+    const ownLabel = (video.getAttribute("aria-label") || "").toUpperCase();
+    if (/\bGIF\b/.test(ownLabel)) return true;
+    const badge = container.querySelector<HTMLElement>('[aria-label="GIF"], [data-testid="gifBadge"], [data-testid="GifBadge"]');
+    if (badge) return true;
+    const posterAlt = (container.querySelector("img")?.getAttribute("alt") || "").toUpperCase();
+    return /\bGIF\b/.test(posterAlt);
+  }
+
+  /**
+   * Reconciles already-mounted media buttons with GraphQL metadata that arrived after
+   * the DOM rendered (e.g. a poster image is first seen as a photo, then a delayed
+   * player or timeline response reveals it is a video/GIF).
+   */
+  refreshButtonsFromCache(): void {
+    const buttons = document.querySelectorAll<HTMLButtonElement>(".xms-btn");
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      const meta = this.buttonMeta.get(btn);
+      if (!meta || meta.kind === "banner" || meta.kind === "multi") continue;
+      const ctx = resolveDomTweetContext(btn);
+      const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
+      if (!cached) continue;
+
+      const nextKind: MediaKind = cached.type;
+      if (nextKind === meta.kind) {
+        if (!meta.url && cached.previewUrl) meta.url = cached.previewUrl;
+        if (!meta.mediaKey && cached.previewUrl) meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
+        continue;
+      }
+
+      const container = btn.parentElement;
+      if (!container) continue;
+      const nextMeta: ButtonMeta = {
+        ...meta,
+        kind: nextKind,
+        url: meta.url || cached.previewUrl,
+        mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
+        videoIndex: nextKind === "photo" ? 0 : meta.videoIndex,
+      };
+      const badge =
+        nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+      this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+    }
+  }
+
   private findMediaContainer(elem: HTMLElement): HTMLElement {
     const tweetPhoto = elem.closest<HTMLElement>('[data-testid="tweetPhoto"]');
     if (tweetPhoto) return tweetPhoto;
@@ -310,17 +395,35 @@ export class DomEngine {
     if (this.processedMedia.has(video)) return;
     this.processedMedia.add(video);
 
-    const poster = video.getAttribute("poster") || "";
-    const directSrc = video.currentSrc || video.getAttribute("src") || "";
-    const mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+    let poster = video.poster || video.getAttribute("poster") || "";
+    const sourceEl = video.querySelector<HTMLSourceElement>("source[src]");
+    const directSrc =
+      video.currentSrc || video.getAttribute("src") || sourceEl?.getAttribute("src") || "";
     const ctx = resolveDomTweetContext(video);
     const scope = ctx.tweetElement || video.parentElement || document.body;
     const container = this.findMediaContainer(video);
-    const isGif =
+    let mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+    if (!poster && !directSrc) {
+      const posterImg = container.querySelector<HTMLImageElement>(
+        'img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]'
+      );
+      if (posterImg) {
+        poster = posterImg.currentSrc || posterImg.src || posterImg.getAttribute("src") || "";
+        mediaKey = extractMediaKeyFromUrl(poster);
+      }
+    }
+
+    const cached = this.findCachedMedia(ctx.tweetId, mediaKey, poster || directSrc);
+    const domSaysGif =
       poster.includes("tweet_video_thumb") ||
       directSrc.includes("/tweet_video/") ||
-      Boolean(container.querySelector('[aria-label="GIF"], [data-testid="gifBadge"]'));
-    const kind: MediaKind = isGif ? "animated_gif" : "video";
+      this.hasGifIndicator(video, container);
+    const kind: MediaKind =
+      cached && (cached.type === "video" || cached.type === "animated_gif")
+        ? cached.type
+        : domSaysGif
+          ? "animated_gif"
+          : "video";
     if (!isMediaKindEnabled(this.getSettings(), kind)) return;
 
     // Deduplicate against poster image buttons
@@ -328,7 +431,29 @@ export class DomEngine {
     if (existing) {
       const meta = this.buttonMeta.get(existing);
       if (meta && (meta.kind === "video" || meta.kind === "animated_gif")) {
-        return;
+        if (meta.kind === kind) {
+          if (!meta.url && (poster || directSrc)) meta.url = poster || directSrc;
+          if (!meta.directVideoUrl && directSrc && !directSrc.startsWith("blob:")) {
+            meta.directVideoUrl = directSrc;
+          }
+          return;
+        }
+        const existingContainer = existing.parentElement;
+        if (existingContainer) {
+          this.mountButton(
+            existingContainer,
+            {
+              ...meta,
+              kind,
+              url: poster || directSrc || meta.url,
+              mediaKey: mediaKey || meta.mediaKey,
+              directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : meta.directVideoUrl,
+            },
+            existing.dataset.state === "saved-before",
+            kind === "animated_gif" ? "GIF" : "MP4"
+          );
+          return;
+        }
       }
       existing.remove();
     }
@@ -352,7 +477,7 @@ export class DomEngine {
       videoIndex,
       photoIndex: videoIndex + 1,
       directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : null,
-    }, alreadySaved, isGif ? "GIF" : "MP4");
+    }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4");
   }
 
   private handleImageElement(img: HTMLImageElement): void {
@@ -377,6 +502,7 @@ export class DomEngine {
 
     const isBanner = src.includes("/profile_banners/");
     const isThumbTile = Boolean(img.closest('li[role="listitem"]'));
+    const cachedMedia = this.findCachedMedia(ctx.tweetId, mediaKey, src);
     const isVideoThumb = isVideoPosterUrl(src);
     const isMultiMediaThumb = isThumbTile && Boolean(container.querySelector("svg"));
 
@@ -403,6 +529,14 @@ export class DomEngine {
       alreadySaved = mediaKey
         ? this.history.hasImage(mediaKey, ctx.tweetId || undefined, this.getSettings().historyMode)
         : false;
+    } else if (cachedMedia && (cachedMedia.type === "video" || cachedMedia.type === "animated_gif")) {
+      kind = cachedMedia.type;
+      badge = kind === "animated_gif" ? "GIF" : "MP4";
+      alreadySaved = this.history.hasVideo(
+        ctx.tweetId || mediaKey || "",
+        ctx.tweetId || undefined,
+        this.getSettings().historyMode
+      );
     } else if (isVideoThumb) {
       const isGif = src.includes("tweet_video_thumb");
       kind = isGif ? "animated_gif" : "video";

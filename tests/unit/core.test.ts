@@ -33,7 +33,7 @@ import {
   selectVideoVariant,
   TweetCache,
 } from "../../src/parser.ts";
-import { buildPageHookSource } from "../../src/interceptor.ts";
+import { buildPageHookSource, parseGraphQLEndpoint } from "../../src/interceptor.ts";
 import { classifyXBackgroundColor } from "../../src/theme.ts";
 
 class MemoryStorage implements HistoryStorageAdapter {
@@ -235,6 +235,115 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     );
   });
 
+  it("extracts 2026 x-web schema (media_entities2, details, quoted_tweet_results)", () => {
+    const payload = {
+      data: {
+        tweet_result_by_rest_id: {
+          __typename: "TweetResults",
+          rest_id: "1963997578376462829",
+          result: {
+            __isTweetResult: "Tweet",
+            __typename: "Tweet",
+            rest_id: "1963997578376462829",
+            core: {
+              user_results: {
+                result: {
+                  core: { screen_name: "GIPHY", name: "GIPHY" },
+                },
+              },
+            },
+            details: {
+              created_at_ms: 1757088000000,
+              full_text: "New x-web video post",
+            },
+            legacy: {
+              lang: "en",
+              entities: {
+                media: [{ expanded_url: "https://x.com/GIPHY/status/1963997578376462829/video/1" }],
+              },
+            },
+            media_entities2: [
+              {
+                __typename: "ApiMediaEntity",
+                id_str: "1963997501775634432",
+                type: "video",
+                media_url_https:
+                  "https://pbs.twimg.com/amplify_video_thumb/1963997501775634432/img/lMviN2aFoNLK9Um2.jpg",
+                original_info: { width: 2574, height: 3218 },
+                video_info: {
+                  duration_millis: 15000,
+                  variants: [
+                    { content_type: "application/x-mpegURL", url: "https://video.twimg.com/a.m3u8" },
+                    { bitrate: 632000, content_type: "video/mp4", url: "https://video.twimg.com/lo.mp4" },
+                    { bitrate: 25128000, content_type: "video/mp4", url: "https://video.twimg.com/hi.mp4?tag=21" },
+                  ],
+                },
+              },
+            ],
+            quoted_tweet_results: {
+              __typename: "TweetResults",
+              rest_id: "1957913440183373824",
+              result: {
+                __isTweetResult: "Tweet",
+                __typename: "Tweet",
+                rest_id: "1957913440183373824",
+                core: {
+                  user_results: {
+                    result: { core: { screen_name: "gif_author", name: "GIF Author" } },
+                  },
+                },
+                details: { created_at_ms: 1756900000000, full_text: "Quoted native GIF" },
+                legacy: {
+                  entities: {
+                    media: [{ expanded_url: "https://x.com/gif_author/status/1957913440183373824" }],
+                  },
+                },
+                media_entities2: [
+                  {
+                    __typename: "ApiMediaEntity",
+                    id_str: "1957913440183373825",
+                    type: "animated_gif",
+                    media_url_https: "https://pbs.twimg.com/tweet_video_thumb/Gyvn5n8X0AAXK24.jpg",
+                    original_info: { width: 480, height: 270 },
+                    video_info: {
+                      variants: [
+                        {
+                          bitrate: 0,
+                          content_type: "video/mp4",
+                          url: "https://video.twimg.com/tweet_video/Gyvn5n8X0AAXK24.mp4",
+                        },
+                      ],
+                    },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    };
+
+    const records = extractTweetsFromGraphQL(payload);
+    assert.equal(records.length, 2);
+
+    const main = records.find((r) => r.tweetId === "1963997578376462829");
+    assert.ok(main);
+    assert.equal(main.author, "GIPHY");
+    assert.equal(main.fullText, "New x-web video post");
+    assert.equal(main.createdAt, new Date(1757088000000).toISOString());
+    assert.equal(main.quotedTweetId, "1957913440183373824");
+    assert.equal(main.medias.length, 1);
+    assert.equal(main.medias[0].type, "video");
+    assert.equal(main.medias[0].downloadUrl, "https://video.twimg.com/hi.mp4?tag=21");
+
+    const quoted = records.find((r) => r.tweetId === "1957913440183373824");
+    assert.ok(quoted);
+    assert.equal(quoted.author, "gif_author");
+    assert.equal(quoted.medias.length, 1);
+    assert.equal(quoted.medias[0].type, "animated_gif");
+    assert.equal(quoted.medias[0].downloadUrl, "https://video.twimg.com/tweet_video/Gyvn5n8X0AAXK24.mp4");
+  });
+
   it("extracts unified_card media entities", () => {
     const payload = {
       data: {
@@ -423,6 +532,30 @@ describe("page-world network hook", () => {
     assert.ok(inspectIdx > origCallIdx, "must not inspect Request objects before origFetch runs");
     assert.equal(src.includes("targetWin.fetch"), false);
     assert.equal(src.includes("JSON.stringify"), true);
+    assert.equal(src.includes('u.indexOf("/graphql/")'), true);
+  });
+
+  it("parses both legacy and 2026 relay GraphQL endpoint URLs", () => {
+    const relay = parseGraphQLEndpoint(
+      "https://api.x.com/graphql/abc123/TweetResultByRestId?variables=%7B%22restId%22%3A%221%22%7D",
+      "https://x.com"
+    );
+    assert.ok(relay);
+    assert.equal(relay.style, "relay");
+    assert.equal(relay.baseUrl, "https://api.x.com/graphql");
+    assert.equal(relay.queryId, "abc123");
+    assert.equal(relay.operation, "TweetResultByRestId");
+    assert.equal(relay.variables, '{"restId":"1"}');
+
+    const legacy = parseGraphQLEndpoint(
+      "https://x.com/i/api/graphql/legacyQid/HomeTimeline?features=%7B%7D",
+      "https://x.com"
+    );
+    assert.ok(legacy);
+    assert.equal(legacy.style, "legacy");
+    assert.equal(legacy.baseUrl, "https://x.com/i/api/graphql");
+    assert.equal(legacy.queryId, "legacyQid");
+    assert.equal(legacy.operation, "HomeTimeline");
   });
 });
 

@@ -414,21 +414,39 @@ export class MediaResolver {
         ? location.origin
         : "https://x.com";
 
-    const url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
-    url.searchParams.set(
-      "variables",
-      JSON.stringify({
-        tweetId,
-        withCommunity: false,
-        includePromotedContent: false,
-        withVoice: false,
-      })
-    );
-    url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
-    url.searchParams.set(
-      "fieldToggles",
-      learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES)
-    );
+    let url: URL;
+    if (learned?.style === "relay") {
+      url = new URL(`${learned.baseUrl || "https://api.x.com/graphql"}/${queryId}/TweetResultByRestId`);
+      let variables: Record<string, unknown> = {};
+      if (learned.variables) {
+        try {
+          const parsed = JSON.parse(learned.variables);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+            variables = { ...parsed };
+          }
+        } catch {
+          // fall through to minimal variables
+        }
+      }
+      variables.restId = tweetId;
+      url.searchParams.set("variables", JSON.stringify(variables));
+    } else {
+      url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
+      url.searchParams.set(
+        "variables",
+        JSON.stringify({
+          tweetId,
+          withCommunity: false,
+          includePromotedContent: false,
+          withVoice: false,
+        })
+      );
+      url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
+      url.searchParams.set(
+        "fieldToggles",
+        learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES)
+      );
+    }
 
     const csrfToken = getCookie("ct0") || "";
     const guestToken = getCookie("gt") || "";

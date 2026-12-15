@@ -162,15 +162,27 @@ function unwrapTweetNode(node: any): any | null {
     return null;
   }
   if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
-    return node.tweet;
+    return unwrapTweetNode(node.tweet) ?? node.tweet;
   }
-  if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id)) {
-    return node.tweet;
+  if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id || node.tweet.details)) {
+    return unwrapTweetNode(node.tweet) ?? node.tweet;
   }
-  if (node.legacy && (node.rest_id || node.legacy.id_str)) {
+  const looksLikeTweet =
+    node.__typename === "Tweet" ||
+    node.__isTweetResult === "Tweet" ||
+    Boolean(node.legacy) ||
+    Boolean(node.details);
+  if (looksLikeTweet && (node.rest_id || node.legacy?.id_str || node.details?.id_str)) {
     return node;
   }
   return null;
+}
+
+function hasUsableLegacyMedia(rawMedias: unknown): rawMedias is any[] {
+  return (
+    Array.isArray(rawMedias) &&
+    rawMedias.some((m) => m && typeof m === "object" && (m.media_url_https || m.media_url || m.video_info))
+  );
 }
 
 export function extractTweetRecord(rawNode: any): TweetRecord | null {
@@ -178,32 +190,49 @@ export function extractTweetRecord(rawNode: any): TweetRecord | null {
   if (!node) return null;
 
   const legacy = node.legacy;
-  const tweetId = String(node.rest_id || legacy?.id_str || "");
+  const details = node.details && typeof node.details === "object" ? node.details : undefined;
+  const tweetId = String(node.rest_id || legacy?.id_str || details?.id_str || "");
   if (!tweetId || !/^\d+$/.test(tweetId)) return null;
 
   const userRes = node.core?.user_results?.result;
   const { screenName, displayName, authorId } = extractUserNames(userRes);
 
+  // X 2026 x-web GraphQL puts media in top-level media_entities2; legacy.entities.media
+  // may still exist as a stub containing only expanded_url.
   let rawMedias: any[] = [];
-  if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
+  if (Array.isArray(node.media_entities2) && node.media_entities2.length > 0) {
+    rawMedias = node.media_entities2;
+  } else if (Array.isArray(node.media_entities) && node.media_entities.length > 0) {
+    rawMedias = node.media_entities;
+  } else if (hasUsableLegacyMedia(legacy?.extended_entities?.media)) {
     rawMedias = legacy.extended_entities.media;
-  } else if (Array.isArray(legacy?.entities?.media) && legacy.entities.media.length > 0) {
+  } else if (hasUsableLegacyMedia(legacy?.entities?.media)) {
     rawMedias = legacy.entities.media;
   } else {
     rawMedias = extractUnifiedCardMedias(node);
   }
 
   const medias = parseMediaEntities(rawMedias);
-  const quotedNode = unwrapTweetNode(node.quoted_status_result?.result);
-  const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || "") : undefined;
+  const quotedRaw = node.quoted_status_result?.result ?? node.quoted_tweet_results?.result ?? node.quoted_tweet_results;
+  const quotedNode = unwrapTweetNode(quotedRaw);
+  const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || quotedNode.details?.id_str || "") : undefined;
+
+  let createdAt: string | undefined;
+  if (legacy?.created_at) {
+    createdAt = String(legacy.created_at);
+  } else if (details?.created_at_ms != null && Number.isFinite(Number(details.created_at_ms))) {
+    createdAt = new Date(Number(details.created_at_ms)).toISOString();
+  } else if (details?.created_at) {
+    createdAt = String(details.created_at);
+  }
 
   return {
     tweetId,
     author: screenName,
     authorName: displayName,
     authorId,
-    createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
-    fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
+    createdAt,
+    fullText: legacy?.full_text ? String(legacy.full_text) : details?.full_text ? String(details.full_text) : undefined,
     medias,
     quotedTweetId: quotedTweetId || undefined,
     cachedAt: Date.now(),

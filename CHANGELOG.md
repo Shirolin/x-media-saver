@@ -10,6 +10,10 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 - GitHub README 五语按 PostPress / X-Puzzle-Kit 的居中封面、徽章、预览和折叠 FAQ 重排。
 
+### Fixed
+
+- 适配 X 2026 新版前端：捕获 `/graphql/<queryId>/<operationName>` 端点并解析 `media_entities2` 等新字段，修复时间线视频与原生 GIF 漏识别、GIF 被误判为普通视频，以及延迟挂载播放器后按钮不更新或重复的问题（Issue #3）。
+
 ## [1.1.2] - 2026-12-11
 
 ### Changed

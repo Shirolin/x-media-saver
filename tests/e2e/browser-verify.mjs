@@ -299,9 +299,126 @@ function buildTestPageHtml() {
 </html>`;
 }
 
+function buildRelayTweetPayload(tweetId, host) {
+  const specs = {
+    "2130000000000000001": {
+      screen: "newvid",
+      name: "New Vid",
+      text: "2026 x-web video tweet",
+      media: [
+        {
+          __typename: "ApiMediaEntity",
+          id_str: "2130000000000000001",
+          type: "video",
+          media_url_https: `http://${host}/mock-cdn/amplify_video_thumb/2130000000000000001/img/poster.jpg`,
+          original_info: { width: 1280, height: 720 },
+          video_info: {
+            variants: [
+              { content_type: "application/x-mpegURL", url: `http://${host}/mock-cdn/new_video.m3u8` },
+              { bitrate: 500000, content_type: "video/mp4", url: `http://${host}/mock-cdn/new_video_lo.mp4` },
+              { bitrate: 9000000, content_type: "video/mp4", url: `http://${host}/mock-cdn/new_video_hi.mp4` },
+            ],
+          },
+        },
+      ],
+    },
+    "2130000000000000002": {
+      screen: "newgif",
+      name: "New Gif",
+      text: "2026 x-web native GIF tweet",
+      media: [
+        {
+          __typename: "ApiMediaEntity",
+          id_str: "2130000000000000002",
+          type: "animated_gif",
+          media_url_https: "https://pbs.twimg.com/media/GIFNEWKEY.jpg",
+          original_info: { width: 480, height: 270 },
+          video_info: {
+            variants: [
+              { bitrate: 0, content_type: "video/mp4", url: `http://${host}/mock-cdn/new_gif.mp4` },
+            ],
+          },
+        },
+      ],
+    },
+    "2130000000000000006": {
+      screen: "graphvid",
+      name: "Graph Vid",
+      text: "2026 x-web video resolved via relay GraphQL",
+      media: [
+        {
+          __typename: "ApiMediaEntity",
+          id_str: "2130000000000000006",
+          type: "video",
+          media_url_https: `http://${host}/mock-cdn/amplify_video_thumb/2130000000000000006/img/poster.jpg`,
+          original_info: { width: 1280, height: 720 },
+          video_info: {
+            variants: [
+              { bitrate: 700000, content_type: "video/mp4", url: `http://${host}/mock-cdn/graph_video_lo.mp4` },
+              { bitrate: 7800000, content_type: "video/mp4", url: `http://${host}/mock-cdn/graph_video_hi.mp4` },
+            ],
+          },
+        },
+      ],
+    },
+    "2130000000000000005": {
+      screen: "mixuser",
+      name: "Mix User",
+      text: "2026 x-web mixed media tweet",
+      media: [
+        {
+          __typename: "ApiMediaEntity",
+          id_str: "2130000000000000005",
+          type: "photo",
+          media_url_https: `http://${host}/mock-cdn/media/MIXPHOTO.jpg`,
+          original_info: { width: 800, height: 600 },
+        },
+        {
+          __typename: "ApiMediaEntity",
+          id_str: "2130000000000000005",
+          type: "video",
+          media_url_https: `http://${host}/mock-cdn/amplify_video_thumb/2130000000000000005/img/poster.jpg`,
+          original_info: { width: 1280, height: 720 },
+          video_info: {
+            variants: [
+              { bitrate: 400000, content_type: "video/mp4", url: `http://${host}/mock-cdn/mix_video_lo.mp4` },
+              { bitrate: 6400000, content_type: "video/mp4", url: `http://${host}/mock-cdn/mix_video_hi.mp4` },
+            ],
+          },
+        },
+      ],
+    },
+  };
+  const spec = specs[tweetId];
+  if (!spec) return null;
+  return {
+    data: {
+      tweet_result_by_rest_id: {
+        __typename: "TweetResults",
+        rest_id: tweetId,
+        result: {
+          __isTweetResult: "Tweet",
+          __typename: "Tweet",
+          rest_id: tweetId,
+          core: { user_results: { result: { core: { screen_name: spec.screen, name: spec.name } } } },
+          details: { created_at_ms: 1757088000000, full_text: spec.text },
+          legacy: {
+            entities: { media: [{ expanded_url: `https://x.com/${spec.screen}/status/${tweetId}/video/1` }] },
+          },
+          media_entities2: spec.media,
+        },
+      },
+    },
+  };
+}
+
 async function startMockServer() {
+  const mockRequests = [];
   const server = http.createServer((req, res) => {
     const url = req.url || "/";
+    if (url.startsWith("/mock-cdn/") || url.includes("/graphql/")) {
+      mockRequests.push(url);
+    }
     if (url === "/" || url.startsWith("/SpaceX/status/")) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
       res.end(buildTestPageHtml());
@@ -309,8 +426,9 @@ async function startMockServer() {
     }
     if (url.startsWith("/mock-cdn/")) {
       const body = mediaForMockPath(url);
+      const isMp4 = /\.mp4(?:\?|$)/i.test(url);
       res.writeHead(200, {
-        "content-type": imageContentType(body),
+        "content-type": isMp4 ? "video/mp4" : imageContentType(body),
         "content-length": String(body.length),
         "last-modified": "Sat, 28 Nov 2026 15:55:00 GMT",
       });
@@ -349,13 +467,29 @@ async function startMockServer() {
       res.end(JSON.stringify(payload));
       return;
     }
+    if (url.includes("/graphql/")) {
+      let restId = "";
+      try {
+        const parsed = new URL(url, "http://localhost");
+        const variables = JSON.parse(parsed.searchParams.get("variables") || "{}");
+        restId = String(variables.restId || "");
+      } catch {
+        // ignore malformed variables
+      }
+      const payload = buildRelayTweetPayload(restId, req.headers.host);
+      if (payload) {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(payload));
+        return;
+      }
+    }
     res.writeHead(404);
     res.end("Not found");
   });
 
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const addr = server.address();
-  return { server, port: addr.port };
+  return { server, port: addr.port, mockRequests };
 }
 
 class CdpClient {
@@ -411,7 +545,7 @@ async function run() {
   const userscriptCode = readFileSync(userscriptPath, "utf8");
 
   await ensureStockPhotos();
-  const { server, port } = await startMockServer();
+  const { server, port, mockRequests } = await startMockServer();
   const chromeBin = findChromeBinary();
   const debugPort = 9222 + Math.floor(Math.random() * 500);
   const userDataDir = path.join(tmpDir, `chrome-profile-${Date.now()}`);
@@ -825,6 +959,208 @@ async function run() {
     );
     assert.equal(batchAndQrtCheck.mainVideoBtnState, "saved-now");
 
+    // 4c. Issue #3 regression: 2026 x-web DOM + relay /graphql/ schema + delayed player + mixed Save All
+    const xwebCheck = await cdp.eval(`(async () => {
+      const downloads = [];
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download) {
+          downloads.push(this.download);
+          return;
+        }
+        return origClick.call(this);
+      };
+      const waitFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const feed = document.getElementById('feed');
+      const section = document.createElement('section');
+      section.id = 'xweb-2026-regression';
+      section.innerHTML = [
+        '<div data-href="/newvid/status/2130000000000000001">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div class="relative overflow-hidden rounded-md" style="width:360px;height:200px;">',
+        '      <div aria-label="Video" class="w-full" data-press-control role="group">',
+        '        <div class="relative isolate z-0 flex aspect-video h-full w-full overflow-hidden bg-black">',
+        '          <video poster="/mock-cdn/amplify_video_thumb/2130000000000000001/img/poster.jpg" muted playsinline></video>',
+        '        </div>',
+        '      </div>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+        '<div data-href="/newgif/status/2130000000000000002">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div class="relative overflow-hidden rounded-md" style="width:300px;height:170px;">',
+        '      <video poster="/mock-cdn/media/GIFNEWKEY?format=jpg&amp;name=medium" muted playsinline></video>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+        '<div data-href="/delay/status/2130000000000000003">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div id="xweb-delay-box" class="relative overflow-hidden rounded-md" style="width:300px;height:170px;">',
+        '      <div class="w-full" data-press-control role="group" aria-label="Video">',
+        '        <img alt="Video thumbnail" src="/mock-cdn/amplify_video_thumb/2130000000000000003/img/poster.jpg" style="width:100%;height:100%;object-fit:cover;" />',
+        '      </div>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+        '<div data-href="/latesrc/status/2130000000000000004">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div class="relative overflow-hidden rounded-md" style="width:300px;height:170px;">',
+        '      <div class="w-full" data-press-control role="group" aria-label="Video">',
+        '        <video id="xweb-late-video" muted playsinline></video>',
+        '      </div>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+        '<div data-href="/graphvid/status/2130000000000000006">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div class="relative overflow-hidden rounded-md" style="width:300px;height:170px;">',
+        '      <video poster="/mock-cdn/amplify_video_thumb/2130000000000000006/img/poster.jpg" muted playsinline></video>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+        '<div data-href="/mix/status/2130000000000000005">',
+        '  <article class="flex flex-col gap-1">',
+        '    <div class="relative overflow-hidden rounded-md" style="width:200px;height:140px;">',
+        '      <img src="/mock-cdn/media/MIXPHOTO?format=jpg&amp;name=small" alt="Photo" />',
+        '    </div>',
+        '    <div class="relative overflow-hidden rounded-md" style="width:200px;height:140px;">',
+        '      <video poster="/mock-cdn/amplify_video_thumb/2130000000000000005/img/poster.jpg" muted playsinline></video>',
+        '    </div>',
+        '    <div role="group">',
+        '      <button data-engagement-action="share" type="button" class="group x-engagement-button text-secondary" aria-label="Share">',
+        '        <span class="x-engagement-pill h-10 px-3"><svg fill="currentColor" viewBox="0 0 24 24" width="1em" height="1em" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg></span>',
+        '      </button>',
+        '    </div>',
+        '  </article>',
+        '</div>',
+      ].join('');
+      feed.appendChild(section);
+      await waitFrame();
+      await waitFrame();
+
+      const videoSel = '[data-href="/newvid/status/2130000000000000001"]';
+      const gifSel = '[data-href="/newgif/status/2130000000000000002"]';
+      const delaySel = '[data-href="/delay/status/2130000000000000003"]';
+      const lateSrcSel = '[data-href="/latesrc/status/2130000000000000004"]';
+      const graphSel = '[data-href="/graphvid/status/2130000000000000006"]';
+      const mixSel = '[data-href="/mix/status/2130000000000000005"]';
+      const countsBefore = {
+        videoCount: section.querySelectorAll(videoSel + ' .xms-btn').length,
+        videoKind: section.querySelector(videoSel + ' .xms-btn')?.dataset.kind,
+        gifKindBefore: section.querySelector(gifSel + ' .xms-btn')?.dataset.kind,
+        delayCountBefore: section.querySelectorAll(delaySel + ' .xms-btn').length,
+        delayKindBefore: section.querySelector(delaySel + ' .xms-btn')?.dataset.kind,
+        lateSourceKindBefore: section.querySelector(lateSrcSel + ' .xms-btn')?.dataset.kind,
+        mixCountBefore: section.querySelectorAll(mixSel + ' .xms-btn').length,
+        mixSaveAllBefore: Boolean(section.querySelector(mixSel + ' .xms-save-all-btn')),
+      };
+
+      for (const id of ['2130000000000000001', '2130000000000000002', '2130000000000000005']) {
+        await fetch('/graphql/NewRelayQid123/TweetResultByRestId?variables=' + encodeURIComponent(JSON.stringify({ restId: id, withFocalTweet: true })));
+      }
+      await new Promise(r => setTimeout(r, 250));
+
+      const gifBtnAfterFetch = section.querySelector(gifSel + ' .xms-btn');
+      const countsAfterFetch = {
+        gifCount: section.querySelectorAll(gifSel + ' .xms-btn').length,
+        gifKind: gifBtnAfterFetch?.dataset.kind,
+        gifBadge: gifBtnAfterFetch?.querySelector('.xms-btn-badge')?.textContent,
+        intercepted: window.__XMS__.getDiagnostics().interceptedResponses,
+      };
+
+      const delayBox = document.getElementById('xweb-delay-box');
+      const delayedVideo = document.createElement('video');
+      delayedVideo.muted = true;
+      delayedVideo.playsInline = true;
+      delayedVideo.setAttribute('poster', '/mock-cdn/amplify_video_thumb/2130000000000000003/img/poster.jpg');
+      delayBox.querySelector('[data-press-control]').appendChild(delayedVideo);
+      const lateVideo = document.getElementById('xweb-late-video');
+      const lateSource = document.createElement('source');
+      lateSource.setAttribute('src', '/mock-cdn/tweet_video/GIFLATEKEY.mp4');
+      lateSource.setAttribute('type', 'video/mp4');
+      lateVideo.appendChild(lateSource);
+      await waitFrame();
+      await waitFrame();
+
+      const countsAfterDelay = {
+        delayCount: section.querySelectorAll(delaySel + ' .xms-btn').length,
+        delayKind: section.querySelector(delaySel + ' .xms-btn')?.dataset.kind,
+        lateSourceCount: section.querySelectorAll(lateSrcSel + ' .xms-btn').length,
+        lateSourceKind: section.querySelector(lateSrcSel + ' .xms-btn')?.dataset.kind,
+        lateSourceBadge: section.querySelector(lateSrcSel + ' .xms-btn-badge')?.textContent,
+      };
+
+      const videoBtn = section.querySelector(videoSel + ' .xms-btn');
+      videoBtn.click();
+      await new Promise(r => setTimeout(r, 500));
+      gifBtnAfterFetch.click();
+      await new Promise(r => setTimeout(r, 500));
+      const graphBtn = section.querySelector(graphSel + ' .xms-btn');
+      graphBtn.click();
+      await new Promise(r => setTimeout(r, 600));
+      section.querySelector(mixSel + ' .xms-save-all-btn').click();
+      await new Promise(r => setTimeout(r, 800));
+
+      return {
+        countsBefore,
+        countsAfterFetch,
+        countsAfterDelay,
+        downloads,
+        videoBtnState: videoBtn.dataset.state,
+        gifBtnState: gifBtnAfterFetch.dataset.state,
+        graphBtnState: graphBtn.dataset.state,
+      };
+    })()`);
+
+    assert.equal(xwebCheck.countsBefore.videoCount, 1, "2026 x-web video should mount one button");
+    assert.equal(xwebCheck.countsBefore.videoKind, "video");
+    assert.equal(xwebCheck.countsBefore.gifKindBefore, "video", "Ambiguous /media poster starts as video before metadata");
+    assert.equal(xwebCheck.countsBefore.delayCountBefore, 1, "Poster-only media should mount one button");
+    assert.equal(xwebCheck.countsBefore.delayKindBefore, "video");
+    assert.equal(xwebCheck.countsBefore.lateSourceKindBefore, "video");
+    assert.equal(xwebCheck.countsBefore.mixCountBefore, 2, "Mixed tweet should mount photo + video buttons");
+    assert.equal(xwebCheck.countsBefore.mixSaveAllBefore, true, "Mixed tweet should mount Save All");
+    assert.equal(xwebCheck.countsAfterFetch.gifCount, 1, "GIF reclassification must not duplicate buttons");
+    assert.equal(xwebCheck.countsAfterFetch.gifKind, "animated_gif", "Relay GraphQL metadata must reclassify ambiguous media as native GIF");
+    assert.equal(xwebCheck.countsAfterFetch.gifBadge, "GIF");
+    assert.equal(xwebCheck.countsAfterFetch.intercepted >= 4, true, "Relay /graphql/ responses should be intercepted");
+    assert.equal(xwebCheck.countsAfterDelay.delayCount, 1, "Delayed video mount must reuse the existing button");
+    assert.equal(xwebCheck.countsAfterDelay.delayKind, "video");
+    assert.equal(xwebCheck.countsAfterDelay.lateSourceCount, 1, "Late <source> must not duplicate buttons");
+    assert.equal(xwebCheck.countsAfterDelay.lateSourceKind, "animated_gif", "Late tweet_video <source> should classify as GIF");
+    assert.equal(xwebCheck.countsAfterDelay.lateSourceBadge, "GIF");
+    assert.equal(xwebCheck.videoBtnState, "saved-now");
+    assert.equal(xwebCheck.gifBtnState, "saved-now");
+    assert.equal(xwebCheck.graphBtnState, "saved-now");
+    const requested = mockRequests.join("\n");
+    assert.ok(
+      requested.includes("/mock-cdn/new_video_hi.mp4") && !requested.includes("/mock-cdn/new_video_lo.mp4"),
+      "New-schema video should download the highest-bitrate MP4: " + requested
+    );
+    assert.ok(
+      requested.includes("/mock-cdn/graph_video_hi.mp4") && !requested.includes("/mock-cdn/graph_video_lo.mp4"),
+      "Uncached video should resolve through the learned relay GraphQL endpoint: " + requested
+    );
+    assert.ok(
+      requested.includes("/mock-cdn/new_gif.mp4"),
+      "Cached native GIF should download its MP4 variant: " + requested
+    );
+    assert.ok(
+      requested.includes("/mock-cdn/mix_video_hi.mp4") && requested.includes("/mock-cdn/media/MIXPHOTO"),
+      "Mixed-media Save All should download both photo and video: " + requested
+    );
+    assert.ok(
+      xwebCheck.downloads.some((f) => f.includes("2130000000000000001")) &&
+        xwebCheck.downloads.some((f) => f.includes("2130000000000000002")) &&
+        xwebCheck.downloads.some((f) => f.includes("2130000000000000006")),
+      "Downloads should retain tweet identity in filenames: " + JSON.stringify(xwebCheck.downloads)
+    );
+    assert.equal(
+      xwebCheck.downloads.filter((f) => f.includes("2130000000000000005")).length,
+      2,
+      "Mixed-media Save All should produce photo and video files: " + JSON.stringify(xwebCheck.downloads)
+    );
+
     // 5. Verify live Settings UI + Theme Switching (Dark -> Dim -> Light) + Live Filename Preview + Live Corner change
     const settingsUiCheck = await cdp.eval(`(() => {
       window.__XMS__.openSettings();
@@ -967,8 +1303,8 @@ async function run() {
     assert.equal(lightCheck.offsetXBadge, "48", "Offset slider badge should track the live value");
     assert.equal(lightCheck.btnTop, "36px", "Download button should use configured vertical inset");
     assert.equal(lightCheck.btnRight, "48px", "Download button should use configured horizontal inset");
-    assert.equal(lightCheck.statImages, "4", "History stats card should reflect all 4 saved images");
-    assert.equal(lightCheck.statVideos, "1", "History stats card should reflect 1 saved video");
+    assert.equal(lightCheck.statImages, "5", "History stats card should reflect all 5 saved images");
+    assert.equal(lightCheck.statVideos, "5", "History stats card should reflect all 5 saved videos/GIFs");
 
     const lightGeneralShot = await cdp.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(tmpDir, "verify-light-general.png"), Buffer.from(lightGeneralShot.data, "base64"));
@@ -1000,7 +1336,7 @@ async function run() {
       return { elapsedMs, totalBtns };
     })()`);
 
-    assert.equal(perfCheck.totalBtns, 107, "All 100 newly added images + 7 initial media items should have buttons");
+    assert.equal(perfCheck.totalBtns, 114, "All 100 newly added images + 14 existing media items should have buttons");
     assert.ok(perfCheck.elapsedMs < 250, `Incremental DOM processing for 100 images should be fast (<250ms), got ${perfCheck.elapsedMs.toFixed(1)}ms`);
 
     console.log("[e2e] ALL BROWSER CHECKS PASSED:", {
