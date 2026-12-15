@@ -488,6 +488,16 @@
       template: "[x] {author}—{date}—{tweetId}—{index}_{mediaName}.{ext}"
     },
     {
+      id: "author-display-at",
+      labelKey: "presetDisplayAuthor",
+      template: "twitter_{authorName}(@{author})_{date}-{time}-{tweetId}_{index}.{ext}"
+    },
+    {
+      id: "author-numeric-id",
+      labelKey: "presetAuthorId",
+      template: "twitter_{authorName}_id{authorId}_{dateCompact}_{tweetId}_{index}.{ext}"
+    },
+    {
       id: "alttiri-classic",
       labelKey: "presetClassic",
       template: "[twitter]{sample} {author}—{date}—{tweetId}—{mediaName}.{ext}"
@@ -505,11 +515,13 @@
   ];
   var TEMPLATE_TOKEN_DEFS = [
     { token: "{site}", labelKey: "tokenSite" },
+    { token: "{authorName}", labelKey: "tokenAuthorName" },
     { token: "{author}", labelKey: "tokenAuthor" },
+    { token: "{authorId}", labelKey: "tokenAuthorId" },
+    { token: "{tweetId}", labelKey: "tokenTweetId" },
     { token: "{date}", labelKey: "tokenDate" },
     { token: "{dateCompact}", labelKey: "tokenDateCompact" },
     { token: "{time}", labelKey: "tokenTime" },
-    { token: "{tweetId}", labelKey: "tokenTweetId" },
     { token: "{index}", labelKey: "tokenIndex" },
     { token: "{mediaName}", labelKey: "tokenMediaName" },
     { token: "{mediaId}", labelKey: "tokenMediaId" },
@@ -649,11 +661,13 @@
     enhancementsHint: "改的是页面外观，不是下载。",
     btnSaveAllCount: "保存这 {count} 项",
     tokenSite: "站点",
-    tokenAuthor: "作者",
+    tokenAuthorName: "显示名",
+    tokenAuthor: "@用户名",
+    tokenAuthorId: "数字账号 ID",
     tokenDate: "日期",
     tokenDateCompact: "紧凑日期",
     tokenTime: "时间",
-    tokenTweetId: "推文 ID",
+    tokenTweetId: "帖子 ID",
     tokenIndex: "序号",
     tokenMediaName: "媒体名",
     tokenMediaId: "媒体 ID",
@@ -694,6 +708,8 @@
     rightClickCopiesUrl: "右键下载按钮复制直链（会盖住浏览器菜单）",
     presets: "推荐预设",
     presetOrdered: "有序增强（推荐）",
+    presetDisplayAuthor: "显示名(@用户名)+时间+帖子ID",
+    presetAuthorId: "数字账号 ID 示例",
     presetClassic: "Click'n'Save 经典",
     presetCompact: "极简紧凑",
     presetDateFirst: "日期优先",
@@ -794,11 +810,13 @@
     enhancementsHint: "These change the page, not the download.",
     btnSaveAllCount: "Save these {count}",
     tokenSite: "Site",
-    tokenAuthor: "Author",
+    tokenAuthorName: "Display name",
+    tokenAuthor: "@username",
+    tokenAuthorId: "Numeric account ID",
     tokenDate: "Date",
     tokenDateCompact: "Compact date",
     tokenTime: "Time",
-    tokenTweetId: "Tweet ID",
+    tokenTweetId: "Post ID",
     tokenIndex: "Index",
     tokenMediaName: "Media name",
     tokenMediaId: "Media ID",
@@ -839,6 +857,8 @@
     rightClickCopiesUrl: "Right-click the download button copies the URL (replaces the browser menu)",
     presets: "Presets",
     presetOrdered: "Ordered (Recommended)",
+    presetDisplayAuthor: "Display name (@username) + time + post ID",
+    presetAuthorId: "Numeric account ID example",
     presetClassic: "Click'n'Save Classic",
     presetCompact: "Compact",
     presetDateFirst: "Date First",
@@ -939,11 +959,13 @@
     enhancementsHint: "ページの見た目の変更で、ダウンロードではありません。",
     btnSaveAllCount: "この {count} 件を保存",
     tokenSite: "サイト",
-    tokenAuthor: "投稿者",
+    tokenAuthorName: "表示名",
+    tokenAuthor: "@ユーザー名",
+    tokenAuthorId: "数字アカウント ID",
     tokenDate: "日付",
     tokenDateCompact: "短い日付",
     tokenTime: "時刻",
-    tokenTweetId: "ツイート ID",
+    tokenTweetId: "投稿 ID",
     tokenIndex: "番号",
     tokenMediaName: "メディア名",
     tokenMediaId: "メディア ID",
@@ -984,6 +1006,8 @@
     rightClickCopiesUrl: "ダウンロードボタンを右クリックして直リンクをコピー（ブラウザメニューは出ません）",
     presets: "プリセット",
     presetOrdered: "連番付き（推奨）",
+    presetDisplayAuthor: "表示名(@ユーザー名)+時刻+投稿ID",
+    presetAuthorId: "数字アカウント ID の例",
     presetClassic: "Click'n'Save クラシック",
     presetCompact: "コンパクト",
     presetDateFirst: "日付優先",
@@ -1084,7 +1108,9 @@
     enhancementsHint: "改的是頁面外觀，不是下載。",
     btnSaveAllCount: "儲存這 {count} 項",
     tokenSite: "站點",
-    tokenAuthor: "作者",
+    tokenAuthorName: "顯示名稱",
+    tokenAuthor: "@使用者名稱",
+    tokenAuthorId: "數字帳號 ID",
     tokenDate: "日期",
     tokenDateCompact: "緊湊日期",
     tokenTime: "時間",
@@ -1129,6 +1155,8 @@
     rightClickCopiesUrl: "右鍵下載按鈕複製直連（會蓋住瀏覽器選單）",
     presets: "推薦預設",
     presetOrdered: "有序增強（建議）",
+    presetDisplayAuthor: "顯示名稱(@使用者名稱)+時間+推文ID",
+    presetAuthorId: "數字帳號 ID 範例",
     presetClassic: "Click'n'Save 經典",
     presetCompact: "極簡緊湊",
     presetDateFirst: "日期優先",
@@ -1229,7 +1257,9 @@
     enhancementsHint: "페이지 모양만 바꿉니다. 다운로드가 아닙니다.",
     btnSaveAllCount: "이 {count}개 저장",
     tokenSite: "사이트",
-    tokenAuthor: "작성자",
+    tokenAuthorName: "표시 이름",
+    tokenAuthor: "@사용자 이름",
+    tokenAuthorId: "숫자 계정 ID",
     tokenDate: "날짜",
     tokenDateCompact: "짧은 날짜",
     tokenTime: "시간",
@@ -1274,6 +1304,8 @@
     rightClickCopiesUrl: "다운로드 버튼을 우클릭해 직링크 복사 (브라우저 메뉴는 가려짐)",
     presets: "추천 프리셋",
     presetOrdered: "순서 강화 (권장)",
+    presetDisplayAuthor: "표시 이름(@사용자 이름)+시간+게시물 ID",
+    presetAuthorId: "숫자 계정 ID 예시",
     presetClassic: "Click'n'Save 클래식",
     presetCompact: "최소 구성",
     presetDateFirst: "날짜 우선",
@@ -1422,11 +1454,13 @@
   }
   function extractUserNames(userResult) {
     if (!userResult || typeof userResult !== "object") {
-      return { screenName: "unknown", displayName: "unknown" };
+      return { screenName: "unknown", displayName: "unknown", authorId: "unknown" };
     }
     const screenName = userResult?.core?.screen_name || userResult?.legacy?.screen_name || userResult?.screen_name || "unknown";
     const displayName = userResult?.core?.name || userResult?.legacy?.name || userResult?.name || screenName;
-    return { screenName: String(screenName), displayName: String(displayName) };
+    const rawId = userResult?.rest_id || userResult?.core?.rest_id || userResult?.legacy?.id_str || userResult?.core?.id_str || userResult?.id_str;
+    const authorId = rawId ? String(rawId) : "unknown";
+    return { screenName: String(screenName), displayName: String(displayName), authorId };
   }
   function parseMediaEntities(sourceMedias) {
     const result = [];
@@ -1495,6 +1529,9 @@
   function unwrapTweetNode(node) {
     if (!node || typeof node !== "object")
       return null;
+    if (node.__typename === "User" || node.legacy && node.legacy.screen_name !== undefined) {
+      return null;
+    }
     if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
       return node.tweet;
     }
@@ -1515,7 +1552,7 @@
     if (!tweetId || !/^\d+$/.test(tweetId))
       return null;
     const userRes = node.core?.user_results?.result;
-    const { screenName, displayName } = extractUserNames(userRes);
+    const { screenName, displayName, authorId } = extractUserNames(userRes);
     let rawMedias = [];
     if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
       rawMedias = legacy.extended_entities.media;
@@ -1531,6 +1568,7 @@
       tweetId,
       author: screenName,
       authorName: displayName,
+      authorId,
       createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
       fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
       medias,
@@ -1556,7 +1594,7 @@
       const record = extractTweetRecord(obj);
       if (record) {
         const existing = found.get(record.tweetId);
-        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown") {
+        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
           found.set(record.tweetId, record);
         }
       }
@@ -1583,6 +1621,7 @@
         return null;
       const author = String(t.user?.screen_name || "unknown");
       const authorName = String(t.user?.name || author);
+      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
       const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
@@ -1594,6 +1633,7 @@
         tweetId,
         author,
         authorName,
+        authorId,
         createdAt: t.created_at ? String(t.created_at) : undefined,
         fullText: t.text ? String(t.text) : undefined,
         medias,
@@ -1625,6 +1665,7 @@
           ...existing,
           ...record,
           author: record.author !== "unknown" ? record.author : existing.author,
+          authorId: record.authorId !== "unknown" ? record.authorId : existing.authorId,
           medias: record.medias.length >= existing.medias.length ? record.medias : existing.medias
         };
         this.map.delete(record.tweetId);
@@ -3936,6 +3977,7 @@ kbd {
             tweetId: meta.tweetId || "0",
             author: cachedTweet?.author || meta.author || "unknown",
             authorName: cachedTweet?.authorName,
+            authorId: cachedTweet?.authorId,
             url: matchedPhoto?.downloadUrl || meta.url,
             mediaId: matchedPhoto?.mediaId,
             index: matchedPhoto?.index ?? meta.photoIndex,
@@ -4180,6 +4222,7 @@ kbd {
       site: ctx.site || "x",
       author: (ctx.author || "unknown").replace(/^@/, ""),
       authorName: ctx.authorName || ctx.author || "unknown",
+      authorId: ctx.authorId || "unknown",
       tweetId: ctx.tweetId || "0",
       mediaId: ctx.mediaId || ctx.mediaName || "0",
       mediaName: ctx.mediaName || "media",
@@ -4407,6 +4450,7 @@ kbd {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
+                authorId: req.authorId,
                 tweetId: req.tweetId,
                 mediaId: req.mediaId || mediaName,
                 mediaName,
@@ -4447,6 +4491,7 @@ kbd {
               site: "x",
               author: req.author,
               authorName: req.authorName,
+              authorId: req.authorId,
               tweetId: req.tweetId,
               mediaId: req.mediaId || mediaName,
               mediaName,
@@ -4482,6 +4527,7 @@ kbd {
       let mediaUrl = null;
       let author = params.authorHint || "unknown";
       let authorName;
+      let authorId;
       let mediaKind = "video";
       let mediaId;
       let index = (params.videoIndex ?? 0) + 1;
@@ -4503,6 +4549,7 @@ kbd {
             mediaUrl = chosenVariant?.url || matched.downloadUrl;
             author = record.author !== "unknown" ? record.author : author;
             authorName = record.authorName;
+            authorId = record.authorId;
             mediaKind = matched.type;
             mediaId = matched.mediaId;
             index = matched.index;
@@ -4522,6 +4569,7 @@ kbd {
         tweetId: resolvedTweetId,
         author,
         authorName,
+        authorId,
         url: mediaUrl,
         mediaId,
         index,
@@ -4541,6 +4589,7 @@ kbd {
             site: "x",
             author: req.author,
             authorName: req.authorName,
+            authorId: req.authorId,
             tweetId: req.tweetId,
             mediaId: req.mediaId || mediaName,
             mediaName,
@@ -4560,6 +4609,7 @@ kbd {
           site: "x",
           author: req.author,
           authorName: req.authorName,
+          authorId: req.authorId,
           tweetId: req.tweetId,
           mediaId: req.mediaId || mediaName,
           mediaName,
@@ -4656,6 +4706,7 @@ kbd {
           tweetId: record.tweetId,
           author: record.author,
           authorName: record.authorName,
+          authorId: record.authorId,
           url: item.downloadUrl || item.previewUrl,
           mediaId: item.mediaId,
           index: item.index,
@@ -4670,6 +4721,7 @@ kbd {
         tweetId: record.tweetId,
         author: record.author,
         authorName: record.authorName,
+        authorId: record.authorId,
         url: variant?.url || item.downloadUrl,
         mediaId: item.mediaId,
         index: item.index,
@@ -5963,7 +6015,8 @@ kbd {
       return renderFilename(s.filenameTemplate || DEFAULT_SETTINGS.filenameTemplate, {
         site: "x",
         author: "SpaceX",
-        authorName: "SpaceX",
+        authorName: "SpaceX Official",
+        authorId: "2126661000000000001",
         tweetId: "2126661268379426976",
         mediaId: "2126661200000000001",
         mediaName: "HYNrHZ_XUAAtPhd",

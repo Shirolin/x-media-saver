@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { clampButtonOffset, isMediaKindEnabled } from "../../src/constants.ts";
+import {
+  DEFAULT_SETTINGS,
+  FILENAME_PRESETS,
+  clampButtonOffset,
+  isMediaKindEnabled,
+} from "../../src/constants.ts";
 import {
   needsImageTranscode,
   sniffImageExtFromBytes,
@@ -56,6 +61,69 @@ describe("filename engine", () => {
     assert.equal(out, "[x] SpaceX—2026.11.28—2126661268379426976—2_HYNrHZ_XUAAtPhd.jpg");
   });
 
+  it("renders {authorId} as a lossless string and falls back to unknown", () => {
+    const out = renderFilename(
+      "twitter_{authorName}(@{author})_{date}-{time}-{tweetId}_{index}_{authorId}.{ext}",
+      {
+        author: "@SpaceX",
+        authorName: "SpaceX Official",
+        authorId: "1234567890123456789",
+        tweetId: "2126661268379426976",
+        mediaName: "HYNrHZ_XUAAtPhd",
+        index: 2,
+        type: "photo",
+        date: "2026-11-28T15:55:00Z",
+        timezone: "utc",
+        ext: "jpg",
+      }
+    );
+    assert.equal(
+      out,
+      "twitter_SpaceX Official(@SpaceX)_2026.11.28-155500-2126661268379426976_2_1234567890123456789.jpg"
+    );
+
+    const missing = renderFilename("{authorId}.{ext}", {
+      author: "SpaceX",
+      tweetId: "2126661268379426976",
+      mediaName: "HYNrHZ_XUAAtPhd",
+      type: "photo",
+      ext: "jpg",
+    });
+    assert.equal(missing, "unknown.jpg");
+  });
+
+  it("offers a #1 author preset plus a separate authorId example and keeps the default template", () => {
+    assert.equal(
+      DEFAULT_SETTINGS.filenameTemplate,
+      "[x] {author}—{date}—{tweetId}—{index}_{mediaName}.{ext}"
+    );
+    const authorPreset = FILENAME_PRESETS.find((p) => p.id === "author-display-at");
+    assert.ok(authorPreset);
+    for (const token of ["{authorName}", "(@{author})", "{date}", "{time}", "{tweetId}", "{index}", "{ext}"]) {
+      assert.ok(authorPreset.template.includes(token), `author preset should include ${token}`);
+    }
+    assert.ok(!authorPreset.template.includes("{authorId}"), "author preset must not mix numeric ID");
+
+    const idPreset = FILENAME_PRESETS.find((p) => p.id === "author-numeric-id");
+    assert.ok(idPreset);
+    assert.ok(idPreset.template.includes("{authorId}"));
+
+    const previewCtx = {
+      author: "SpaceX",
+      authorName: "SpaceX Official",
+      authorId: "2126661000000000001",
+      tweetId: "2126661268379426976",
+      mediaName: "HYNrHZ_XUAAtPhd",
+      type: "photo" as const,
+      date: "2026-11-28T15:55:00Z",
+      timezone: "utc" as const,
+      ext: "jpg",
+    };
+    const first = renderFilename(authorPreset.template, { ...previewCtx, index: 1 });
+    const second = renderFilename(authorPreset.template, { ...previewCtx, index: 2 });
+    assert.notEqual(first, second, "multi-photo preset must keep unique {index} filenames");
+  });
+
   it("sanitizes Windows-illegal characters, reserved names, and extreme lengths", () => {
     assert.equal(sanitizeFilename('bad<>:"/\\|?*name.jpg'), "bad_________name.jpg");
     assert.equal(sanitizeFilename("CON.mp4"), "_CON.mp4");
@@ -91,6 +159,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
               core: {
                 user_results: {
                   result: {
+                    rest_id: "1234567890123456789",
                     core: { screen_name: "scarlettzen1", name: "Scarlett" },
                   },
                 },
@@ -122,7 +191,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
                   core: {
                     user_results: {
                       result: {
-                        legacy: { screen_name: "quoted_author", name: "Quoted" },
+                        legacy: { id_str: "9876543210987654321", screen_name: "quoted_author", name: "Quoted" },
                       },
                     },
                   },
@@ -151,6 +220,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     const main = records.find((r) => r.tweetId === "2126661268379426976");
     assert.ok(main);
     assert.equal(main.author, "scarlettzen1");
+    assert.equal(main.authorId, "1234567890123456789");
     assert.equal(main.medias.length, 1);
     assert.equal(main.medias[0].downloadUrl, "https://video.twimg.com/hi.mp4");
     assert.equal(selectVideoVariant(main.medias[0].variants, "balanced")?.url, "https://video.twimg.com/mid.mp4");
@@ -158,6 +228,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     const quoted = records.find((r) => r.tweetId === "2126623911911784658");
     assert.ok(quoted);
     assert.equal(quoted.author, "quoted_author");
+    assert.equal(quoted.authorId, "9876543210987654321");
     assert.equal(
       quoted.medias[0].downloadUrl,
       "https://pbs.twimg.com/media/HYKWrjvW4AA5a0B?format=jpg&name=orig"
@@ -197,6 +268,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
       },
     };
     const [rec] = extractTweetsFromGraphQL(payload);
+    assert.equal(rec.authorId, "unknown", "missing author ID should fall back to unknown");
     assert.equal(rec.medias.length, 1);
     assert.equal(rec.medias[0].downloadUrl, "https://pbs.twimg.com/media/CardImg01?format=png&name=orig");
   });
@@ -207,7 +279,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
 
     const recs = parseSyndicationTweet({
       id_str: "1805456475893928166",
-      user: { screen_name: "kirachem", name: "Kira" },
+      user: { id_str: "2222222222222222222", screen_name: "kirachem", name: "Kira" },
       mediaDetails: [
         {
           id_str: "1805450004041285634",
@@ -221,6 +293,7 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     });
     assert.equal(recs.length, 1);
     assert.equal(recs[0].author, "kirachem");
+    assert.equal(recs[0].authorId, "2222222222222222222");
     assert.equal(recs[0].medias[0].downloadUrl, "https://video.twimg.com/v.mp4");
   });
 

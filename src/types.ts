@@ -36,6 +36,7 @@ export interface TweetRecord {
   tweetId: string;
   author: string;
   authorName: string;
+  authorId?: string;
   createdAt?: string;
   fullText?: string;
   medias: MediaItem[];

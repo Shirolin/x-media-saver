@@ -50,9 +50,13 @@ export function selectVideoVariant(
   return balanced ?? mp4s[Math.min(1, mp4s.length - 1)];
 }
 
-function extractUserNames(userResult: any): { screenName: string; displayName: string } {
+function extractUserNames(userResult: any): {
+  screenName: string;
+  displayName: string;
+  authorId: string;
+} {
   if (!userResult || typeof userResult !== "object") {
-    return { screenName: "unknown", displayName: "unknown" };
+    return { screenName: "unknown", displayName: "unknown", authorId: "unknown" };
   }
   // X 2025/2026 GraphQL schema moved screen_name/name into user.core while older endpoints keep user.legacy
   const screenName =
@@ -65,7 +69,15 @@ function extractUserNames(userResult: any): { screenName: string; displayName: s
     userResult?.legacy?.name ||
     userResult?.name ||
     screenName;
-  return { screenName: String(screenName), displayName: String(displayName) };
+  // Keep the numeric account ID as a string so 64-bit IDs never lose precision.
+  const rawId =
+    userResult?.rest_id ||
+    userResult?.core?.rest_id ||
+    userResult?.legacy?.id_str ||
+    userResult?.core?.id_str ||
+    userResult?.id_str;
+  const authorId = rawId ? String(rawId) : "unknown";
+  return { screenName: String(screenName), displayName: String(displayName), authorId };
 }
 
 function parseMediaEntities(sourceMedias: any[]): MediaItem[] {
@@ -145,6 +157,10 @@ function extractUnifiedCardMedias(tweetResult: any): any[] {
 
 function unwrapTweetNode(node: any): any | null {
   if (!node || typeof node !== "object") return null;
+  // User entities also carry rest_id/id_str; never mistake an author for a tweet.
+  if (node.__typename === "User" || (node.legacy && node.legacy.screen_name !== undefined)) {
+    return null;
+  }
   if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
     return node.tweet;
   }
@@ -166,7 +182,7 @@ export function extractTweetRecord(rawNode: any): TweetRecord | null {
   if (!tweetId || !/^\d+$/.test(tweetId)) return null;
 
   const userRes = node.core?.user_results?.result;
-  const { screenName, displayName } = extractUserNames(userRes);
+  const { screenName, displayName, authorId } = extractUserNames(userRes);
 
   let rawMedias: any[] = [];
   if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
@@ -185,6 +201,7 @@ export function extractTweetRecord(rawNode: any): TweetRecord | null {
     tweetId,
     author: screenName,
     authorName: displayName,
+    authorId,
     createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
     fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
     medias,
@@ -221,7 +238,8 @@ export function extractTweetsFromGraphQL(payload: unknown): TweetRecord[] {
       if (
         !existing ||
         record.medias.length > existing.medias.length ||
-        (existing.author === "unknown" && record.author !== "unknown")
+        (existing.author === "unknown" && record.author !== "unknown") ||
+        (existing.authorId === "unknown" && record.authorId !== "unknown")
       ) {
         found.set(record.tweetId, record);
       }
@@ -254,6 +272,9 @@ export function parseSyndicationTweet(payload: any): TweetRecord[] {
 
     const author = String(t.user?.screen_name || "unknown");
     const authorName = String(t.user?.name || author);
+    const authorId = String(
+      t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown"
+    );
     const rawMedias = Array.isArray(t.mediaDetails)
       ? t.mediaDetails
       : Array.isArray(t.photos)
@@ -270,6 +291,7 @@ export function parseSyndicationTweet(payload: any): TweetRecord[] {
       tweetId,
       author,
       authorName,
+      authorId,
       createdAt: t.created_at ? String(t.created_at) : undefined,
       fullText: t.text ? String(t.text) : undefined,
       medias,
@@ -306,6 +328,7 @@ export class TweetCache {
         ...existing,
         ...record,
         author: record.author !== "unknown" ? record.author : existing.author,
+        authorId: record.authorId !== "unknown" ? record.authorId : existing.authorId,
         medias: record.medias.length >= existing.medias.length ? record.medias : existing.medias,
       };
       this.map.delete(record.tweetId);

@@ -849,7 +849,8 @@ export class UiController {
     return renderFilename(s.filenameTemplate || DEFAULT_SETTINGS.filenameTemplate, {
       site: "x",
       author: "SpaceX",
-      authorName: "SpaceX",
+      authorName: "SpaceX Official",
+      authorId: "2126661000000000001",
       tweetId: "2126661268379426976",
       mediaId: "2126661200000000001",
       mediaName: "HYNrHZ_XUAAtPhd",
