@@ -1533,44 +1533,62 @@
       return null;
     }
     if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
-      return node.tweet;
+      return unwrapTweetNode(node.tweet) ?? node.tweet;
     }
-    if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id)) {
-      return node.tweet;
+    if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id || node.tweet.details)) {
+      return unwrapTweetNode(node.tweet) ?? node.tweet;
     }
-    if (node.legacy && (node.rest_id || node.legacy.id_str)) {
+    const looksLikeTweet = node.__typename === "Tweet" || node.__isTweetResult === "Tweet" || Boolean(node.legacy) || Boolean(node.details);
+    if (looksLikeTweet && (node.rest_id || node.legacy?.id_str || node.details?.id_str)) {
       return node;
     }
     return null;
+  }
+  function hasUsableLegacyMedia(rawMedias) {
+    return Array.isArray(rawMedias) && rawMedias.some((m) => m && typeof m === "object" && (m.media_url_https || m.media_url || m.video_info));
   }
   function extractTweetRecord(rawNode) {
     const node = unwrapTweetNode(rawNode);
     if (!node)
       return null;
     const legacy = node.legacy;
-    const tweetId = String(node.rest_id || legacy?.id_str || "");
+    const details = node.details && typeof node.details === "object" ? node.details : undefined;
+    const tweetId = String(node.rest_id || legacy?.id_str || details?.id_str || "");
     if (!tweetId || !/^\d+$/.test(tweetId))
       return null;
     const userRes = node.core?.user_results?.result;
     const { screenName, displayName, authorId } = extractUserNames(userRes);
     let rawMedias = [];
-    if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
+    if (Array.isArray(node.media_entities2) && node.media_entities2.length > 0) {
+      rawMedias = node.media_entities2;
+    } else if (Array.isArray(node.media_entities) && node.media_entities.length > 0) {
+      rawMedias = node.media_entities;
+    } else if (hasUsableLegacyMedia(legacy?.extended_entities?.media)) {
       rawMedias = legacy.extended_entities.media;
-    } else if (Array.isArray(legacy?.entities?.media) && legacy.entities.media.length > 0) {
+    } else if (hasUsableLegacyMedia(legacy?.entities?.media)) {
       rawMedias = legacy.entities.media;
     } else {
       rawMedias = extractUnifiedCardMedias(node);
     }
     const medias = parseMediaEntities(rawMedias);
-    const quotedNode = unwrapTweetNode(node.quoted_status_result?.result);
-    const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || "") : undefined;
+    const quotedRaw = node.quoted_status_result?.result ?? node.quoted_tweet_results?.result ?? node.quoted_tweet_results;
+    const quotedNode = unwrapTweetNode(quotedRaw);
+    const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || quotedNode.details?.id_str || "") : undefined;
+    let createdAt;
+    if (legacy?.created_at) {
+      createdAt = String(legacy.created_at);
+    } else if (details?.created_at_ms != null && Number.isFinite(Number(details.created_at_ms))) {
+      createdAt = new Date(Number(details.created_at_ms)).toISOString();
+    } else if (details?.created_at) {
+      createdAt = String(details.created_at);
+    }
     return {
       tweetId,
       author: screenName,
       authorName: displayName,
       authorId,
-      createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
-      fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
+      createdAt,
+      fullText: legacy?.full_text ? String(legacy.full_text) : details?.full_text ? String(details.full_text) : undefined,
       medias,
       quotedTweetId: quotedTweetId || undefined,
       cachedAt: Date.now()
@@ -2009,15 +2027,31 @@
       const learned = this.interceptor.getEndpoint("TweetResultByRestId");
       const queryId = learned?.queryId || FALLBACK_QUERY_IDS.TweetResultByRestId;
       const host = typeof location !== "undefined" && /(?:x|twitter)\.com$/i.test(location.hostname) ? location.origin : "https://x.com";
-      const url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
-      url.searchParams.set("variables", JSON.stringify({
-        tweetId,
-        withCommunity: false,
-        includePromotedContent: false,
-        withVoice: false
-      }));
-      url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
-      url.searchParams.set("fieldToggles", learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES));
+      let url;
+      if (learned?.style === "relay") {
+        url = new URL(`${learned.baseUrl || "https://api.x.com/graphql"}/${queryId}/TweetResultByRestId`);
+        let variables = {};
+        if (learned.variables) {
+          try {
+            const parsed = JSON.parse(learned.variables);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              variables = { ...parsed };
+            }
+          } catch {}
+        }
+        variables.restId = tweetId;
+        url.searchParams.set("variables", JSON.stringify(variables));
+      } else {
+        url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
+        url.searchParams.set("variables", JSON.stringify({
+          tweetId,
+          withCommunity: false,
+          includePromotedContent: false,
+          withVoice: false
+        }));
+        url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
+        url.searchParams.set("fieldToggles", learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES));
+      }
       const csrfToken = getCookie("ct0") || "";
       const guestToken = getCookie("gt") || "";
       const headers = {
@@ -3459,6 +3493,12 @@ kbd {
             if (target instanceof HTMLImageElement || target instanceof HTMLVideoElement) {
               this.processedMedia.delete(target);
               this.enqueueRoot(target);
+            } else if (typeof HTMLSourceElement !== "undefined" && target instanceof HTMLSourceElement) {
+              const parentVideo = target.parentElement;
+              if (parentVideo && parentVideo.tagName === "VIDEO") {
+                this.processedMedia.delete(parentVideo);
+                this.enqueueRoot(parentVideo);
+              }
             }
             continue;
           }
@@ -3466,7 +3506,13 @@ kbd {
           for (let j = 0;j < added.length; j++) {
             const node = added[j];
             if (node.nodeType === Node.ELEMENT_NODE) {
-              this.enqueueRoot(node);
+              const el = node;
+              if (el.tagName === "SOURCE" && el.parentElement?.tagName === "VIDEO") {
+                this.processedMedia.delete(el.parentElement);
+                this.enqueueRoot(el.parentElement);
+              } else {
+                this.enqueueRoot(el);
+              }
             }
           }
         }
@@ -3629,6 +3675,73 @@ kbd {
       }
       return null;
     }
+    findCachedMedia(tweetId, mediaKey, url) {
+      if (!tweetId)
+        return null;
+      const record = this.cache.get(tweetId);
+      if (!record || record.medias.length === 0)
+        return null;
+      const key = mediaKey || extractMediaKeyFromUrl(url);
+      if (key) {
+        const byKey = record.medias.find((m) => m.mediaId === key || m.mediaKey === key || extractMediaKeyFromUrl(m.previewUrl) === key || extractMediaKeyFromUrl(m.downloadUrl) === key);
+        if (byKey)
+          return byKey;
+      }
+      const clean = url ? url.split("?")[0] : "";
+      if (clean) {
+        const byUrl = record.medias.find((m) => {
+          const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
+          const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
+          return preview === clean || download === clean;
+        });
+        if (byUrl)
+          return byUrl;
+      }
+      return null;
+    }
+    hasGifIndicator(video, container) {
+      const ownLabel = (video.getAttribute("aria-label") || "").toUpperCase();
+      if (/\bGIF\b/.test(ownLabel))
+        return true;
+      const badge = container.querySelector('[aria-label="GIF"], [data-testid="gifBadge"], [data-testid="GifBadge"]');
+      if (badge)
+        return true;
+      const posterAlt = (container.querySelector("img")?.getAttribute("alt") || "").toUpperCase();
+      return /\bGIF\b/.test(posterAlt);
+    }
+    refreshButtonsFromCache() {
+      const buttons = document.querySelectorAll(".xms-btn");
+      for (let i = 0;i < buttons.length; i++) {
+        const btn = buttons[i];
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi")
+          continue;
+        const ctx = resolveDomTweetContext(btn);
+        const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
+        if (!cached)
+          continue;
+        const nextKind = cached.type;
+        if (nextKind === meta.kind) {
+          if (!meta.url && cached.previewUrl)
+            meta.url = cached.previewUrl;
+          if (!meta.mediaKey && cached.previewUrl)
+            meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
+          continue;
+        }
+        const container = btn.parentElement;
+        if (!container)
+          continue;
+        const nextMeta = {
+          ...meta,
+          kind: nextKind,
+          url: meta.url || cached.previewUrl,
+          mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
+          videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
+        };
+        const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+      }
+    }
     findMediaContainer(elem) {
       const tweetPhoto = elem.closest('[data-testid="tweetPhoto"]');
       if (tweetPhoto)
@@ -3660,21 +3773,48 @@ kbd {
       if (this.processedMedia.has(video))
         return;
       this.processedMedia.add(video);
-      const poster = video.getAttribute("poster") || "";
-      const directSrc = video.currentSrc || video.getAttribute("src") || "";
-      const mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+      let poster = video.poster || video.getAttribute("poster") || "";
+      const sourceEl = video.querySelector("source[src]");
+      const directSrc = video.currentSrc || video.getAttribute("src") || sourceEl?.getAttribute("src") || "";
       const ctx = resolveDomTweetContext(video);
       const scope = ctx.tweetElement || video.parentElement || document.body;
       const container = this.findMediaContainer(video);
-      const isGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || Boolean(container.querySelector('[aria-label="GIF"], [data-testid="gifBadge"]'));
-      const kind = isGif ? "animated_gif" : "video";
+      let mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+      if (!poster && !directSrc) {
+        const posterImg = container.querySelector('img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]');
+        if (posterImg) {
+          poster = posterImg.currentSrc || posterImg.src || posterImg.getAttribute("src") || "";
+          mediaKey = extractMediaKeyFromUrl(poster);
+        }
+      }
+      const cached = this.findCachedMedia(ctx.tweetId, mediaKey, poster || directSrc);
+      const domSaysGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || this.hasGifIndicator(video, container);
+      const kind = cached && (cached.type === "video" || cached.type === "animated_gif") ? cached.type : domSaysGif ? "animated_gif" : "video";
       if (!isMediaKindEnabled(this.getSettings(), kind))
         return;
       const existing = this.findExistingButtonForMediaKey(scope, mediaKey);
       if (existing) {
         const meta = this.buttonMeta.get(existing);
         if (meta && (meta.kind === "video" || meta.kind === "animated_gif")) {
-          return;
+          if (meta.kind === kind) {
+            if (!meta.url && (poster || directSrc))
+              meta.url = poster || directSrc;
+            if (!meta.directVideoUrl && directSrc && !directSrc.startsWith("blob:")) {
+              meta.directVideoUrl = directSrc;
+            }
+            return;
+          }
+          const existingContainer = existing.parentElement;
+          if (existingContainer) {
+            this.mountButton(existingContainer, {
+              ...meta,
+              kind,
+              url: poster || directSrc || meta.url,
+              mediaKey: mediaKey || meta.mediaKey,
+              directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : meta.directVideoUrl
+            }, existing.dataset.state === "saved-before", kind === "animated_gif" ? "GIF" : "MP4");
+            return;
+          }
         }
         existing.remove();
       }
@@ -3690,7 +3830,7 @@ kbd {
         videoIndex,
         photoIndex: videoIndex + 1,
         directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : null
-      }, alreadySaved, isGif ? "GIF" : "MP4");
+      }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4");
     }
     handleImageElement(img) {
       if (this.processedMedia.has(img))
@@ -3711,6 +3851,7 @@ kbd {
       }
       const isBanner = src.includes("/profile_banners/");
       const isThumbTile = Boolean(img.closest('li[role="listitem"]'));
+      const cachedMedia = this.findCachedMedia(ctx.tweetId, mediaKey, src);
       const isVideoThumb = isVideoPosterUrl(src);
       const isMultiMediaThumb = isThumbTile && Boolean(container.querySelector("svg"));
       let photoIndex = 1;
@@ -3729,6 +3870,10 @@ kbd {
         kind = "multi";
         badge = "ALL";
         alreadySaved = mediaKey ? this.history.hasImage(mediaKey, ctx.tweetId || undefined, this.getSettings().historyMode) : false;
+      } else if (cachedMedia && (cachedMedia.type === "video" || cachedMedia.type === "animated_gif")) {
+        kind = cachedMedia.type;
+        badge = kind === "animated_gif" ? "GIF" : "MP4";
+        alreadySaved = this.history.hasVideo(ctx.tweetId || mediaKey || "", ctx.tweetId || undefined, this.getSettings().historyMode);
       } else if (isVideoThumb) {
         const isGif = src.includes("tweet_video_thumb");
         kind = isGif ? "animated_gif" : "video";
@@ -4940,6 +5085,29 @@ kbd {
   }
 
   // src/interceptor.ts
+  function parseGraphQLEndpoint(rawUrl, baseOrigin = "https://x.com") {
+    try {
+      const u = new URL(rawUrl, baseOrigin);
+      const m = u.pathname.match(/^(\/i\/api)?\/graphql\/([^/]+)\/([^/?]+)/);
+      if (!m)
+        return null;
+      const [, legacyPrefix, queryId, operation] = m;
+      if (!queryId || !operation)
+        return null;
+      const style = legacyPrefix ? "legacy" : "relay";
+      return {
+        operation,
+        queryId,
+        style,
+        baseUrl: `${u.origin}${legacyPrefix ? "/i/api/graphql" : "/graphql"}`,
+        features: u.searchParams.get("features") || undefined,
+        fieldToggles: u.searchParams.get("fieldToggles") || undefined,
+        variables: u.searchParams.get("variables") || undefined
+      };
+    } catch {
+      return null;
+    }
+  }
   var NET_CAPTURE_EVENT = "xms:net-capture";
   function buildPageHookSource(eventName) {
     return `(function(){
@@ -4948,7 +5116,7 @@ kbd {
     var EVENT = ${JSON.stringify(eventName)};
     function matchUrl(u) {
       return typeof u === "string" && (
-        u.indexOf("/i/api/graphql/") !== -1 ||
+        u.indexOf("/graphql/") !== -1 ||
         u.indexOf("/i/api/2/") !== -1 ||
         u.indexOf("/i/api/1.1/") !== -1
       );
@@ -5046,6 +5214,10 @@ kbd {
     interceptedCount = 0;
     endpoints = new Map;
     capturedAuthorization = null;
+    onTweetsCaptured;
+    setOnTweetsCaptured(callback) {
+      this.onTweetsCaptured = callback;
+    }
     constructor(compat, cache) {
       this.compat = compat;
       this.cache = cache;
@@ -5135,24 +5307,17 @@ kbd {
       if (tweets.length > 0) {
         this.cache.putMany(tweets);
         this.interceptedCount++;
+        try {
+          this.onTweetsCaptured?.(tweets);
+        } catch {}
       }
     }
     learnEndpointFromUrl(rawUrl) {
-      try {
-        const u = new URL(rawUrl, location.origin);
-        const m = u.pathname.match(/\/i\/api\/graphql\/([^/]+)\/([^/?]+)/);
-        if (!m)
-          return;
-        const [, queryId, operation] = m;
-        if (queryId && operation) {
-          this.endpoints.set(operation, {
-            operation,
-            queryId,
-            features: u.searchParams.get("features") || undefined,
-            fieldToggles: u.searchParams.get("fieldToggles") || undefined
-          });
-        }
-      } catch {}
+      const baseOrigin = typeof location !== "undefined" ? location.origin : "https://x.com";
+      const parsed = parseGraphQLEndpoint(rawUrl, baseOrigin);
+      if (parsed) {
+        this.endpoints.set(parsed.operation, parsed);
+      }
     }
     getEndpoint(operation) {
       return this.endpoints.get(operation);
@@ -6095,6 +6260,7 @@ kbd {
         ui: this.ui,
         getSettings: () => this.settings
       });
+      this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
       this.domEngine.start();
       const locale = resolveLocale(this.settings.locale);
       this.compat.registerMenuCommand(t(locale, "menuOpenSettings"), () => {

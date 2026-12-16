@@ -96,6 +96,7 @@ class XMediaSaverApp {
       ui: this.ui,
       getSettings: () => this.settings,
     });
+    this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
     this.domEngine.start();
 
     const locale = resolveLocale(this.settings.locale);
