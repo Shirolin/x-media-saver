@@ -5,7 +5,7 @@
 // @name:ja      X (Twitter) 画像・動画ダウンローダー
 // @name:ko      X (Twitter) 이미지·동영상 다운로더
 // @namespace    https://github.com/Shirolin/x-media-saver
-// @version      1.1.2
+// @version      1.2.0
 // @description  Download Twitter / X images, videos, GIFs, and galleries in one click. Original or local JPG/WebP, highest-bitrate MP4, batch Save All.
 // @description:zh-CN 一键下载 Twitter / X（推特）图片、视频、GIF 和组图。原图或本机转 JPG/WebP，最高码率 MP4，支持批量保存。
 // @description:zh-TW 一鍵下載 Twitter / X（推特）圖片、影片、GIF 與組圖。原圖或本機轉 JPG/WebP，最高位元率 MP4，支援批次儲存。
@@ -470,7 +470,7 @@
   }
 
   // src/constants.ts
-  var APP_VERSION = "1.1.2";
+  var APP_VERSION = "1.2.0";
   var STORAGE_KEYS = {
     settings: "xms_settings_v1",
     history: "xms_history_v1",
@@ -486,6 +486,16 @@
       id: "xms-ordered",
       labelKey: "presetOrdered",
       template: "[x] {author}—{date}—{tweetId}—{index}_{mediaName}.{ext}"
+    },
+    {
+      id: "author-display-at",
+      labelKey: "presetDisplayAuthor",
+      template: "twitter_{authorName}(@{author})_{date}-{time}-{tweetId}_{index}.{ext}"
+    },
+    {
+      id: "author-numeric-id",
+      labelKey: "presetAuthorId",
+      template: "twitter_{authorName}_id{authorId}_{dateCompact}_{tweetId}_{index}.{ext}"
     },
     {
       id: "alttiri-classic",
@@ -505,11 +515,13 @@
   ];
   var TEMPLATE_TOKEN_DEFS = [
     { token: "{site}", labelKey: "tokenSite" },
+    { token: "{authorName}", labelKey: "tokenAuthorName" },
     { token: "{author}", labelKey: "tokenAuthor" },
+    { token: "{authorId}", labelKey: "tokenAuthorId" },
+    { token: "{tweetId}", labelKey: "tokenTweetId" },
     { token: "{date}", labelKey: "tokenDate" },
     { token: "{dateCompact}", labelKey: "tokenDateCompact" },
     { token: "{time}", labelKey: "tokenTime" },
-    { token: "{tweetId}", labelKey: "tokenTweetId" },
     { token: "{index}", labelKey: "tokenIndex" },
     { token: "{mediaName}", labelKey: "tokenMediaName" },
     { token: "{mediaId}", labelKey: "tokenMediaId" },
@@ -617,7 +629,10 @@
     layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m22 8-6 4 6 4V8Z"/></svg>'
   };
 
   // src/i18n.ts
@@ -649,11 +664,13 @@
     enhancementsHint: "改的是页面外观，不是下载。",
     btnSaveAllCount: "保存这 {count} 项",
     tokenSite: "站点",
-    tokenAuthor: "作者",
+    tokenAuthorName: "显示名",
+    tokenAuthor: "@用户名",
+    tokenAuthorId: "数字账号 ID",
     tokenDate: "日期",
     tokenDateCompact: "紧凑日期",
     tokenTime: "时间",
-    tokenTweetId: "推文 ID",
+    tokenTweetId: "帖子 ID",
     tokenIndex: "序号",
     tokenMediaName: "媒体名",
     tokenMediaId: "媒体 ID",
@@ -694,6 +711,8 @@
     rightClickCopiesUrl: "右键下载按钮复制直链（会盖住浏览器菜单）",
     presets: "推荐预设",
     presetOrdered: "有序增强（推荐）",
+    presetDisplayAuthor: "显示名(@用户名)+时间+帖子ID",
+    presetAuthorId: "数字账号 ID 示例",
     presetClassic: "Click'n'Save 经典",
     presetCompact: "极简紧凑",
     presetDateFirst: "日期优先",
@@ -794,11 +813,13 @@
     enhancementsHint: "These change the page, not the download.",
     btnSaveAllCount: "Save these {count}",
     tokenSite: "Site",
-    tokenAuthor: "Author",
+    tokenAuthorName: "Display name",
+    tokenAuthor: "@username",
+    tokenAuthorId: "Numeric account ID",
     tokenDate: "Date",
     tokenDateCompact: "Compact date",
     tokenTime: "Time",
-    tokenTweetId: "Tweet ID",
+    tokenTweetId: "Post ID",
     tokenIndex: "Index",
     tokenMediaName: "Media name",
     tokenMediaId: "Media ID",
@@ -839,6 +860,8 @@
     rightClickCopiesUrl: "Right-click the download button copies the URL (replaces the browser menu)",
     presets: "Presets",
     presetOrdered: "Ordered (Recommended)",
+    presetDisplayAuthor: "Display name (@username) + time + post ID",
+    presetAuthorId: "Numeric account ID example",
     presetClassic: "Click'n'Save Classic",
     presetCompact: "Compact",
     presetDateFirst: "Date First",
@@ -939,11 +962,13 @@
     enhancementsHint: "ページの見た目の変更で、ダウンロードではありません。",
     btnSaveAllCount: "この {count} 件を保存",
     tokenSite: "サイト",
-    tokenAuthor: "投稿者",
+    tokenAuthorName: "表示名",
+    tokenAuthor: "@ユーザー名",
+    tokenAuthorId: "数字アカウント ID",
     tokenDate: "日付",
     tokenDateCompact: "短い日付",
     tokenTime: "時刻",
-    tokenTweetId: "ツイート ID",
+    tokenTweetId: "投稿 ID",
     tokenIndex: "番号",
     tokenMediaName: "メディア名",
     tokenMediaId: "メディア ID",
@@ -984,6 +1009,8 @@
     rightClickCopiesUrl: "ダウンロードボタンを右クリックして直リンクをコピー（ブラウザメニューは出ません）",
     presets: "プリセット",
     presetOrdered: "連番付き（推奨）",
+    presetDisplayAuthor: "表示名(@ユーザー名)+時刻+投稿ID",
+    presetAuthorId: "数字アカウント ID の例",
     presetClassic: "Click'n'Save クラシック",
     presetCompact: "コンパクト",
     presetDateFirst: "日付優先",
@@ -1084,7 +1111,9 @@
     enhancementsHint: "改的是頁面外觀，不是下載。",
     btnSaveAllCount: "儲存這 {count} 項",
     tokenSite: "站點",
-    tokenAuthor: "作者",
+    tokenAuthorName: "顯示名稱",
+    tokenAuthor: "@使用者名稱",
+    tokenAuthorId: "數字帳號 ID",
     tokenDate: "日期",
     tokenDateCompact: "緊湊日期",
     tokenTime: "時間",
@@ -1129,6 +1158,8 @@
     rightClickCopiesUrl: "右鍵下載按鈕複製直連（會蓋住瀏覽器選單）",
     presets: "推薦預設",
     presetOrdered: "有序增強（建議）",
+    presetDisplayAuthor: "顯示名稱(@使用者名稱)+時間+推文ID",
+    presetAuthorId: "數字帳號 ID 範例",
     presetClassic: "Click'n'Save 經典",
     presetCompact: "極簡緊湊",
     presetDateFirst: "日期優先",
@@ -1229,7 +1260,9 @@
     enhancementsHint: "페이지 모양만 바꿉니다. 다운로드가 아닙니다.",
     btnSaveAllCount: "이 {count}개 저장",
     tokenSite: "사이트",
-    tokenAuthor: "작성자",
+    tokenAuthorName: "표시 이름",
+    tokenAuthor: "@사용자 이름",
+    tokenAuthorId: "숫자 계정 ID",
     tokenDate: "날짜",
     tokenDateCompact: "짧은 날짜",
     tokenTime: "시간",
@@ -1274,6 +1307,8 @@
     rightClickCopiesUrl: "다운로드 버튼을 우클릭해 직링크 복사 (브라우저 메뉴는 가려짐)",
     presets: "추천 프리셋",
     presetOrdered: "순서 강화 (권장)",
+    presetDisplayAuthor: "표시 이름(@사용자 이름)+시간+게시물 ID",
+    presetAuthorId: "숫자 계정 ID 예시",
     presetClassic: "Click'n'Save 클래식",
     presetCompact: "최소 구성",
     presetDateFirst: "날짜 우선",
@@ -1422,11 +1457,13 @@
   }
   function extractUserNames(userResult) {
     if (!userResult || typeof userResult !== "object") {
-      return { screenName: "unknown", displayName: "unknown" };
+      return { screenName: "unknown", displayName: "unknown", authorId: "unknown" };
     }
     const screenName = userResult?.core?.screen_name || userResult?.legacy?.screen_name || userResult?.screen_name || "unknown";
     const displayName = userResult?.core?.name || userResult?.legacy?.name || userResult?.name || screenName;
-    return { screenName: String(screenName), displayName: String(displayName) };
+    const rawId = userResult?.rest_id || userResult?.core?.rest_id || userResult?.legacy?.id_str || userResult?.core?.id_str || userResult?.id_str;
+    const authorId = rawId ? String(rawId) : "unknown";
+    return { screenName: String(screenName), displayName: String(displayName), authorId };
   }
   function parseMediaEntities(sourceMedias) {
     const result = [];
@@ -1495,44 +1532,66 @@
   function unwrapTweetNode(node) {
     if (!node || typeof node !== "object")
       return null;
+    if (node.__typename === "User" || node.legacy && node.legacy.screen_name !== undefined) {
+      return null;
+    }
     if (node.__typename === "TweetWithVisibilityResults" && node.tweet) {
-      return node.tweet;
+      return unwrapTweetNode(node.tweet) ?? node.tweet;
     }
-    if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id)) {
-      return node.tweet;
+    if (node.tweet && typeof node.tweet === "object" && (node.tweet.legacy || node.tweet.rest_id || node.tweet.details)) {
+      return unwrapTweetNode(node.tweet) ?? node.tweet;
     }
-    if (node.legacy && (node.rest_id || node.legacy.id_str)) {
+    const looksLikeTweet = node.__typename === "Tweet" || node.__isTweetResult === "Tweet" || Boolean(node.legacy) || Boolean(node.details);
+    if (looksLikeTweet && (node.rest_id || node.legacy?.id_str || node.details?.id_str)) {
       return node;
     }
     return null;
+  }
+  function hasUsableLegacyMedia(rawMedias) {
+    return Array.isArray(rawMedias) && rawMedias.some((m) => m && typeof m === "object" && (m.media_url_https || m.media_url || m.video_info));
   }
   function extractTweetRecord(rawNode) {
     const node = unwrapTweetNode(rawNode);
     if (!node)
       return null;
     const legacy = node.legacy;
-    const tweetId = String(node.rest_id || legacy?.id_str || "");
+    const details = node.details && typeof node.details === "object" ? node.details : undefined;
+    const tweetId = String(node.rest_id || legacy?.id_str || details?.id_str || "");
     if (!tweetId || !/^\d+$/.test(tweetId))
       return null;
     const userRes = node.core?.user_results?.result;
-    const { screenName, displayName } = extractUserNames(userRes);
+    const { screenName, displayName, authorId } = extractUserNames(userRes);
     let rawMedias = [];
-    if (Array.isArray(legacy?.extended_entities?.media) && legacy.extended_entities.media.length > 0) {
+    if (Array.isArray(node.media_entities2) && node.media_entities2.length > 0) {
+      rawMedias = node.media_entities2;
+    } else if (Array.isArray(node.media_entities) && node.media_entities.length > 0) {
+      rawMedias = node.media_entities;
+    } else if (hasUsableLegacyMedia(legacy?.extended_entities?.media)) {
       rawMedias = legacy.extended_entities.media;
-    } else if (Array.isArray(legacy?.entities?.media) && legacy.entities.media.length > 0) {
+    } else if (hasUsableLegacyMedia(legacy?.entities?.media)) {
       rawMedias = legacy.entities.media;
     } else {
       rawMedias = extractUnifiedCardMedias(node);
     }
     const medias = parseMediaEntities(rawMedias);
-    const quotedNode = unwrapTweetNode(node.quoted_status_result?.result);
-    const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || "") : undefined;
+    const quotedRaw = node.quoted_status_result?.result ?? node.quoted_tweet_results?.result ?? node.quoted_tweet_results;
+    const quotedNode = unwrapTweetNode(quotedRaw);
+    const quotedTweetId = quotedNode ? String(quotedNode.rest_id || quotedNode.legacy?.id_str || quotedNode.details?.id_str || "") : undefined;
+    let createdAt;
+    if (legacy?.created_at) {
+      createdAt = String(legacy.created_at);
+    } else if (details?.created_at_ms != null && Number.isFinite(Number(details.created_at_ms))) {
+      createdAt = new Date(Number(details.created_at_ms)).toISOString();
+    } else if (details?.created_at) {
+      createdAt = String(details.created_at);
+    }
     return {
       tweetId,
       author: screenName,
       authorName: displayName,
-      createdAt: legacy?.created_at ? String(legacy.created_at) : undefined,
-      fullText: legacy?.full_text ? String(legacy.full_text) : undefined,
+      authorId,
+      createdAt,
+      fullText: legacy?.full_text ? String(legacy.full_text) : details?.full_text ? String(details.full_text) : undefined,
       medias,
       quotedTweetId: quotedTweetId || undefined,
       cachedAt: Date.now()
@@ -1556,7 +1615,7 @@
       const record = extractTweetRecord(obj);
       if (record) {
         const existing = found.get(record.tweetId);
-        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown") {
+        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
           found.set(record.tweetId, record);
         }
       }
@@ -1583,6 +1642,7 @@
         return null;
       const author = String(t.user?.screen_name || "unknown");
       const authorName = String(t.user?.name || author);
+      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
       const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
@@ -1594,6 +1654,7 @@
         tweetId,
         author,
         authorName,
+        authorId,
         createdAt: t.created_at ? String(t.created_at) : undefined,
         fullText: t.text ? String(t.text) : undefined,
         medias,
@@ -1625,6 +1686,7 @@
           ...existing,
           ...record,
           author: record.author !== "unknown" ? record.author : existing.author,
+          authorId: record.authorId !== "unknown" ? record.authorId : existing.authorId,
           medias: record.medias.length >= existing.medias.length ? record.medias : existing.medias
         };
         this.map.delete(record.tweetId);
@@ -1968,15 +2030,31 @@
       const learned = this.interceptor.getEndpoint("TweetResultByRestId");
       const queryId = learned?.queryId || FALLBACK_QUERY_IDS.TweetResultByRestId;
       const host = typeof location !== "undefined" && /(?:x|twitter)\.com$/i.test(location.hostname) ? location.origin : "https://x.com";
-      const url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
-      url.searchParams.set("variables", JSON.stringify({
-        tweetId,
-        withCommunity: false,
-        includePromotedContent: false,
-        withVoice: false
-      }));
-      url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
-      url.searchParams.set("fieldToggles", learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES));
+      let url;
+      if (learned?.style === "relay") {
+        url = new URL(`${learned.baseUrl || "https://api.x.com/graphql"}/${queryId}/TweetResultByRestId`);
+        let variables = {};
+        if (learned.variables) {
+          try {
+            const parsed = JSON.parse(learned.variables);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              variables = { ...parsed };
+            }
+          } catch {}
+        }
+        variables.restId = tweetId;
+        url.searchParams.set("variables", JSON.stringify(variables));
+      } else {
+        url = new URL(`${host}/i/api/graphql/${queryId}/TweetResultByRestId`);
+        url.searchParams.set("variables", JSON.stringify({
+          tweetId,
+          withCommunity: false,
+          includePromotedContent: false,
+          withVoice: false
+        }));
+        url.searchParams.set("features", learned?.features || JSON.stringify(DEFAULT_GRAPHQL_FEATURES));
+        url.searchParams.set("fieldToggles", learned?.fieldToggles || JSON.stringify(DEFAULT_FIELD_TOGGLES));
+      }
       const csrfToken = getCookie("ct0") || "";
       const guestToken = getCookie("gt") || "";
       const headers = {
@@ -2039,6 +2117,7 @@
   --xms-btn-offset-y: 10px;
   --xms-accent: #1d9bf0;
   --xms-success: #00ba7c;
+  --xms-success-bright: #5ce1b6;
   --xms-warn: #f59e0b;
   --xms-error: #f4212e;
 }
@@ -2179,6 +2258,14 @@ html[data-xms-visibility="always"] .xms-btn {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
+.xms-btn[data-state="saved-now"] {
+  border-color: rgba(92, 225, 182, 0.55);
+}
+
+.xms-btn[data-state="saved-now"] .xms-btn-icon {
+  color: var(--xms-success-bright);
+}
+
 .xms-btn-icon {
   position: relative;
   z-index: 1;
@@ -2226,7 +2313,7 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(29, 155, 240, 0.45);
+  background: linear-gradient(90deg, rgba(29, 155, 240, 0.56), rgba(29, 155, 240, 0.38));
   transform: scaleX(var(--xms-progress, 0));
   transform-origin: left center;
   pointer-events: none;
@@ -2501,7 +2588,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .toast {
   pointer-events: auto;
   max-width: 100%;
-  padding: 12px 20px;
+  padding: 10px 18px 10px 12px;
   border: 0;
   border-radius: 16px;
   background: #1e2024;
@@ -2535,12 +2622,77 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .toast-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
+.toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.toast-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.toast[data-kind="success"] .toast-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast[data-kind="error"] .toast-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toast[data-kind="warning"] .toast-icon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.toast[data-kind="info"] .toast-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.root[data-theme="light"] .toast[data-kind="success"] .toast-icon {
+  color: #00875a;
+}
+
+.root[data-theme="light"] .toast[data-kind="warning"] .toast-icon {
+  color: #b45309;
+}
+
+.toast-icon-progress {
+  background: transparent;
+}
+
+.toast-icon-progress::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: xms-spin 0.9s linear infinite;
+}
+
+@keyframes xms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .toast-title {
+  flex: 1;
+  min-width: 0;
   font-size: 15px;
   font-weight: 400;
   line-height: 20px;
@@ -2561,6 +2713,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast-retry:hover {
   text-decoration: underline;
+}
+
+.toast-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* Modal Backdrop & Shell */
@@ -2631,8 +2789,14 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .modal-product {
-  font-size: 12px;
-  font-weight: 500;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -2653,6 +2817,11 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .icon-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .icon-btn svg {
@@ -2694,6 +2863,13 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   background: var(--surface-hover);
 }
 
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 10px;
+  z-index: 1;
+}
+
 .tab[aria-selected="true"] {
   color: var(--text);
   font-weight: 700;
@@ -2715,10 +2891,10 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 16px 20px;
+  padding: 18px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
@@ -2726,7 +2902,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .tab-panel {
   display: none;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .tab-panel.active {
@@ -2734,10 +2910,11 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .section-heading {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--muted);
-  margin: 4px 0 -4px;
+  margin: 8px 0 -6px;
 }
 
 .field-grid {
@@ -2799,9 +2976,21 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   overflow: hidden;
   border: 1px solid var(--border);
   background:
-    linear-gradient(180deg, rgba(255,255,255,0.08), transparent 42%),
-    linear-gradient(165deg, #657786 0%, #0f1419 100%);
+    radial-gradient(120% 90% at 22% 12%, rgba(255, 255, 255, 0.24), transparent 52%),
+    linear-gradient(160deg, #38698a 0%, #1c3a54 46%, #0d1822 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -22px 36px rgba(0, 0, 0, 0.32);
   pointer-events: none;
+}
+
+.pos-preview-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%),
+    linear-gradient(to bottom, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%);
 }
 
 .pos-preview-btn {
@@ -2815,8 +3004,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   border-radius: 9999px;
   color: #fff;
   background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .pos-preview-btn svg {
@@ -2878,11 +3071,14 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .corner-cell:hover {
   background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .corner-cell[aria-pressed="true"] {
-  background: rgba(29, 155, 240, 0.22);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
@@ -3026,6 +3222,9 @@ input[type="text"]:focus {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid var(--border);
@@ -3042,11 +3241,26 @@ input[type="text"]:focus {
   color: var(--accent);
 }
 
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .chip.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+
+.chip.active::before {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(40deg) translateY(-1px);
+  flex-shrink: 0;
 }
 
 .token-chip {
@@ -3090,10 +3304,22 @@ input[type="text"]:focus {
   flex: 1;
   height: 6px;
   accent-color: var(--accent);
-  background: var(--border-strong);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0,
+    var(--accent) var(--range-pct, 0%),
+    var(--border-strong) var(--range-pct, 0%),
+    var(--border-strong) 100%
+  );
   border-radius: 9999px;
   -webkit-appearance: none;
   appearance: none;
+  cursor: pointer;
+}
+
+.range-row input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
 
 .range-row input[type="range"]::-webkit-slider-thumb {
@@ -3103,7 +3329,9 @@ input[type="text"]:focus {
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(29, 155, 240, 0.35);
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 1px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 
@@ -3112,6 +3340,7 @@ input[type="text"]:focus {
   text-align: center;
   font-weight: 700;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 
@@ -3119,27 +3348,82 @@ input[type="text"]:focus {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .stat-card {
-  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.stat-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.stat-card[data-kind="videos"] .stat-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.root[data-theme="light"] .stat-card[data-kind="videos"] .stat-icon {
+  color: #00875a;
+}
+
+@media (max-width: 540px) {
+  .stat-card {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .stat-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.stat-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .stat-label {
   font-size: 12px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .stat-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -3170,6 +3454,11 @@ input[type="text"]:focus {
 .btn:hover {
   background: var(--surface-hover);
   border-color: var(--accent);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {
@@ -3250,6 +3539,12 @@ input[type="text"]:focus {
 
 .fold > summary::-webkit-details-marker {
   display: none;
+}
+
+.fold > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
 }
 
 .fold > summary::after {
@@ -3363,7 +3658,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal, .toast, .fab, .switch-track::after {
+  .modal, .toast, .fab, .switch-track::after, .toast-icon-progress::after {
     animation: none !important;
     transition: none !important;
   }
@@ -3418,6 +3713,12 @@ kbd {
             if (target instanceof HTMLImageElement || target instanceof HTMLVideoElement) {
               this.processedMedia.delete(target);
               this.enqueueRoot(target);
+            } else if (typeof HTMLSourceElement !== "undefined" && target instanceof HTMLSourceElement) {
+              const parentVideo = target.parentElement;
+              if (parentVideo && parentVideo.tagName === "VIDEO") {
+                this.processedMedia.delete(parentVideo);
+                this.enqueueRoot(parentVideo);
+              }
             }
             continue;
           }
@@ -3425,7 +3726,13 @@ kbd {
           for (let j = 0;j < added.length; j++) {
             const node = added[j];
             if (node.nodeType === Node.ELEMENT_NODE) {
-              this.enqueueRoot(node);
+              const el = node;
+              if (el.tagName === "SOURCE" && el.parentElement?.tagName === "VIDEO") {
+                this.processedMedia.delete(el.parentElement);
+                this.enqueueRoot(el.parentElement);
+              } else {
+                this.enqueueRoot(el);
+              }
             }
           }
         }
@@ -3588,6 +3895,73 @@ kbd {
       }
       return null;
     }
+    findCachedMedia(tweetId, mediaKey, url) {
+      if (!tweetId)
+        return null;
+      const record = this.cache.get(tweetId);
+      if (!record || record.medias.length === 0)
+        return null;
+      const key = mediaKey || extractMediaKeyFromUrl(url);
+      if (key) {
+        const byKey = record.medias.find((m) => m.mediaId === key || m.mediaKey === key || extractMediaKeyFromUrl(m.previewUrl) === key || extractMediaKeyFromUrl(m.downloadUrl) === key);
+        if (byKey)
+          return byKey;
+      }
+      const clean = url ? url.split("?")[0] : "";
+      if (clean) {
+        const byUrl = record.medias.find((m) => {
+          const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
+          const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
+          return preview === clean || download === clean;
+        });
+        if (byUrl)
+          return byUrl;
+      }
+      return null;
+    }
+    hasGifIndicator(video, container) {
+      const ownLabel = (video.getAttribute("aria-label") || "").toUpperCase();
+      if (/\bGIF\b/.test(ownLabel))
+        return true;
+      const badge = container.querySelector('[aria-label="GIF"], [data-testid="gifBadge"], [data-testid="GifBadge"]');
+      if (badge)
+        return true;
+      const posterAlt = (container.querySelector("img")?.getAttribute("alt") || "").toUpperCase();
+      return /\bGIF\b/.test(posterAlt);
+    }
+    refreshButtonsFromCache() {
+      const buttons = document.querySelectorAll(".xms-btn");
+      for (let i = 0;i < buttons.length; i++) {
+        const btn = buttons[i];
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi")
+          continue;
+        const ctx = resolveDomTweetContext(btn);
+        const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
+        if (!cached)
+          continue;
+        const nextKind = cached.type;
+        if (nextKind === meta.kind) {
+          if (!meta.url && cached.previewUrl)
+            meta.url = cached.previewUrl;
+          if (!meta.mediaKey && cached.previewUrl)
+            meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
+          continue;
+        }
+        const container = btn.parentElement;
+        if (!container)
+          continue;
+        const nextMeta = {
+          ...meta,
+          kind: nextKind,
+          url: meta.url || cached.previewUrl,
+          mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
+          videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
+        };
+        const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+      }
+    }
     findMediaContainer(elem) {
       const tweetPhoto = elem.closest('[data-testid="tweetPhoto"]');
       if (tweetPhoto)
@@ -3619,21 +3993,48 @@ kbd {
       if (this.processedMedia.has(video))
         return;
       this.processedMedia.add(video);
-      const poster = video.getAttribute("poster") || "";
-      const directSrc = video.currentSrc || video.getAttribute("src") || "";
-      const mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+      let poster = video.poster || video.getAttribute("poster") || "";
+      const sourceEl = video.querySelector("source[src]");
+      const directSrc = video.currentSrc || video.getAttribute("src") || sourceEl?.getAttribute("src") || "";
       const ctx = resolveDomTweetContext(video);
       const scope = ctx.tweetElement || video.parentElement || document.body;
       const container = this.findMediaContainer(video);
-      const isGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || Boolean(container.querySelector('[aria-label="GIF"], [data-testid="gifBadge"]'));
-      const kind = isGif ? "animated_gif" : "video";
+      let mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
+      if (!poster && !directSrc) {
+        const posterImg = container.querySelector('img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]');
+        if (posterImg) {
+          poster = posterImg.currentSrc || posterImg.src || posterImg.getAttribute("src") || "";
+          mediaKey = extractMediaKeyFromUrl(poster);
+        }
+      }
+      const cached = this.findCachedMedia(ctx.tweetId, mediaKey, poster || directSrc);
+      const domSaysGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || this.hasGifIndicator(video, container);
+      const kind = cached && (cached.type === "video" || cached.type === "animated_gif") ? cached.type : domSaysGif ? "animated_gif" : "video";
       if (!isMediaKindEnabled(this.getSettings(), kind))
         return;
       const existing = this.findExistingButtonForMediaKey(scope, mediaKey);
       if (existing) {
         const meta = this.buttonMeta.get(existing);
         if (meta && (meta.kind === "video" || meta.kind === "animated_gif")) {
-          return;
+          if (meta.kind === kind) {
+            if (!meta.url && (poster || directSrc))
+              meta.url = poster || directSrc;
+            if (!meta.directVideoUrl && directSrc && !directSrc.startsWith("blob:")) {
+              meta.directVideoUrl = directSrc;
+            }
+            return;
+          }
+          const existingContainer = existing.parentElement;
+          if (existingContainer) {
+            this.mountButton(existingContainer, {
+              ...meta,
+              kind,
+              url: poster || directSrc || meta.url,
+              mediaKey: mediaKey || meta.mediaKey,
+              directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : meta.directVideoUrl
+            }, existing.dataset.state === "saved-before", kind === "animated_gif" ? "GIF" : "MP4");
+            return;
+          }
         }
         existing.remove();
       }
@@ -3649,7 +4050,7 @@ kbd {
         videoIndex,
         photoIndex: videoIndex + 1,
         directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : null
-      }, alreadySaved, isGif ? "GIF" : "MP4");
+      }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4");
     }
     handleImageElement(img) {
       if (this.processedMedia.has(img))
@@ -3670,6 +4071,7 @@ kbd {
       }
       const isBanner = src.includes("/profile_banners/");
       const isThumbTile = Boolean(img.closest('li[role="listitem"]'));
+      const cachedMedia = this.findCachedMedia(ctx.tweetId, mediaKey, src);
       const isVideoThumb = isVideoPosterUrl(src);
       const isMultiMediaThumb = isThumbTile && Boolean(container.querySelector("svg"));
       let photoIndex = 1;
@@ -3688,6 +4090,10 @@ kbd {
         kind = "multi";
         badge = "ALL";
         alreadySaved = mediaKey ? this.history.hasImage(mediaKey, ctx.tweetId || undefined, this.getSettings().historyMode) : false;
+      } else if (cachedMedia && (cachedMedia.type === "video" || cachedMedia.type === "animated_gif")) {
+        kind = cachedMedia.type;
+        badge = kind === "animated_gif" ? "GIF" : "MP4";
+        alreadySaved = this.history.hasVideo(ctx.tweetId || mediaKey || "", ctx.tweetId || undefined, this.getSettings().historyMode);
       } else if (isVideoThumb) {
         const isGif = src.includes("tweet_video_thumb");
         kind = isGif ? "animated_gif" : "video";
@@ -3936,6 +4342,7 @@ kbd {
             tweetId: meta.tweetId || "0",
             author: cachedTweet?.author || meta.author || "unknown",
             authorName: cachedTweet?.authorName,
+            authorId: cachedTweet?.authorId,
             url: matchedPhoto?.downloadUrl || meta.url,
             mediaId: matchedPhoto?.mediaId,
             index: matchedPhoto?.index ?? meta.photoIndex,
@@ -4180,6 +4587,7 @@ kbd {
       site: ctx.site || "x",
       author: (ctx.author || "unknown").replace(/^@/, ""),
       authorName: ctx.authorName || ctx.author || "unknown",
+      authorId: ctx.authorId || "unknown",
       tweetId: ctx.tweetId || "0",
       mediaId: ctx.mediaId || ctx.mediaName || "0",
       mediaName: ctx.mediaName || "media",
@@ -4407,6 +4815,7 @@ kbd {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
+                authorId: req.authorId,
                 tweetId: req.tweetId,
                 mediaId: req.mediaId || mediaName,
                 mediaName,
@@ -4447,6 +4856,7 @@ kbd {
               site: "x",
               author: req.author,
               authorName: req.authorName,
+              authorId: req.authorId,
               tweetId: req.tweetId,
               mediaId: req.mediaId || mediaName,
               mediaName,
@@ -4482,6 +4892,7 @@ kbd {
       let mediaUrl = null;
       let author = params.authorHint || "unknown";
       let authorName;
+      let authorId;
       let mediaKind = "video";
       let mediaId;
       let index = (params.videoIndex ?? 0) + 1;
@@ -4503,6 +4914,7 @@ kbd {
             mediaUrl = chosenVariant?.url || matched.downloadUrl;
             author = record.author !== "unknown" ? record.author : author;
             authorName = record.authorName;
+            authorId = record.authorId;
             mediaKind = matched.type;
             mediaId = matched.mediaId;
             index = matched.index;
@@ -4522,6 +4934,7 @@ kbd {
         tweetId: resolvedTweetId,
         author,
         authorName,
+        authorId,
         url: mediaUrl,
         mediaId,
         index,
@@ -4541,6 +4954,7 @@ kbd {
             site: "x",
             author: req.author,
             authorName: req.authorName,
+            authorId: req.authorId,
             tweetId: req.tweetId,
             mediaId: req.mediaId || mediaName,
             mediaName,
@@ -4560,6 +4974,7 @@ kbd {
           site: "x",
           author: req.author,
           authorName: req.authorName,
+          authorId: req.authorId,
           tweetId: req.tweetId,
           mediaId: req.mediaId || mediaName,
           mediaName,
@@ -4656,6 +5071,7 @@ kbd {
           tweetId: record.tweetId,
           author: record.author,
           authorName: record.authorName,
+          authorId: record.authorId,
           url: item.downloadUrl || item.previewUrl,
           mediaId: item.mediaId,
           index: item.index,
@@ -4670,6 +5086,7 @@ kbd {
         tweetId: record.tweetId,
         author: record.author,
         authorName: record.authorName,
+        authorId: record.authorId,
         url: variant?.url || item.downloadUrl,
         mediaId: item.mediaId,
         index: item.index,
@@ -4888,6 +5305,29 @@ kbd {
   }
 
   // src/interceptor.ts
+  function parseGraphQLEndpoint(rawUrl, baseOrigin = "https://x.com") {
+    try {
+      const u = new URL(rawUrl, baseOrigin);
+      const m = u.pathname.match(/^(\/i\/api)?\/graphql\/([^/]+)\/([^/?]+)/);
+      if (!m)
+        return null;
+      const [, legacyPrefix, queryId, operation] = m;
+      if (!queryId || !operation)
+        return null;
+      const style = legacyPrefix ? "legacy" : "relay";
+      return {
+        operation,
+        queryId,
+        style,
+        baseUrl: `${u.origin}${legacyPrefix ? "/i/api/graphql" : "/graphql"}`,
+        features: u.searchParams.get("features") || undefined,
+        fieldToggles: u.searchParams.get("fieldToggles") || undefined,
+        variables: u.searchParams.get("variables") || undefined
+      };
+    } catch {
+      return null;
+    }
+  }
   var NET_CAPTURE_EVENT = "xms:net-capture";
   function buildPageHookSource(eventName) {
     return `(function(){
@@ -4896,7 +5336,7 @@ kbd {
     var EVENT = ${JSON.stringify(eventName)};
     function matchUrl(u) {
       return typeof u === "string" && (
-        u.indexOf("/i/api/graphql/") !== -1 ||
+        u.indexOf("/graphql/") !== -1 ||
         u.indexOf("/i/api/2/") !== -1 ||
         u.indexOf("/i/api/1.1/") !== -1
       );
@@ -4994,6 +5434,10 @@ kbd {
     interceptedCount = 0;
     endpoints = new Map;
     capturedAuthorization = null;
+    onTweetsCaptured;
+    setOnTweetsCaptured(callback) {
+      this.onTweetsCaptured = callback;
+    }
     constructor(compat, cache) {
       this.compat = compat;
       this.cache = cache;
@@ -5083,24 +5527,17 @@ kbd {
       if (tweets.length > 0) {
         this.cache.putMany(tweets);
         this.interceptedCount++;
+        try {
+          this.onTweetsCaptured?.(tweets);
+        } catch {}
       }
     }
     learnEndpointFromUrl(rawUrl) {
-      try {
-        const u = new URL(rawUrl, location.origin);
-        const m = u.pathname.match(/\/i\/api\/graphql\/([^/]+)\/([^/?]+)/);
-        if (!m)
-          return;
-        const [, queryId, operation] = m;
-        if (queryId && operation) {
-          this.endpoints.set(operation, {
-            operation,
-            queryId,
-            features: u.searchParams.get("features") || undefined,
-            fieldToggles: u.searchParams.get("fieldToggles") || undefined
-          });
-        }
-      } catch {}
+      const baseOrigin = typeof location !== "undefined" ? location.origin : "https://x.com";
+      const parsed = parseGraphQLEndpoint(rawUrl, baseOrigin);
+      if (parsed) {
+        this.endpoints.set(parsed.operation, parsed);
+      }
     }
     getEndpoint(operation) {
       return this.endpoints.get(operation);
@@ -5252,6 +5689,8 @@ kbd {
       root.appendChild(fab);
       const toastStack = document.createElement("div");
       toastStack.className = "toast-stack";
+      toastStack.setAttribute("role", "status");
+      toastStack.setAttribute("aria-live", "polite");
       root.appendChild(toastStack);
       const backdrop = document.createElement("div");
       backdrop.className = "modal-backdrop";
@@ -5259,6 +5698,25 @@ kbd {
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop)
           this.closeModal();
+      });
+      backdrop.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !this.isOpen)
+          return;
+        const focusables = Array.from(backdrop.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);
+        if (focusables.length === 0)
+          return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = this.shadow?.activeElement || null;
+        if (e.shiftKey) {
+          if (!active || active === first || !focusables.includes(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !focusables.includes(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       });
       root.appendChild(backdrop);
       document.documentElement.appendChild(host);
@@ -5327,15 +5785,21 @@ kbd {
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
       this.renderModalContent();
       this.modalBackdrop.classList.add("open");
+      const focusTarget = this.modalBackdrop.querySelector('.tab[aria-selected="true"]') || this.modalBackdrop.querySelector(".icon-btn");
+      focusTarget?.focus();
     }
     closeModal() {
       if (!this.modalBackdrop)
         return;
+      const wasOpen = this.isOpen;
       this.isOpen = false;
       this.confirmClearPending = false;
       this.confirmResetPending = false;
       this.confirmReplacePending = false;
       this.modalBackdrop.classList.remove("open");
+      if (wasOpen && this.fabBtn && !this.fabBtn.classList.contains("hidden")) {
+        this.fabBtn.focus();
+      }
     }
     showToast(toast) {
       if (!this.toastStack)
@@ -5379,6 +5843,21 @@ kbd {
       el.innerHTML = "";
       const row = document.createElement("div");
       row.className = "toast-row";
+      const icon = document.createElement("span");
+      icon.className = "toast-icon";
+      icon.setAttribute("aria-hidden", "true");
+      if (toast.kind === "progress") {
+        icon.classList.add("toast-icon-progress");
+      } else if (toast.kind === "success") {
+        icon.innerHTML = ICONS.check;
+      } else if (toast.kind === "warning") {
+        icon.innerHTML = ICONS.warning;
+      } else if (toast.kind === "error") {
+        icon.innerHTML = ICONS.error;
+      } else {
+        icon.innerHTML = ICONS.info;
+      }
+      row.appendChild(icon);
       const title = document.createElement("div");
       title.className = "toast-title";
       title.textContent = toast.title;
@@ -5426,7 +5905,9 @@ kbd {
               type="button"
               class="tab"
               role="tab"
+              id="xms-tab-${tab.id}"
               data-tab="${tab.id}"
+              aria-controls="xms-panel-${tab.id}"
               aria-selected="${tab.id === this.activeTab ? "true" : "false"}"
             >${this.escapeHtml(tab.label)}</button>`).join("")}
         </div>
@@ -5453,7 +5934,7 @@ kbd {
           <button type="button" class="btn btn-primary" data-action="show-fab">${this.escapeHtml(this.msg("showFabAgain"))}</button>
         </div>`;
       return `
-      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" id="xms-panel-general" role="tabpanel" aria-labelledby="xms-tab-general" data-panel="general">
         ${fabHiddenCallout}
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
@@ -5476,14 +5957,14 @@ kbd {
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" style="--range-pct:${this.rangeFill(s.buttonOffsetX, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetX}" />
                   <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
                 </div>
               </label>
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" style="--range-pct:${this.rangeFill(s.buttonOffsetY, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetY}" />
                   <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
                 </div>
               </label>
@@ -5542,7 +6023,7 @@ kbd {
     }
     renderSavePanel(s) {
       return `
-      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" id="xms-panel-download" role="tabpanel" aria-labelledby="xms-tab-download" data-panel="download">
         <div class="field-grid">
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
@@ -5551,6 +6032,7 @@ kbd {
               <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
               <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
             </select>
+            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
           </label>
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
@@ -5560,12 +6042,11 @@ kbd {
             </select>
           </label>
         </div>
-        <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
 
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
           <div class="range-row">
-            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
+            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" style="--range-pct:${this.rangeFill(s.maxConcurrency, 1, 6)}" value="${s.maxConcurrency}" />
             <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
           </div>
         </label>
@@ -5613,12 +6094,12 @@ kbd {
     renderFilenamePanel(s) {
       const previewName = this.computePreviewFilename(s);
       const presetButtons = FILENAME_PRESETS.map((p) => {
-        const active = s.filenameTemplate === p.template ? " active" : "";
-        return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
+        const active = s.filenameTemplate === p.template;
+        return `<button type="button" class="chip${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
       }).join("");
       const tokenButtons = TEMPLATE_TOKEN_DEFS.map((def) => `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label">${this.escapeHtml(this.msg(def.labelKey))}</span><span class="token-code">${def.token}</span></button>`).join("");
       return `
-      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
+      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" id="xms-panel-filename" role="tabpanel" aria-labelledby="xms-tab-filename" data-panel="filename">
         <div class="field">
           <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
           <div class="chip-row">${presetButtons}</div>
@@ -5659,15 +6140,21 @@ kbd {
         capabilities.push("Web APIs");
       const queryIds = diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : this.msg("diagFallbackReady");
       return `
-      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
+      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" id="xms-panel-history" role="tabpanel" aria-labelledby="xms-tab-history" data-panel="history">
         <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
-            <span class="stat-value" data-stat="images">${stats.images}</span>
+          <div class="stat-card" data-kind="images">
+            <span class="stat-icon" aria-hidden="true">${ICONS.image}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+              <span class="stat-value" data-stat="images">${stats.images}</span>
+            </span>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
-            <span class="stat-value" data-stat="videos">${stats.videos}</span>
+          <div class="stat-card" data-kind="videos">
+            <span class="stat-icon" aria-hidden="true">${ICONS.video}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+              <span class="stat-value" data-stat="videos">${stats.videos}</span>
+            </span>
           </div>
         </div>
 
@@ -5741,7 +6228,7 @@ kbd {
         <div class="pos-preview-stage" aria-hidden="true">
           <span class="pos-preview-btn">${ICONS.download}</span>
         </div>
-        <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+        <div class="corner-picker" role="group" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
           ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
           ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
           ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
@@ -5786,13 +6273,33 @@ kbd {
     bindModalEvents() {
       if (!this.modalBackdrop)
         return;
-      this.modalBackdrop.querySelectorAll(".tab").forEach((tabBtn) => {
-        tabBtn.addEventListener("click", () => {
-          this.activeTab = tabBtn.dataset.tab || "general";
-          this.confirmClearPending = false;
-          this.confirmResetPending = false;
-          this.confirmReplacePending = false;
-          this.renderModalContent();
+      const tabs = Array.from(this.modalBackdrop.querySelectorAll(".tab"));
+      const activateTab = (tabBtn) => {
+        this.activeTab = tabBtn.dataset.tab || "general";
+        this.confirmClearPending = false;
+        this.confirmResetPending = false;
+        this.confirmReplacePending = false;
+        const tabId = this.activeTab;
+        this.renderModalContent();
+        this.modalBackdrop?.querySelector(`.tab[data-tab="${tabId}"]`)?.focus();
+      };
+      tabs.forEach((tabBtn, index) => {
+        tabBtn.tabIndex = tabBtn.getAttribute("aria-selected") === "true" ? 0 : -1;
+        tabBtn.addEventListener("click", () => activateTab(tabBtn));
+        tabBtn.addEventListener("keydown", (event) => {
+          let nextIndex = null;
+          if (event.key === "ArrowRight")
+            nextIndex = (index + 1) % tabs.length;
+          else if (event.key === "ArrowLeft")
+            nextIndex = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === "Home")
+            nextIndex = 0;
+          else if (event.key === "End")
+            nextIndex = tabs.length - 1;
+          if (nextIndex === null)
+            return;
+          event.preventDefault();
+          activateTab(tabs[nextIndex]);
         });
       });
       this.modalBackdrop.querySelectorAll('[data-action="close"]').forEach((el) => {
@@ -5838,6 +6345,7 @@ kbd {
             value = input.checked;
           } else if (input instanceof HTMLInputElement && input.type === "range") {
             value = Number(input.value);
+            input.style.setProperty("--range-pct", this.rangeFill(Number(input.value), Number(input.min || 0), Number(input.max || 100)));
             const badge = input.parentElement?.querySelector(".range-val");
             if (badge)
               badge.textContent = String(value);
@@ -5932,6 +6440,10 @@ kbd {
       preview.style.setProperty("--preview-ox", String(s.buttonOffsetX));
       preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
     }
+    rangeFill(value, min, max) {
+      const ratio = max === min ? 0 : (value - min) / (max - min);
+      return `${Math.min(100, Math.max(0, Math.round(ratio * 100)))}%`;
+    }
     pickJsonFile(mode) {
       const input = document.createElement("input");
       input.type = "file";
@@ -5956,14 +6468,17 @@ kbd {
         previewEl.textContent = this.computePreviewFilename(s);
       }
       this.modalBackdrop?.querySelectorAll("[data-preset]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.preset === s.filenameTemplate);
+        const active = btn.dataset.preset === s.filenameTemplate;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
     }
     computePreviewFilename(s) {
       return renderFilename(s.filenameTemplate || DEFAULT_SETTINGS.filenameTemplate, {
         site: "x",
         author: "SpaceX",
-        authorName: "SpaceX",
+        authorName: "SpaceX Official",
+        authorId: "2126661000000000001",
         tweetId: "2126661268379426976",
         mediaId: "2126661200000000001",
         mediaName: "HYNrHZ_XUAAtPhd",
@@ -6042,6 +6557,7 @@ kbd {
         ui: this.ui,
         getSettings: () => this.settings
       });
+      this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
       this.domEngine.start();
       const locale = resolveLocale(this.settings.locale);
       this.compat.registerMenuCommand(t(locale, "menuOpenSettings"), () => {
