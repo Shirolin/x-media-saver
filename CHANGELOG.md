@@ -6,9 +6,16 @@ userscript 头里的 `@version` 来自 `package.json`，由 `scripts/build.mjs` 
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
+### Added
+
+- 文件名模板新增 `{authorId}`（作者数字 ID）变量，并补充 6 个预设模板与变量标签示例（Issue #2）。
+
 ### Changed
 
 - GitHub README 五语按 PostPress / X-Puzzle-Kit 的居中封面、徽章、预览和折叠 FAQ 重排。
+- 设置面板整体打磨：统一深浅色主题层级、产品胶囊、位置预览、圆角选择器、滑块填充、统计卡与 Toast 图标；补齐键盘 Tab/方向键导航、焦点陷阱与关闭后焦点恢复；移动端统计卡不再折行。同步更新 README 截图。
 
 ### Fixed
 
