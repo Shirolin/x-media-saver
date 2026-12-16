@@ -629,7 +629,10 @@
     layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5-8 4.5-8-4.5Z"/><path d="m4 12 8 4.5 8-4.5"/><path d="m4 16.5 8 4.5 8-4.5"/></svg>',
     settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>',
     close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+    copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.5h.01"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>',
+    video: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m22 8-6 4 6 4V8Z"/></svg>'
   };
 
   // src/i18n.ts
@@ -2114,6 +2117,7 @@
   --xms-btn-offset-y: 10px;
   --xms-accent: #1d9bf0;
   --xms-success: #00ba7c;
+  --xms-success-bright: #5ce1b6;
   --xms-warn: #f59e0b;
   --xms-error: #f4212e;
 }
@@ -2254,6 +2258,14 @@ html[data-xms-visibility="always"] .xms-btn {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
+.xms-btn[data-state="saved-now"] {
+  border-color: rgba(92, 225, 182, 0.55);
+}
+
+.xms-btn[data-state="saved-now"] .xms-btn-icon {
+  color: var(--xms-success-bright);
+}
+
 .xms-btn-icon {
   position: relative;
   z-index: 1;
@@ -2301,7 +2313,7 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(29, 155, 240, 0.45);
+  background: linear-gradient(90deg, rgba(29, 155, 240, 0.56), rgba(29, 155, 240, 0.38));
   transform: scaleX(var(--xms-progress, 0));
   transform-origin: left center;
   pointer-events: none;
@@ -2576,7 +2588,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .toast {
   pointer-events: auto;
   max-width: 100%;
-  padding: 12px 20px;
+  padding: 10px 18px 10px 12px;
   border: 0;
   border-radius: 16px;
   background: #1e2024;
@@ -2610,12 +2622,77 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .toast-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
+.toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.toast-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.toast[data-kind="success"] .toast-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast[data-kind="error"] .toast-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toast[data-kind="warning"] .toast-icon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.toast[data-kind="info"] .toast-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.root[data-theme="light"] .toast[data-kind="success"] .toast-icon {
+  color: #00875a;
+}
+
+.root[data-theme="light"] .toast[data-kind="warning"] .toast-icon {
+  color: #b45309;
+}
+
+.toast-icon-progress {
+  background: transparent;
+}
+
+.toast-icon-progress::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: xms-spin 0.9s linear infinite;
+}
+
+@keyframes xms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .toast-title {
+  flex: 1;
+  min-width: 0;
   font-size: 15px;
   font-weight: 400;
   line-height: 20px;
@@ -2636,6 +2713,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast-retry:hover {
   text-decoration: underline;
+}
+
+.toast-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* Modal Backdrop & Shell */
@@ -2706,8 +2789,14 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .modal-product {
-  font-size: 12px;
-  font-weight: 500;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -2728,6 +2817,11 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .icon-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .icon-btn svg {
@@ -2769,6 +2863,13 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   background: var(--surface-hover);
 }
 
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 10px;
+  z-index: 1;
+}
+
 .tab[aria-selected="true"] {
   color: var(--text);
   font-weight: 700;
@@ -2790,10 +2891,10 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 16px 20px;
+  padding: 18px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
@@ -2801,7 +2902,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .tab-panel {
   display: none;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .tab-panel.active {
@@ -2809,10 +2910,11 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .section-heading {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--muted);
-  margin: 4px 0 -4px;
+  margin: 8px 0 -6px;
 }
 
 .field-grid {
@@ -2874,9 +2976,21 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   overflow: hidden;
   border: 1px solid var(--border);
   background:
-    linear-gradient(180deg, rgba(255,255,255,0.08), transparent 42%),
-    linear-gradient(165deg, #657786 0%, #0f1419 100%);
+    radial-gradient(120% 90% at 22% 12%, rgba(255, 255, 255, 0.24), transparent 52%),
+    linear-gradient(160deg, #38698a 0%, #1c3a54 46%, #0d1822 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -22px 36px rgba(0, 0, 0, 0.32);
   pointer-events: none;
+}
+
+.pos-preview-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%),
+    linear-gradient(to bottom, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%);
 }
 
 .pos-preview-btn {
@@ -2890,8 +3004,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   border-radius: 9999px;
   color: #fff;
   background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .pos-preview-btn svg {
@@ -2953,11 +3071,14 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .corner-cell:hover {
   background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .corner-cell[aria-pressed="true"] {
-  background: rgba(29, 155, 240, 0.22);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
@@ -3101,6 +3222,9 @@ input[type="text"]:focus {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid var(--border);
@@ -3117,11 +3241,26 @@ input[type="text"]:focus {
   color: var(--accent);
 }
 
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .chip.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+
+.chip.active::before {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(40deg) translateY(-1px);
+  flex-shrink: 0;
 }
 
 .token-chip {
@@ -3165,10 +3304,22 @@ input[type="text"]:focus {
   flex: 1;
   height: 6px;
   accent-color: var(--accent);
-  background: var(--border-strong);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0,
+    var(--accent) var(--range-pct, 0%),
+    var(--border-strong) var(--range-pct, 0%),
+    var(--border-strong) 100%
+  );
   border-radius: 9999px;
   -webkit-appearance: none;
   appearance: none;
+  cursor: pointer;
+}
+
+.range-row input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
 
 .range-row input[type="range"]::-webkit-slider-thumb {
@@ -3178,7 +3329,9 @@ input[type="text"]:focus {
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(29, 155, 240, 0.35);
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 1px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 
@@ -3187,6 +3340,7 @@ input[type="text"]:focus {
   text-align: center;
   font-weight: 700;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 
@@ -3194,27 +3348,82 @@ input[type="text"]:focus {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .stat-card {
-  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.stat-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.stat-card[data-kind="videos"] .stat-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.root[data-theme="light"] .stat-card[data-kind="videos"] .stat-icon {
+  color: #00875a;
+}
+
+@media (max-width: 540px) {
+  .stat-card {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .stat-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.stat-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .stat-label {
   font-size: 12px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .stat-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -3245,6 +3454,11 @@ input[type="text"]:focus {
 .btn:hover {
   background: var(--surface-hover);
   border-color: var(--accent);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {
@@ -3325,6 +3539,12 @@ input[type="text"]:focus {
 
 .fold > summary::-webkit-details-marker {
   display: none;
+}
+
+.fold > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
 }
 
 .fold > summary::after {
@@ -3438,7 +3658,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal, .toast, .fab, .switch-track::after {
+  .modal, .toast, .fab, .switch-track::after, .toast-icon-progress::after {
     animation: none !important;
     transition: none !important;
   }
@@ -5469,6 +5689,8 @@ kbd {
       root.appendChild(fab);
       const toastStack = document.createElement("div");
       toastStack.className = "toast-stack";
+      toastStack.setAttribute("role", "status");
+      toastStack.setAttribute("aria-live", "polite");
       root.appendChild(toastStack);
       const backdrop = document.createElement("div");
       backdrop.className = "modal-backdrop";
@@ -5476,6 +5698,25 @@ kbd {
       backdrop.addEventListener("click", (e) => {
         if (e.target === backdrop)
           this.closeModal();
+      });
+      backdrop.addEventListener("keydown", (e) => {
+        if (e.key !== "Tab" || !this.isOpen)
+          return;
+        const focusables = Array.from(backdrop.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);
+        if (focusables.length === 0)
+          return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = this.shadow?.activeElement || null;
+        if (e.shiftKey) {
+          if (!active || active === first || !focusables.includes(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (!active || active === last || !focusables.includes(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       });
       root.appendChild(backdrop);
       document.documentElement.appendChild(host);
@@ -5544,15 +5785,21 @@ kbd {
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
       this.renderModalContent();
       this.modalBackdrop.classList.add("open");
+      const focusTarget = this.modalBackdrop.querySelector('.tab[aria-selected="true"]') || this.modalBackdrop.querySelector(".icon-btn");
+      focusTarget?.focus();
     }
     closeModal() {
       if (!this.modalBackdrop)
         return;
+      const wasOpen = this.isOpen;
       this.isOpen = false;
       this.confirmClearPending = false;
       this.confirmResetPending = false;
       this.confirmReplacePending = false;
       this.modalBackdrop.classList.remove("open");
+      if (wasOpen && this.fabBtn && !this.fabBtn.classList.contains("hidden")) {
+        this.fabBtn.focus();
+      }
     }
     showToast(toast) {
       if (!this.toastStack)
@@ -5596,6 +5843,21 @@ kbd {
       el.innerHTML = "";
       const row = document.createElement("div");
       row.className = "toast-row";
+      const icon = document.createElement("span");
+      icon.className = "toast-icon";
+      icon.setAttribute("aria-hidden", "true");
+      if (toast.kind === "progress") {
+        icon.classList.add("toast-icon-progress");
+      } else if (toast.kind === "success") {
+        icon.innerHTML = ICONS.check;
+      } else if (toast.kind === "warning") {
+        icon.innerHTML = ICONS.warning;
+      } else if (toast.kind === "error") {
+        icon.innerHTML = ICONS.error;
+      } else {
+        icon.innerHTML = ICONS.info;
+      }
+      row.appendChild(icon);
       const title = document.createElement("div");
       title.className = "toast-title";
       title.textContent = toast.title;
@@ -5643,7 +5905,9 @@ kbd {
               type="button"
               class="tab"
               role="tab"
+              id="xms-tab-${tab.id}"
               data-tab="${tab.id}"
+              aria-controls="xms-panel-${tab.id}"
               aria-selected="${tab.id === this.activeTab ? "true" : "false"}"
             >${this.escapeHtml(tab.label)}</button>`).join("")}
         </div>
@@ -5670,7 +5934,7 @@ kbd {
           <button type="button" class="btn btn-primary" data-action="show-fab">${this.escapeHtml(this.msg("showFabAgain"))}</button>
         </div>`;
       return `
-      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" id="xms-panel-general" role="tabpanel" aria-labelledby="xms-tab-general" data-panel="general">
         ${fabHiddenCallout}
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
@@ -5693,14 +5957,14 @@ kbd {
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" style="--range-pct:${this.rangeFill(s.buttonOffsetX, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetX}" />
                   <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
                 </div>
               </label>
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" style="--range-pct:${this.rangeFill(s.buttonOffsetY, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetY}" />
                   <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
                 </div>
               </label>
@@ -5759,7 +6023,7 @@ kbd {
     }
     renderSavePanel(s) {
       return `
-      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" id="xms-panel-download" role="tabpanel" aria-labelledby="xms-tab-download" data-panel="download">
         <div class="field-grid">
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
@@ -5768,6 +6032,7 @@ kbd {
               <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
               <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
             </select>
+            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
           </label>
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
@@ -5777,12 +6042,11 @@ kbd {
             </select>
           </label>
         </div>
-        <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
 
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
           <div class="range-row">
-            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
+            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" style="--range-pct:${this.rangeFill(s.maxConcurrency, 1, 6)}" value="${s.maxConcurrency}" />
             <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
           </div>
         </label>
@@ -5830,12 +6094,12 @@ kbd {
     renderFilenamePanel(s) {
       const previewName = this.computePreviewFilename(s);
       const presetButtons = FILENAME_PRESETS.map((p) => {
-        const active = s.filenameTemplate === p.template ? " active" : "";
-        return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
+        const active = s.filenameTemplate === p.template;
+        return `<button type="button" class="chip${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
       }).join("");
       const tokenButtons = TEMPLATE_TOKEN_DEFS.map((def) => `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label">${this.escapeHtml(this.msg(def.labelKey))}</span><span class="token-code">${def.token}</span></button>`).join("");
       return `
-      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
+      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" id="xms-panel-filename" role="tabpanel" aria-labelledby="xms-tab-filename" data-panel="filename">
         <div class="field">
           <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
           <div class="chip-row">${presetButtons}</div>
@@ -5876,15 +6140,21 @@ kbd {
         capabilities.push("Web APIs");
       const queryIds = diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : this.msg("diagFallbackReady");
       return `
-      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
+      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" id="xms-panel-history" role="tabpanel" aria-labelledby="xms-tab-history" data-panel="history">
         <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
-            <span class="stat-value" data-stat="images">${stats.images}</span>
+          <div class="stat-card" data-kind="images">
+            <span class="stat-icon" aria-hidden="true">${ICONS.image}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+              <span class="stat-value" data-stat="images">${stats.images}</span>
+            </span>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
-            <span class="stat-value" data-stat="videos">${stats.videos}</span>
+          <div class="stat-card" data-kind="videos">
+            <span class="stat-icon" aria-hidden="true">${ICONS.video}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+              <span class="stat-value" data-stat="videos">${stats.videos}</span>
+            </span>
           </div>
         </div>
 
@@ -5958,7 +6228,7 @@ kbd {
         <div class="pos-preview-stage" aria-hidden="true">
           <span class="pos-preview-btn">${ICONS.download}</span>
         </div>
-        <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+        <div class="corner-picker" role="group" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
           ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
           ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
           ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
@@ -6003,13 +6273,33 @@ kbd {
     bindModalEvents() {
       if (!this.modalBackdrop)
         return;
-      this.modalBackdrop.querySelectorAll(".tab").forEach((tabBtn) => {
-        tabBtn.addEventListener("click", () => {
-          this.activeTab = tabBtn.dataset.tab || "general";
-          this.confirmClearPending = false;
-          this.confirmResetPending = false;
-          this.confirmReplacePending = false;
-          this.renderModalContent();
+      const tabs = Array.from(this.modalBackdrop.querySelectorAll(".tab"));
+      const activateTab = (tabBtn) => {
+        this.activeTab = tabBtn.dataset.tab || "general";
+        this.confirmClearPending = false;
+        this.confirmResetPending = false;
+        this.confirmReplacePending = false;
+        const tabId = this.activeTab;
+        this.renderModalContent();
+        this.modalBackdrop?.querySelector(`.tab[data-tab="${tabId}"]`)?.focus();
+      };
+      tabs.forEach((tabBtn, index) => {
+        tabBtn.tabIndex = tabBtn.getAttribute("aria-selected") === "true" ? 0 : -1;
+        tabBtn.addEventListener("click", () => activateTab(tabBtn));
+        tabBtn.addEventListener("keydown", (event) => {
+          let nextIndex = null;
+          if (event.key === "ArrowRight")
+            nextIndex = (index + 1) % tabs.length;
+          else if (event.key === "ArrowLeft")
+            nextIndex = (index - 1 + tabs.length) % tabs.length;
+          else if (event.key === "Home")
+            nextIndex = 0;
+          else if (event.key === "End")
+            nextIndex = tabs.length - 1;
+          if (nextIndex === null)
+            return;
+          event.preventDefault();
+          activateTab(tabs[nextIndex]);
         });
       });
       this.modalBackdrop.querySelectorAll('[data-action="close"]').forEach((el) => {
@@ -6055,6 +6345,7 @@ kbd {
             value = input.checked;
           } else if (input instanceof HTMLInputElement && input.type === "range") {
             value = Number(input.value);
+            input.style.setProperty("--range-pct", this.rangeFill(Number(input.value), Number(input.min || 0), Number(input.max || 100)));
             const badge = input.parentElement?.querySelector(".range-val");
             if (badge)
               badge.textContent = String(value);
@@ -6149,6 +6440,10 @@ kbd {
       preview.style.setProperty("--preview-ox", String(s.buttonOffsetX));
       preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
     }
+    rangeFill(value, min, max) {
+      const ratio = max === min ? 0 : (value - min) / (max - min);
+      return `${Math.min(100, Math.max(0, Math.round(ratio * 100)))}%`;
+    }
     pickJsonFile(mode) {
       const input = document.createElement("input");
       input.type = "file";
@@ -6173,7 +6468,9 @@ kbd {
         previewEl.textContent = this.computePreviewFilename(s);
       }
       this.modalBackdrop?.querySelectorAll("[data-preset]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.preset === s.filenameTemplate);
+        const active = btn.dataset.preset === s.filenameTemplate;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active ? "true" : "false");
       });
     }
     computePreviewFilename(s) {

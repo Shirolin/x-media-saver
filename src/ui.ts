@@ -84,6 +84,8 @@ export class UiController {
 
     const toastStack = document.createElement("div");
     toastStack.className = "toast-stack";
+    toastStack.setAttribute("role", "status");
+    toastStack.setAttribute("aria-live", "polite");
     root.appendChild(toastStack);
 
     const backdrop = document.createElement("div");
@@ -91,6 +93,27 @@ export class UiController {
     backdrop.style.pointerEvents = "auto";
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) this.closeModal();
+    });
+    backdrop.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab" || !this.isOpen) return;
+      const focusables = Array.from(
+        backdrop.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), select:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.getClientRects().length > 0);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = (this.shadow?.activeElement as HTMLElement | null) || null;
+      if (e.shiftKey) {
+        if (!active || active === first || !focusables.includes(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (!active || active === last || !focusables.includes(active)) {
+        e.preventDefault();
+        first.focus();
+      }
     });
     root.appendChild(backdrop);
 
@@ -167,15 +190,23 @@ export class UiController {
     this.locale = resolveLocale(this.callbacks.getSettings().locale);
     this.renderModalContent();
     this.modalBackdrop.classList.add("open");
+    const focusTarget =
+      this.modalBackdrop.querySelector<HTMLElement>('.tab[aria-selected="true"]') ||
+      this.modalBackdrop.querySelector<HTMLElement>(".icon-btn");
+    focusTarget?.focus();
   }
 
   closeModal(): void {
     if (!this.modalBackdrop) return;
+    const wasOpen = this.isOpen;
     this.isOpen = false;
     this.confirmClearPending = false;
     this.confirmResetPending = false;
     this.confirmReplacePending = false;
     this.modalBackdrop.classList.remove("open");
+    if (wasOpen && this.fabBtn && !this.fabBtn.classList.contains("hidden")) {
+      this.fabBtn.focus();
+    }
   }
 
   showToast(toast: ToastMessage): void {
@@ -222,6 +253,22 @@ export class UiController {
 
     const row = document.createElement("div");
     row.className = "toast-row";
+
+    const icon = document.createElement("span");
+    icon.className = "toast-icon";
+    icon.setAttribute("aria-hidden", "true");
+    if (toast.kind === "progress") {
+      icon.classList.add("toast-icon-progress");
+    } else if (toast.kind === "success") {
+      icon.innerHTML = ICONS.check;
+    } else if (toast.kind === "warning") {
+      icon.innerHTML = ICONS.warning;
+    } else if (toast.kind === "error") {
+      icon.innerHTML = ICONS.error;
+    } else {
+      icon.innerHTML = ICONS.info;
+    }
+    row.appendChild(icon);
 
     const title = document.createElement("div");
     title.className = "toast-title";
@@ -276,7 +323,9 @@ export class UiController {
               type="button"
               class="tab"
               role="tab"
+              id="xms-tab-${tab.id}"
               data-tab="${tab.id}"
+              aria-controls="xms-panel-${tab.id}"
               aria-selected="${tab.id === this.activeTab ? "true" : "false"}"
             >${this.escapeHtml(tab.label)}</button>`
             )
@@ -310,7 +359,7 @@ export class UiController {
         </div>`;
 
     return `
-      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" data-panel="general">
+      <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" id="xms-panel-general" role="tabpanel" aria-labelledby="xms-tab-general" data-panel="general">
         ${fabHiddenCallout}
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
@@ -333,14 +382,14 @@ export class UiController {
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" value="${s.buttonOffsetX}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" style="--range-pct:${this.rangeFill(s.buttonOffsetX, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetX}" />
                   <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
                 </div>
               </label>
               <label class="field">
                 <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
                 <div class="range-row">
-                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" value="${s.buttonOffsetY}" />
+                  <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" style="--range-pct:${this.rangeFill(s.buttonOffsetY, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetY}" />
                   <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
                 </div>
               </label>
@@ -400,7 +449,7 @@ export class UiController {
 
   private renderSavePanel(s: UserSettings): string {
     return `
-      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" data-panel="download">
+      <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" id="xms-panel-download" role="tabpanel" aria-labelledby="xms-tab-download" data-panel="download">
         <div class="field-grid">
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
@@ -409,6 +458,7 @@ export class UiController {
               <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
               <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
             </select>
+            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
           </label>
           <label class="field">
             <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
@@ -418,12 +468,11 @@ export class UiController {
             </select>
           </label>
         </div>
-        <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
 
         <label class="field">
           <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
           <div class="range-row">
-            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" value="${s.maxConcurrency}" />
+            <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" style="--range-pct:${this.rangeFill(s.maxConcurrency, 1, 6)}" value="${s.maxConcurrency}" />
             <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
           </div>
         </label>
@@ -472,8 +521,8 @@ export class UiController {
   private renderFilenamePanel(s: UserSettings): string {
     const previewName = this.computePreviewFilename(s);
     const presetButtons = FILENAME_PRESETS.map((p) => {
-      const active = s.filenameTemplate === p.template ? " active" : "";
-      return `<button type="button" class="chip${active}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(
+      const active = s.filenameTemplate === p.template;
+      return `<button type="button" class="chip${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(
         this.msg(p.labelKey as MessageKey)
       )}</button>`;
     }).join("");
@@ -486,7 +535,7 @@ export class UiController {
     ).join("");
 
     return `
-      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" data-panel="filename">
+      <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" id="xms-panel-filename" role="tabpanel" aria-labelledby="xms-tab-filename" data-panel="filename">
         <div class="field">
           <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
           <div class="chip-row">${presetButtons}</div>
@@ -528,15 +577,21 @@ export class UiController {
         : this.msg("diagFallbackReady");
 
     return `
-      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" data-panel="history">
+      <div class="tab-panel ${this.activeTab === "history" ? "active" : ""}" id="xms-panel-history" role="tabpanel" aria-labelledby="xms-tab-history" data-panel="history">
         <div class="stats-grid">
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
-            <span class="stat-value" data-stat="images">${stats.images}</span>
+          <div class="stat-card" data-kind="images">
+            <span class="stat-icon" aria-hidden="true">${ICONS.image}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+              <span class="stat-value" data-stat="images">${stats.images}</span>
+            </span>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
-            <span class="stat-value" data-stat="videos">${stats.videos}</span>
+          <div class="stat-card" data-kind="videos">
+            <span class="stat-icon" aria-hidden="true">${ICONS.video}</span>
+            <span class="stat-copy">
+              <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+              <span class="stat-value" data-stat="videos">${stats.videos}</span>
+            </span>
           </div>
         </div>
 
@@ -611,7 +666,7 @@ export class UiController {
         <div class="pos-preview-stage" aria-hidden="true">
           <span class="pos-preview-btn">${ICONS.download}</span>
         </div>
-        <div class="corner-picker" role="radiogroup" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+        <div class="corner-picker" role="group" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
           ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
           ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
           ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
@@ -660,13 +715,28 @@ export class UiController {
   private bindModalEvents(): void {
     if (!this.modalBackdrop) return;
 
-    this.modalBackdrop.querySelectorAll<HTMLButtonElement>(".tab").forEach((tabBtn) => {
-      tabBtn.addEventListener("click", () => {
-        this.activeTab = tabBtn.dataset.tab || "general";
-        this.confirmClearPending = false;
-        this.confirmResetPending = false;
-        this.confirmReplacePending = false;
-        this.renderModalContent();
+    const tabs = Array.from(this.modalBackdrop.querySelectorAll<HTMLButtonElement>(".tab"));
+    const activateTab = (tabBtn: HTMLButtonElement) => {
+      this.activeTab = tabBtn.dataset.tab || "general";
+      this.confirmClearPending = false;
+      this.confirmResetPending = false;
+      this.confirmReplacePending = false;
+      const tabId = this.activeTab;
+      this.renderModalContent();
+      this.modalBackdrop?.querySelector<HTMLButtonElement>(`.tab[data-tab="${tabId}"]`)?.focus();
+    };
+    tabs.forEach((tabBtn, index) => {
+      tabBtn.tabIndex = tabBtn.getAttribute("aria-selected") === "true" ? 0 : -1;
+      tabBtn.addEventListener("click", () => activateTab(tabBtn));
+      tabBtn.addEventListener("keydown", (event) => {
+        let nextIndex: number | null = null;
+        if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+        else if (event.key === "ArrowLeft") nextIndex = (index - 1 + tabs.length) % tabs.length;
+        else if (event.key === "Home") nextIndex = 0;
+        else if (event.key === "End") nextIndex = tabs.length - 1;
+        if (nextIndex === null) return;
+        event.preventDefault();
+        activateTab(tabs[nextIndex]);
       });
     });
 
@@ -716,6 +786,10 @@ export class UiController {
           value = input.checked;
         } else if (input instanceof HTMLInputElement && input.type === "range") {
           value = Number(input.value);
+          input.style.setProperty(
+            "--range-pct",
+            this.rangeFill(Number(input.value), Number(input.min || 0), Number(input.max || 100))
+          );
           const badge = input.parentElement?.querySelector(".range-val");
           if (badge) badge.textContent = String(value);
         } else {
@@ -818,6 +892,11 @@ export class UiController {
     preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
   }
 
+  private rangeFill(value: number, min: number, max: number): string {
+    const ratio = max === min ? 0 : (value - min) / (max - min);
+    return `${Math.min(100, Math.max(0, Math.round(ratio * 100)))}%`;
+  }
+
   private pickJsonFile(mode: "replace" | "merge"): void {
     const input = document.createElement("input");
     input.type = "file";
@@ -841,7 +920,9 @@ export class UiController {
       previewEl.textContent = this.computePreviewFilename(s);
     }
     this.modalBackdrop?.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((btn) => {
-      btn.classList.toggle("active", btn.dataset.preset === s.filenameTemplate);
+      const active = btn.dataset.preset === s.filenameTemplate;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
     });
   }
 

@@ -7,6 +7,7 @@ export function getOverlayStyles(): string {
   --xms-btn-offset-y: 10px;
   --xms-accent: #1d9bf0;
   --xms-success: #00ba7c;
+  --xms-success-bright: #5ce1b6;
   --xms-warn: #f59e0b;
   --xms-error: #f4212e;
 }
@@ -147,6 +148,14 @@ html[data-xms-visibility="always"] .xms-btn {
   border-color: rgba(255, 255, 255, 0.4);
 }
 
+.xms-btn[data-state="saved-now"] {
+  border-color: rgba(92, 225, 182, 0.55);
+}
+
+.xms-btn[data-state="saved-now"] .xms-btn-icon {
+  color: var(--xms-success-bright);
+}
+
 .xms-btn-icon {
   position: relative;
   z-index: 1;
@@ -194,7 +203,7 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgba(29, 155, 240, 0.45);
+  background: linear-gradient(90deg, rgba(29, 155, 240, 0.56), rgba(29, 155, 240, 0.38));
   transform: scaleX(var(--xms-progress, 0));
   transform-origin: left center;
   pointer-events: none;
@@ -470,7 +479,7 @@ export function getShadowStyles(): string {
 .toast {
   pointer-events: auto;
   max-width: 100%;
-  padding: 12px 20px;
+  padding: 10px 18px 10px 12px;
   border: 0;
   border-radius: 16px;
   background: #1e2024;
@@ -504,12 +513,77 @@ export function getShadowStyles(): string {
 .toast-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
+.toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.toast-icon svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.toast[data-kind="success"] .toast-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.toast[data-kind="error"] .toast-icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.toast[data-kind="warning"] .toast-icon {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.toast[data-kind="info"] .toast-icon {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.root[data-theme="light"] .toast[data-kind="success"] .toast-icon {
+  color: #00875a;
+}
+
+.root[data-theme="light"] .toast[data-kind="warning"] .toast-icon {
+  color: #b45309;
+}
+
+.toast-icon-progress {
+  background: transparent;
+}
+
+.toast-icon-progress::after {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: xms-spin 0.9s linear infinite;
+}
+
+@keyframes xms-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .toast-title {
+  flex: 1;
+  min-width: 0;
   font-size: 15px;
   font-weight: 400;
   line-height: 20px;
@@ -530,6 +604,12 @@ export function getShadowStyles(): string {
 
 .toast-retry:hover {
   text-decoration: underline;
+}
+
+.toast-retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* Modal Backdrop & Shell */
@@ -600,8 +680,14 @@ export function getShadowStyles(): string {
 }
 
 .modal-product {
-  font-size: 12px;
-  font-weight: 500;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
   color: var(--muted);
 }
 
@@ -622,6 +708,11 @@ export function getShadowStyles(): string {
 .icon-btn:hover {
   background: var(--surface-hover);
   color: var(--text);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .icon-btn svg {
@@ -663,6 +754,13 @@ export function getShadowStyles(): string {
   background: var(--surface-hover);
 }
 
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 10px;
+  z-index: 1;
+}
+
 .tab[aria-selected="true"] {
   color: var(--text);
   font-weight: 700;
@@ -684,10 +782,10 @@ export function getShadowStyles(): string {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 16px 20px;
+  padding: 18px 16px 20px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
@@ -695,7 +793,7 @@ export function getShadowStyles(): string {
 .tab-panel {
   display: none;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .tab-panel.active {
@@ -703,10 +801,11 @@ export function getShadowStyles(): string {
 }
 
 .section-heading {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--muted);
-  margin: 4px 0 -4px;
+  margin: 8px 0 -6px;
 }
 
 .field-grid {
@@ -768,9 +867,21 @@ export function getShadowStyles(): string {
   overflow: hidden;
   border: 1px solid var(--border);
   background:
-    linear-gradient(180deg, rgba(255,255,255,0.08), transparent 42%),
-    linear-gradient(165deg, #657786 0%, #0f1419 100%);
+    radial-gradient(120% 90% at 22% 12%, rgba(255, 255, 255, 0.24), transparent 52%),
+    linear-gradient(160deg, #38698a 0%, #1c3a54 46%, #0d1822 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    inset 0 -22px 36px rgba(0, 0, 0, 0.32);
   pointer-events: none;
+}
+
+.pos-preview-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%),
+    linear-gradient(to bottom, transparent 49.6%, rgba(255, 255, 255, 0.12) 50%, transparent 50.4%);
 }
 
 .pos-preview-btn {
@@ -784,8 +895,12 @@ export function getShadowStyles(): string {
   border-radius: 9999px;
   color: #fff;
   background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .pos-preview-btn svg {
@@ -847,11 +962,14 @@ export function getShadowStyles(): string {
 
 .corner-cell:hover {
   background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
 .corner-cell[aria-pressed="true"] {
-  background: rgba(29, 155, 240, 0.22);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
@@ -995,6 +1113,9 @@ input[type="text"]:focus {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
   border: 1px solid var(--border);
@@ -1011,11 +1132,26 @@ input[type="text"]:focus {
   color: var(--accent);
 }
 
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .chip.active {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
   font-weight: 600;
+}
+
+.chip.active::before {
+  content: "";
+  width: 4px;
+  height: 8px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(40deg) translateY(-1px);
+  flex-shrink: 0;
 }
 
 .token-chip {
@@ -1059,10 +1195,22 @@ input[type="text"]:focus {
   flex: 1;
   height: 6px;
   accent-color: var(--accent);
-  background: var(--border-strong);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0,
+    var(--accent) var(--range-pct, 0%),
+    var(--border-strong) var(--range-pct, 0%),
+    var(--border-strong) 100%
+  );
   border-radius: 9999px;
   -webkit-appearance: none;
   appearance: none;
+  cursor: pointer;
+}
+
+.range-row input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 6px;
 }
 
 .range-row input[type="range"]::-webkit-slider-thumb {
@@ -1072,7 +1220,9 @@ input[type="text"]:focus {
   border-radius: 50%;
   background: var(--accent);
   border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(29, 155, 240, 0.35);
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    0 1px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
 
@@ -1081,6 +1231,7 @@ input[type="text"]:focus {
   text-align: center;
   font-weight: 700;
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
 
@@ -1088,27 +1239,82 @@ input[type="text"]:focus {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .stat-card {
-  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface);
+  background: linear-gradient(180deg, var(--surface), var(--bg));
+}
+
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.stat-icon svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.stat-card[data-kind="videos"] .stat-icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.root[data-theme="light"] .stat-card[data-kind="videos"] .stat-icon {
+  color: #00875a;
+}
+
+@media (max-width: 540px) {
+  .stat-card {
+    padding: 11px 12px;
+    gap: 10px;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 9px;
+  }
+
+  .stat-icon svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+.stat-copy {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
+  min-width: 0;
 }
 
 .stat-label {
   font-size: 12px;
+  line-height: 1.3;
   color: var(--muted);
 }
 
 .stat-value {
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
   color: var(--text);
 }
 
@@ -1139,6 +1345,11 @@ input[type="text"]:focus {
 .btn:hover {
   background: var(--surface-hover);
   border-color: var(--accent);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .btn-primary {
@@ -1219,6 +1430,12 @@ input[type="text"]:focus {
 
 .fold > summary::-webkit-details-marker {
   display: none;
+}
+
+.fold > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 16px;
 }
 
 .fold > summary::after {
@@ -1332,7 +1549,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .modal, .toast, .fab, .switch-track::after {
+  .modal, .toast, .fab, .switch-track::after, .toast-icon-progress::after {
     animation: none !important;
     transition: none !important;
   }
