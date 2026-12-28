@@ -1,0 +1,398 @@
+{
+  "duration": 30.0,
+  "fps": 30,
+  "bgm": ".tmp/promo-video/audio/bgm.wav",
+  "bgm_start": 28.0,
+  "bgm_gain_db": 0.0,
+  "intro_fade": 0.25,
+  "tail_fade": 1.6,
+  "cues": [
+    {
+      "name": "Act0CoverSheen",
+      "frame": 6,
+      "sfx": ".tmp/promo-video/audio/sfx/shine_air.wav",
+      "sync_offset": 0.15,
+      "gain_db": -10.5,
+      "duck_db": -1.2
+    },
+    {
+      "name": "Act0ShutterOut",
+      "frame": 38,
+      "sfx": ".tmp/promo-video/audio/sfx/toggle_shutter_open.wav",
+      "sync_offset": 0.01,
+      "gain_db": -6.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act1PainEnter",
+      "frame": 45,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -5.0,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act1StrikePhoto",
+      "frame": 58,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -9.5,
+      "duck_db": -0.8
+    },
+    {
+      "name": "Act1StrikeVideo",
+      "frame": 66,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -9.5,
+      "duck_db": -0.8
+    },
+    {
+      "name": "Act1NativeReveal",
+      "frame": 83,
+      "sfx": ".tmp/promo-video/audio/sfx/slide_panel.wav",
+      "sync_offset": 0.145,
+      "gain_db": -5.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act1BtnPop",
+      "frame": 88,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_pop_in_airy.wav",
+      "sync_offset": 0.02,
+      "gain_db": -8.5,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act1PreDropReverse",
+      "frame": 120,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_fast_reverse.wav",
+      "sync_offset": 0.305,
+      "gain_db": -3.5,
+      "duck_db": -1.6
+    },
+    {
+      "name": "Act2DropHit",
+      "frame": 120,
+      "sfx": ".tmp/promo-video/audio/sfx/cut_hit_air.wav",
+      "sync_offset": 0.035,
+      "gain_db": -4.0,
+      "duck_db": -2.4,
+      "duck_attack": 0.02,
+      "duck_hold": 0.07,
+      "duck_release": 0.24
+    },
+    {
+      "name": "Act2PhotoClick",
+      "frame": 128,
+      "sfx": ".tmp/promo-video/audio/sfx/click_thock.wav",
+      "sync_offset": 0.005,
+      "gain_db": -7.0,
+      "duck_db": -1.2
+    },
+    {
+      "name": "Act2PhotoSaved",
+      "frame": 146,
+      "sfx": ".tmp/promo-video/audio/sfx/notify_mid_tine.wav",
+      "sync_offset": 0.04,
+      "gain_db": -6.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act2Mp4Pan",
+      "frame": 174,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -4.5,
+      "duck_db": -1.5
+    },
+    {
+      "name": "Act2Mp4Lock",
+      "frame": 194,
+      "sfx": ".tmp/promo-video/audio/sfx/click_thock.wav",
+      "sync_offset": 0.005,
+      "gain_db": -7.0,
+      "duck_db": -1.2
+    },
+    {
+      "name": "Act2Mp4Saved",
+      "frame": 220,
+      "sfx": ".tmp/promo-video/audio/sfx/notify_mid_tine.wav",
+      "sync_offset": 0.04,
+      "gain_db": -6.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act2GifPan",
+      "frame": 240,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -5.0,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act2GifClick",
+      "frame": 250,
+      "sfx": ".tmp/promo-video/audio/sfx/click_thock.wav",
+      "sync_offset": 0.005,
+      "gain_db": -7.0,
+      "duck_db": -1.2
+    },
+    {
+      "name": "Act2GifSaved",
+      "frame": 266,
+      "sfx": ".tmp/promo-video/audio/sfx/notify_mid_tine.wav",
+      "sync_offset": 0.04,
+      "gain_db": -6.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act3SaveAllEnter",
+      "frame": 285,
+      "sfx": ".tmp/promo-video/audio/sfx/slide_panel.wav",
+      "sync_offset": 0.145,
+      "gain_db": -5.0,
+      "duck_db": -1.5
+    },
+    {
+      "name": "Act3ClickSaveAll",
+      "frame": 315,
+      "sfx": ".tmp/promo-video/audio/sfx/click_thock.wav",
+      "sync_offset": 0.005,
+      "gain_db": -6.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act3Wave1",
+      "frame": 324,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -11.0,
+      "duck_db": -0.8
+    },
+    {
+      "name": "Act3Wave2",
+      "frame": 336,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -10.5,
+      "duck_db": -0.8
+    },
+    {
+      "name": "Act3Wave3",
+      "frame": 348,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -10.0,
+      "duck_db": -0.8
+    },
+    {
+      "name": "Act3Wave4",
+      "frame": 360,
+      "sfx": ".tmp/promo-video/audio/sfx/tock_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -9.5,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act3AllSaved",
+      "frame": 372,
+      "sfx": ".tmp/promo-video/audio/sfx/success_triad.wav",
+      "sync_offset": 0.04,
+      "gain_db": -5.5,
+      "duck_db": -2.0
+    },
+    {
+      "name": "Act4ACornersEnter",
+      "frame": 420,
+      "sfx": ".tmp/promo-video/audio/sfx/slide_panel.wav",
+      "sync_offset": 0.145,
+      "gain_db": -5.0,
+      "duck_db": -1.5
+    },
+    {
+      "name": "Act4ASliderTick1",
+      "frame": 438,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_hover_tick_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -12.0,
+      "duck_db": -0.5
+    },
+    {
+      "name": "Act4ASliderTick2",
+      "frame": 444,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_hover_tick_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -12.0,
+      "duck_db": -0.5
+    },
+    {
+      "name": "Act4ASliderTick3",
+      "frame": 450,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_hover_tick_glass.wav",
+      "sync_offset": 0.005,
+      "gain_db": -12.0,
+      "duck_db": -0.5
+    },
+    {
+      "name": "Act4ASwitchCorner",
+      "frame": 460,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_pop_in_airy.wav",
+      "sync_offset": 0.02,
+      "gain_db": -8.0,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act4AToggleHighlight",
+      "frame": 480,
+      "sfx": ".tmp/promo-video/audio/sfx/click_thock.wav",
+      "sync_offset": 0.005,
+      "gain_db": -8.0,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act4BWipeDim",
+      "frame": 500,
+      "sfx": ".tmp/promo-video/audio/sfx/slide_panel.wav",
+      "sync_offset": 0.145,
+      "gain_db": -4.5,
+      "duck_db": -1.6
+    },
+    {
+      "name": "Act4BWipeLight",
+      "frame": 522,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -4.5,
+      "duck_db": -1.6
+    },
+    {
+      "name": "Act4BTriSplit",
+      "frame": 544,
+      "sfx": ".tmp/promo-video/audio/sfx/slide_panel.wav",
+      "sync_offset": 0.145,
+      "gain_db": -4.0,
+      "duck_db": -1.8
+    },
+    {
+      "name": "Act5StudioEnter",
+      "frame": 570,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -5.0,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act5Chip1",
+      "frame": 586,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_click_tink.wav",
+      "sync_offset": 0.005,
+      "gain_db": -10.5,
+      "duck_db": -0.6
+    },
+    {
+      "name": "Act5Chip2",
+      "frame": 596,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_typing_key_blip.wav",
+      "sync_offset": 0.01,
+      "gain_db": -11.0,
+      "duck_db": -0.6
+    },
+    {
+      "name": "Act5Chip3",
+      "frame": 606,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_click_tink.wav",
+      "sync_offset": 0.005,
+      "gain_db": -10.5,
+      "duck_db": -0.6
+    },
+    {
+      "name": "Act5Chip4",
+      "frame": 616,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_typing_key_blip.wav",
+      "sync_offset": 0.01,
+      "gain_db": -11.0,
+      "duck_db": -0.6
+    },
+    {
+      "name": "Act5Chip5",
+      "frame": 626,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_click_tink.wav",
+      "sync_offset": 0.005,
+      "gain_db": -10.0,
+      "duck_db": -0.6
+    },
+    {
+      "name": "Act5TranscodePulse",
+      "frame": 642,
+      "sfx": ".tmp/promo-video/audio/sfx/toggle_shutter_open.wav",
+      "sync_offset": 0.01,
+      "gain_db": -7.5,
+      "duck_db": -1.4
+    },
+    {
+      "name": "Act5HistoryGlow",
+      "frame": 665,
+      "sfx": ".tmp/promo-video/audio/sfx/notify_mid_tine.wav",
+      "sync_offset": 0.04,
+      "gain_db": -7.0,
+      "duck_db": -1.2
+    },
+    {
+      "name": "Act6Bento1",
+      "frame": 708,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_pop_in_airy.wav",
+      "sync_offset": 0.02,
+      "gain_db": -8.5,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act6Bento2",
+      "frame": 720,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_pop_in_airy.wav",
+      "sync_offset": 0.02,
+      "gain_db": -8.0,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act6Bento3",
+      "frame": 732,
+      "sfx": ".tmp/promo-video/audio/sfx/pro_pop_in_airy.wav",
+      "sync_offset": 0.02,
+      "gain_db": -7.5,
+      "duck_db": -1.0
+    },
+    {
+      "name": "Act6ResolveStart",
+      "frame": 786,
+      "sfx": ".tmp/promo-video/audio/sfx/whoosh_soft.wav",
+      "sync_offset": 0.24,
+      "gain_db": -5.5,
+      "duck_db": -1.6
+    },
+    {
+      "name": "Act6LogoSettle",
+      "frame": 798,
+      "sfx": ".tmp/promo-video/audio/sfx/thump_soft.wav",
+      "sync_offset": 0.02,
+      "gain_db": -5.5,
+      "duck_db": -1.8
+    },
+    {
+      "name": "Act6LogoResolveChime",
+      "frame": 800,
+      "sfx": ".tmp/promo-video/audio/sfx/success_done.wav",
+      "sync_offset": 0.035,
+      "gain_db": -6.5,
+      "duck_db": -1.5
+    },
+    {
+      "name": "Act6LogoSheen",
+      "frame": 810,
+      "sfx": ".tmp/promo-video/audio/sfx/shine_air.wav",
+      "sync_offset": 0.15,
+      "gain_db": -10.5,
+      "duck_db": -1.0
+    }
+  ]
+}
