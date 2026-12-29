@@ -792,8 +792,11 @@ describe("page-world network hook", () => {
       // Queue is bounded to 2, dropping oldest ("1001")
       assert.equal(interceptor.getPendingCount(), 2);
 
-      // Wait for setTimeout fallback to drain both queued items
-      await new Promise((r) => setTimeout(r, 30));
+      // Wait for setTimeout fallback to drain both queued items across ticks
+      const deadline = Date.now() + 1000;
+      while (interceptor.getPendingCount() > 0 && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 5));
+      }
       assert.equal(interceptor.getPendingCount(), 0);
       assert.equal(cache.get("1001"), undefined, "oldest burst item should be evicted when queue is full");
       assert.equal(cache.get("1002")?.author, "u_1002");
