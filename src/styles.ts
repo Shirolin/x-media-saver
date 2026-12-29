@@ -553,7 +553,8 @@ export function getShadowStyles(): string {
 
 .toast-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 10px;
   min-width: 0;
 }
@@ -623,10 +624,9 @@ export function getShadowStyles(): string {
   min-width: 0;
   font-size: 15px;
   font-weight: 400;
-  line-height: 20px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .toast-retry {
@@ -823,29 +823,27 @@ export function getShadowStyles(): string {
 
 /* Tabs */
 .tabs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0;
   padding: 0;
   border-bottom: 1px solid var(--border);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.tabs::-webkit-scrollbar {
-  display: none;
 }
 
 .tab {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 14px 8px 13px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.3;
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: break-word;
   text-align: center;
   transition: color 120ms ease, background-color 120ms ease;
 }

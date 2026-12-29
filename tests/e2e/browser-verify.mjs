@@ -1746,6 +1746,233 @@ async function run() {
     writeFileSync(path.join(tmpDir, "verify-modal-history-toast.png"), Buffer.from(historyToastShot.data, "base64"));
     await cdp.eval(`(() => { window.__XMS__.closeSettings(); })()`);
 
+    // 7. WCAG 2.2 SC 1.4.10 Reflow (320px) & SC 1.4.4 Resize Text (200%) for toasts and Settings tabs
+    const desktopTabRowCheck = await cdp.eval(`(async () => {
+      window.__XMS__.updateSettings({ locale: 'en' });
+      window.__XMS__.openSettings();
+      await new Promise(r => setTimeout(r, 80));
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      const tabs = Array.from(shadow.querySelectorAll('.tab'));
+      const tops = tabs.map(t => Math.round(t.getBoundingClientRect().top));
+      const clipped = tabs.some(t => t.scrollWidth > t.clientWidth + 1);
+      return { count: tabs.length, uniqueRows: new Set(tops).size, clipped };
+    })()`);
+    assert.equal(desktopTabRowCheck.count, 4, "Desktop Settings modal should render 4 tabs");
+    assert.equal(desktopTabRowCheck.uniqueRows, 1, "All 4 tabs should remain on a single row on desktop");
+    assert.equal(desktopTabRowCheck.clipped, false, "Desktop tab labels must not clip");
+
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 320,
+      height: 640,
+      deviceScaleFactor: 2,
+      mobile: false,
+    });
+    await new Promise((r) => setTimeout(r, 120));
+
+    const reflow320Modal = await cdp.eval(`(async () => {
+      window.__XMS__.updateSettings({ locale: 'ko' });
+      await new Promise(r => setTimeout(r, 80));
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      const modal = shadow.querySelector('.modal');
+      const modalRect = modal.getBoundingClientRect();
+      const tabsEl = shadow.querySelector('.tabs');
+      const tabs = Array.from(shadow.querySelectorAll('.tab'));
+      const tabMetrics = tabs.map(t => {
+        const r = t.getBoundingClientRect();
+        return {
+          text: t.textContent?.trim(),
+          scrollWidth: t.scrollWidth,
+          clientWidth: t.clientWidth,
+          left: r.left,
+          right: r.right,
+        };
+      });
+
+      // Trigger in-modal Undo toast and inject a long localized message + unbroken URL
+      const resetBtn = shadow.querySelector('[data-action="reset"]');
+      resetBtn.click();
+      resetBtn.click();
+      await new Promise(r => setTimeout(r, 80));
+      const titleEl = shadow.querySelector('.modal-toast-region .toast-title');
+      const retryEl = shadow.querySelector('.modal-toast-region .toast-retry');
+      const closeEl = shadow.querySelector('.modal-toast-region .toast-close');
+      titleEl.textContent =
+        '파일 형식이 올바르지 않습니다. JSON 백업 파일을 선택하세요 — https://pbs.twimg.com/media/VeryLongUnbrokenFilename1234567890.jpg';
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const titleRect = titleEl.getBoundingClientRect();
+      const titleStyle = getComputedStyle(titleEl);
+      const retryRect = retryEl.getBoundingClientRect();
+      const closeRect = closeEl.getBoundingClientRect();
+      return {
+        modalWidth: modalRect.width,
+        modalLeft: modalRect.left,
+        modalRight: modalRect.right,
+        tabsOverflow: tabsEl.scrollWidth > tabsEl.clientWidth + 1,
+        tabMetrics,
+        titleOverflow: titleEl.scrollWidth > titleEl.clientWidth + 1,
+        titleHeight: titleRect.height,
+        titleLineHeight: parseFloat(titleStyle.lineHeight),
+        retryInViewport: retryRect.left >= 0 && retryRect.right <= 320.5,
+        closeInViewport: closeRect.left >= 0 && closeRect.right <= 320.5,
+      };
+    })()`);
+    assert.equal(reflow320Modal.tabsOverflow, false, "Settings .tabs must not overflow horizontally at 320px");
+    assert.ok(
+      reflow320Modal.tabMetrics.every(
+        (t) =>
+          t.scrollWidth <= t.clientWidth + 1 &&
+          t.left >= reflow320Modal.modalLeft - 1 &&
+          t.right <= reflow320Modal.modalRight + 1
+      ),
+      "Every .tab must fit inside .modal without horizontal clipping at 320px: " +
+        JSON.stringify(reflow320Modal.tabMetrics)
+    );
+    assert.equal(reflow320Modal.titleOverflow, false, "In-modal .toast-title must not clip horizontally at 320px");
+    assert.ok(
+      reflow320Modal.titleHeight > reflow320Modal.titleLineHeight * 1.5,
+      "Long in-modal toast must wrap onto multiple lines at 320px"
+    );
+    assert.equal(reflow320Modal.retryInViewport, true, ".toast-retry must stay inside the 320px viewport");
+    assert.equal(reflow320Modal.closeInViewport, true, ".toast-close must stay inside the 320px viewport");
+
+    const reflow320ModalShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(tmpDir, "verify-reflow-320-modal.png"), Buffer.from(reflow320ModalShot.data, "base64"));
+
+    // 7b. 200% text resize check at 320px viewport
+    const reflowZoom200 = await cdp.eval(`(async () => {
+      window.__XMS__.updateSettings({ locale: 'en' });
+      await new Promise(r => setTimeout(r, 80));
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      const zoomStyle = document.createElement('style');
+      zoomStyle.id = 'xms-e2e-zoom200';
+      zoomStyle.textContent = '.tab { font-size: 28px !important; } .toast-title { font-size: 30px !important; } .toast-retry { font-size: 26px !important; }';
+      shadow.appendChild(zoomStyle);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const modal = shadow.querySelector('.modal');
+      const modalRect = modal.getBoundingClientRect();
+      const tabsEl = shadow.querySelector('.tabs');
+      const tabs = Array.from(shadow.querySelectorAll('.tab'));
+      const tabTops = tabs.map(t => Math.round(t.getBoundingClientRect().top));
+      const tabMetrics = tabs.map(t => {
+        const r = t.getBoundingClientRect();
+        return {
+          text: t.textContent?.trim(),
+          scrollWidth: t.scrollWidth,
+          clientWidth: t.clientWidth,
+          left: r.left,
+          right: r.right,
+        };
+      });
+
+      const titleEl = shadow.querySelector('.modal-toast-region .toast-title');
+      const retryEl = shadow.querySelector('.modal-toast-region .toast-retry');
+      const closeEl = shadow.querySelector('.modal-toast-region .toast-close');
+      titleEl.textContent = '파일 형식이 올바르지 않습니다. JSON 백업 파일을 선택하세요';
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const titleRect = titleEl.getBoundingClientRect();
+      const titleLineHeight = parseFloat(getComputedStyle(titleEl).lineHeight);
+      const retryRect = retryEl.getBoundingClientRect();
+      const closeRect = closeEl.getBoundingClientRect();
+
+      return {
+        modalLeft: modalRect.left,
+        modalRight: modalRect.right,
+        tabsOverflow: tabsEl.scrollWidth > tabsEl.clientWidth + 1,
+        uniqueTabRows: new Set(tabTops).size,
+        tabMetrics,
+        titleOverflow: titleEl.scrollWidth > titleEl.clientWidth + 1,
+        titleHeight: titleRect.height,
+        titleLineHeight,
+        retryInViewport: retryRect.left >= 0 && retryRect.right <= 320.5,
+        closeInViewport: closeRect.left >= 0 && closeRect.right <= 320.5,
+      };
+    })()`);
+    assert.equal(reflowZoom200.tabsOverflow, false, "Settings .tabs must not overflow horizontally at 200% text size");
+    assert.ok(
+      reflowZoom200.uniqueTabRows >= 2,
+      "Settings .tabs should wrap onto multiple rows at 320px + 200% text size"
+    );
+    assert.ok(
+      reflowZoom200.tabMetrics.every(
+        (t) =>
+          t.scrollWidth <= t.clientWidth + 1 &&
+          t.left >= reflowZoom200.modalLeft - 1 &&
+          t.right <= reflowZoom200.modalRight + 1
+      ),
+      "Every .tab must fit inside .modal without clipping at 200% text size: " +
+        JSON.stringify(reflowZoom200.tabMetrics)
+    );
+    assert.equal(reflowZoom200.titleOverflow, false, ".toast-title must not clip horizontally at 200% text size");
+    assert.ok(
+      reflowZoom200.titleHeight > reflowZoom200.titleLineHeight * 1.5,
+      "Long toast must wrap onto multiple lines at 200% text size"
+    );
+    assert.equal(reflowZoom200.retryInViewport, true, ".toast-retry must stay inside viewport at 200% text size");
+    assert.equal(reflowZoom200.closeInViewport, true, ".toast-close must stay inside viewport at 200% text size");
+
+    const reflowZoom200Shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(tmpDir, "verify-reflow-zoom200.png"), Buffer.from(reflowZoom200Shot.data, "base64"));
+
+    // 7c. Floating .toast-stack wrapping at 320px viewport with long localized text + unbroken URL
+    const reflow320FloatingToast = await cdp.eval(`(async () => {
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      shadow.getElementById('xms-e2e-zoom200')?.remove();
+      window.__XMS__.closeSettings();
+      await new Promise(r => setTimeout(r, 80));
+
+      const origClipboard = navigator.clipboard;
+      try {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: { writeText: async () => {} },
+        });
+      } catch {}
+      const sampleBtn = document.querySelector('#legacy-multi-tweet .xms-btn');
+      sampleBtn.focus();
+      sampleBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+      await new Promise(r => setTimeout(r, 120));
+
+      const toastEl = shadow.querySelector('.toast-stack .toast');
+      const titleEl = shadow.querySelector('.toast-stack .toast-title');
+      titleEl.textContent =
+        '原图不可用，已自动降级为可用最高清晰度 — https://pbs.twimg.com/media/LongUnbrokenMediaKey1234567890abcdef.jpg';
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const toastRect = toastEl.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const titleLineHeight = parseFloat(getComputedStyle(titleEl).lineHeight);
+      try {
+        if (origClipboard) Object.defineProperty(navigator, 'clipboard', { configurable: true, value: origClipboard });
+      } catch {}
+
+      return {
+        toastInViewport: toastRect.left >= 0 && toastRect.right <= 320.5,
+        titleOverflow: titleEl.scrollWidth > titleEl.clientWidth + 1,
+        titleHeight: titleRect.height,
+        titleLineHeight,
+      };
+    })()`);
+    assert.equal(reflow320FloatingToast.toastInViewport, true, "Floating .toast must stay inside the 320px viewport");
+    assert.equal(reflow320FloatingToast.titleOverflow, false, "Floating .toast-title must not clip horizontally at 320px");
+    assert.ok(
+      reflow320FloatingToast.titleHeight > reflow320FloatingToast.titleLineHeight * 1.5,
+      "Long floating toast must wrap onto multiple lines at 320px"
+    );
+
+    const reflow320ToastShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(tmpDir, "verify-reflow-320-toast.png"), Buffer.from(reflow320ToastShot.data, "base64"));
+
+    // Restore default desktop viewport and locale
+    await cdp.eval(`(() => { window.__XMS__.updateSettings({ locale: 'zh-CN' }); })()`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 1280,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
     console.log("[e2e] ALL BROWSER CHECKS PASSED:", {
       initialButtons: initCheck.legacyBtnCount + initCheck.redesignBtnCount + initCheck.gifBtnCount,
       interceptedResponses: captureCheck.interceptedResponses,
