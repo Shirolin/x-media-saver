@@ -2,6 +2,35 @@ import type { MediaItem, MediaKind, TweetRecord, VideoQualityPreference, VideoVa
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/**
+ * Extracts a stable, query-param-independent key for any X media URL.
+ */
+export function extractMediaKeyFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url, "https://pbs.twimg.com");
+    const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
+    if (mediaMatch) return mediaMatch[1];
+
+    const thumbMatch = u.pathname.match(
+      /\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/
+    );
+    if (thumbMatch) return thumbMatch[1];
+
+    const videoMatch = u.pathname.match(
+      /\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/
+    );
+    if (videoMatch) return videoMatch[1];
+
+    const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
+    if (bannerMatch) return `banner_${bannerMatch[1]}`;
+
+    return u.pathname;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizePhotoUrl(url: string, size = "orig", forceJpg = false): string {
   try {
     const u = new URL(url);
@@ -120,14 +149,25 @@ function parseMediaEntities(sourceMedias: any[]): MediaItem[] {
 
     if (!downloadUrl && !previewUrl) continue;
 
+    const finalDownloadUrl = downloadUrl || previewUrl;
+    const previewMediaKey = previewUrl ? extractMediaKeyFromUrl(previewUrl) : null;
+    const downloadMediaKey =
+      finalDownloadUrl === previewUrl
+        ? previewMediaKey
+        : finalDownloadUrl
+          ? extractMediaKeyFromUrl(finalDownloadUrl)
+          : null;
+
     result.push({
       mediaId,
       mediaKey,
+      previewMediaKey,
+      downloadMediaKey,
       type: kind,
       index: i + 1,
       typeIndex,
       previewUrl,
-      downloadUrl: downloadUrl || previewUrl,
+      downloadUrl: finalDownloadUrl,
       variants,
       width,
       height,
@@ -377,6 +417,10 @@ export class TweetCache {
       this.put(records[i]);
     }
     return records.length;
+  }
+
+  peek(tweetId: string): TweetRecord | undefined {
+    return this.map.get(tweetId);
   }
 
   get(tweetId: string): TweetRecord | undefined {
