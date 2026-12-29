@@ -225,4 +225,35 @@ describe("semantic theme tokens & WCAG 2.2 contrast", () => {
     assert.ok(contrastRatio(visitedDefault, parseColor("#15202b")) >= 4.5, "visited link in dim theme");
     assert.ok(contrastRatio(visitedLight, parseColor("#ffffff")) >= 4.5, "visited link in light theme");
   });
+
+  it("allows multi-line wrapping and reflow for toasts and Settings modal tabs (WCAG 2.2 SC 1.4.10 & 1.4.4)", () => {
+    const toastRowBlock = extractBlock(shadowCss, ".toast-row");
+    assert.equal(extractProp(toastRowBlock, "align-items"), "flex-start");
+    assert.equal(extractProp(toastRowBlock, "flex-wrap"), "wrap");
+
+    const toastTitleBlock = extractBlock(shadowCss, ".toast-title");
+    assert.equal(extractProp(toastTitleBlock, "white-space"), "normal");
+    assert.equal(extractProp(toastTitleBlock, "overflow-wrap"), "anywhere");
+    assert.equal(extractProp(toastTitleBlock, "line-height"), "1.35");
+    assert.doesNotMatch(toastTitleBlock, /white-space\s*:\s*nowrap/i);
+    assert.doesNotMatch(toastTitleBlock, /text-overflow\s*:\s*ellipsis/i);
+    assert.doesNotMatch(toastTitleBlock, /overflow\s*:\s*hidden/i);
+
+    const tabsBlock = extractBlock(shadowCss, ".tabs");
+    assert.equal(extractProp(tabsBlock, "display"), "flex");
+    assert.equal(extractProp(tabsBlock, "flex-wrap"), "wrap");
+    assert.match(extractProp(tabsBlock, "border-bottom"), /var\(--border\)/);
+    assert.doesNotMatch(tabsBlock, /grid-template-columns/i);
+    assert.doesNotMatch(tabsBlock, /overflow-x\s*:\s*auto/i);
+
+    const tabBlock = extractBlock(shadowCss, ".tab");
+    assert.equal(extractProp(tabBlock, "position"), "relative");
+    assert.equal(extractProp(tabBlock, "flex"), "1 1 auto");
+    assert.equal(extractProp(tabBlock, "min-width"), "0");
+    assert.equal(extractProp(tabBlock, "white-space"), "normal");
+    assert.equal(extractProp(tabBlock, "overflow-wrap"), "break-word");
+    assert.equal(extractProp(tabBlock, "line-height"), "1.3");
+    assert.doesNotMatch(tabBlock, /white-space\s*:\s*nowrap/i);
+    assert.doesNotMatch(tabBlock, /text-overflow\s*:\s*ellipsis/i);
+  });
 });
