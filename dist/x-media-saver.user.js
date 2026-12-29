@@ -350,11 +350,11 @@
             onProgress({ loaded, total, percent });
           }
         }
-        const blob = new Blob(chunks, {
+        const blob2 = new Blob(chunks, {
           type: contentType.split(";")[0] || "application/octet-stream"
         });
         return {
-          blob,
+          blob: blob2,
           status: res.status,
           contentType,
           lastModified,
@@ -391,14 +391,14 @@
             url,
             headers,
             timeout: 20000,
-            onload: (res) => {
-              const status = Number(res.status ?? 0);
+            onload: (res2) => {
+              const status = Number(res2.status ?? 0);
               if (status < 200 || status >= 300) {
                 reject(new Error(`HTTP ${status}`));
                 return;
               }
               try {
-                resolve(JSON.parse(res.responseText));
+                resolve(JSON.parse(res2.responseText));
               } catch (e) {
                 reject(e);
               }
@@ -1422,13 +1422,13 @@
       const extMatch = u.pathname.match(/^(.*\/media\/[^/.:]+)\.(jpg|jpeg|png|webp|avif)(?::[a-z0-9_]+)?$/i);
       if (extMatch) {
         const basePath = extMatch[1];
-        let fmt = extMatch[2].toLowerCase();
-        if (fmt === "jpeg")
-          fmt = "jpg";
-        if (forceJpg && fmt === "webp")
-          fmt = "jpg";
+        let fmt2 = extMatch[2].toLowerCase();
+        if (fmt2 === "jpeg")
+          fmt2 = "jpg";
+        if (forceJpg && fmt2 === "webp")
+          fmt2 = "jpg";
         u.pathname = basePath;
-        u.searchParams.set("format", fmt);
+        u.searchParams.set("format", fmt2);
         u.searchParams.set("name", size);
         return u.toString();
       }
@@ -1597,6 +1597,40 @@
       cachedAt: Date.now()
     };
   }
+  var SKIP_WALK_KEYS = Object.assign(Object.create(null), {
+    clientEventInfo: 1,
+    feedbackInfo: 1,
+    responseObjects: 1,
+    socialContext: 1,
+    promotedMetadata: 1,
+    scribeConfig: 1,
+    user_results: 1,
+    core: 1,
+    entities: 1,
+    extended_entities: 1,
+    media_entities: 1,
+    media_entities2: 1,
+    video_info: 1,
+    original_info: 1,
+    sizes: 1,
+    features: 1,
+    ext_media_color: 1,
+    card: 1,
+    views: 1,
+    edit_control: 1,
+    note_tweet: 1,
+    birdwatch_pivot: 1,
+    unmention_data: 1,
+    quick_promote_eligibility: 1,
+    super_follows_reply_user_result: 1,
+    community_results: 1,
+    author_community_relationship: 1,
+    professional: 1,
+    affiliates_highlighted_label: 1,
+    verification_info: 1,
+    highlights_info: 1,
+    tipjar_settings: 1
+  });
   function extractTweetsFromGraphQL(payload) {
     const found = new Map;
     const visited = new WeakSet;
@@ -1608,20 +1642,29 @@
       visited.add(obj);
       if (Array.isArray(obj)) {
         for (let i = 0;i < obj.length; i++) {
-          walk(obj[i], depth + 1);
+          const item = obj[i];
+          if (item && typeof item === "object") {
+            walk(item, depth + 1);
+          }
         }
         return;
       }
-      const record = extractTweetRecord(obj);
-      if (record) {
-        const existing = found.get(record.tweetId);
-        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
-          found.set(record.tweetId, record);
+      if (obj.__typename === "User" || obj.legacy !== undefined && obj.legacy !== null && obj.legacy.screen_name !== undefined) {
+        return;
+      }
+      if (obj.rest_id !== undefined || obj.tweet !== undefined || obj.legacy !== undefined || obj.details !== undefined) {
+        const record = extractTweetRecord(obj);
+        if (record) {
+          const existing = found.get(record.tweetId);
+          if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
+            found.set(record.tweetId, record);
+          }
         }
       }
-      const keys = Object.keys(obj);
-      for (let i = 0;i < keys.length; i++) {
-        const val = obj[keys[i]];
+      for (const key in obj) {
+        if (SKIP_WALK_KEYS[key] === 1)
+          continue;
+        const val = obj[key];
         if (val && typeof val === "object") {
           walk(val, depth + 1);
         }
@@ -1634,16 +1677,16 @@
     const records = [];
     if (!payload || typeof payload !== "object")
       return records;
-    function parseOne(t) {
-      if (!t || typeof t !== "object")
+    function parseOne(t2) {
+      if (!t2 || typeof t2 !== "object")
         return null;
-      const tweetId = String(t.id_str || t.id || "");
+      const tweetId = String(t2.id_str || t2.id || "");
       if (!tweetId)
         return null;
-      const author = String(t.user?.screen_name || "unknown");
-      const authorName = String(t.user?.name || author);
-      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
-      const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
+      const author = String(t2.user?.screen_name || "unknown");
+      const authorName = String(t2.user?.name || author);
+      const authorId = String(t2.user?.id_str || (typeof t2.user?.id === "string" ? t2.user.id : "") || "unknown");
+      const rawMedias = Array.isArray(t2.mediaDetails) ? t2.mediaDetails : Array.isArray(t2.photos) ? t2.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
         media_url_https: p.url,
@@ -1655,10 +1698,10 @@
         author,
         authorName,
         authorId,
-        createdAt: t.created_at ? String(t.created_at) : undefined,
-        fullText: t.text ? String(t.text) : undefined,
+        createdAt: t2.created_at ? String(t2.created_at) : undefined,
+        fullText: t2.text ? String(t2.text) : undefined,
         medias,
-        quotedTweetId: t.quoted_tweet?.id_str ? String(t.quoted_tweet.id_str) : undefined,
+        quotedTweetId: t2.quoted_tweet?.id_str ? String(t2.quoted_tweet.id_str) : undefined,
         cachedAt: Date.now()
       };
     }
@@ -1860,12 +1903,12 @@
     if (directAnchor) {
       const info = extractStatusInfoFromUrl(directAnchor.getAttribute("href") || directAnchor.href);
       if (info.tweetId) {
-        const article = innerElem.closest('article, [data-testid="tweet"]');
+        const article2 = innerElem.closest('article, [data-testid="tweet"]');
         return {
           tweetId: info.tweetId,
           author: info.author,
           url: directAnchor.href,
-          tweetElement: article,
+          tweetElement: article2,
           isQuoted: Boolean(embeddedQuote)
         };
       }
@@ -4809,16 +4852,16 @@ kbd {
         for (const candidate of candidates) {
           try {
             if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload && !wantsTranscode) {
-              const mediaName = extractMediaNameFromUrl(candidate.url);
-              const ext = extensionFromMimeOrUrl(null, candidate.url);
-              const filename = renderFilename(settings.filenameTemplate, {
+              const mediaName2 = extractMediaNameFromUrl(candidate.url);
+              const ext2 = extensionFromMimeOrUrl(null, candidate.url);
+              const filename2 = renderFilename(settings.filenameTemplate, {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
                 authorId: req.authorId,
                 tweetId: req.tweetId,
-                mediaId: req.mediaId || mediaName,
-                mediaName,
+                mediaId: req.mediaId || mediaName2,
+                mediaName: mediaName2,
                 index: req.index ?? 1,
                 type: req.kind,
                 date: req.createdAt || new Date,
@@ -4826,15 +4869,15 @@ kbd {
                 width: req.width,
                 height: req.height,
                 isSample: candidate.isSample,
-                ext
+                ext: ext2
               });
-              await this.compat.saveViaGmDownload(candidate.url, filename, settings.gmDownloadSaveAs, req.onProgress);
-              const key = extractMediaKeyFromUrl(candidate.url) || mediaName;
+              await this.compat.saveViaGmDownload(candidate.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
+              const key2 = extractMediaKeyFromUrl(candidate.url) || mediaName2;
               if (!candidate.isSample) {
-                this.history.markImage(key, req.tweetId);
+                this.history.markImage(key2, req.tweetId);
               }
               return {
-                filename,
+                filename: filename2,
                 finalUrl: candidate.url,
                 isSample: candidate.isSample,
                 bytes: 0
@@ -4949,8 +4992,8 @@ kbd {
         const mediaName = extractMediaNameFromUrl(req.url);
         const historyKey = req.typeIndex && req.typeIndex > 0 ? `${req.tweetId}-${req.typeIndex}` : req.tweetId;
         if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload) {
-          const ext = extensionFromMimeOrUrl("video/mp4", req.url);
-          const filename = renderFilename(settings.filenameTemplate, {
+          const ext2 = extensionFromMimeOrUrl("video/mp4", req.url);
+          const filename2 = renderFilename(settings.filenameTemplate, {
             site: "x",
             author: req.author,
             authorName: req.authorName,
@@ -4962,11 +5005,11 @@ kbd {
             type: req.kind,
             date: req.createdAt || new Date,
             timezone: settings.dateTimezone,
-            ext
+            ext: ext2
           });
-          await this.compat.saveViaGmDownload(req.url, filename, settings.gmDownloadSaveAs, req.onProgress);
+          await this.compat.saveViaGmDownload(req.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
           this.history.markVideo(historyKey, req.tweetId);
-          return { filename, finalUrl: req.url, isSample: false, bytes: 0 };
+          return { filename: filename2, finalUrl: req.url, isSample: false, bytes: 0 };
         }
         const result = await this.fetchWithRetry(req.url, req.onProgress, 2);
         const ext = extensionFromMimeOrUrl(result.contentType || "video/mp4", req.url);
@@ -5329,11 +5372,62 @@ kbd {
     }
   }
   var NET_CAPTURE_EVENT = "xms:net-capture";
+  var NON_TWEET_URL_SUBSTRINGS = [
+    "/i/api/2/notifications/",
+    "/i/api/2/badge_count/",
+    "/i/api/1.1/jot/",
+    "/i/api/1.1/hashflags",
+    "/i/api/1.1/account/",
+    "/i/api/1.1/dm/",
+    "/i/api/1.1/onboarding/",
+    "/i/api/1.1/live_pipeline/",
+    "/i/api/1.1/branch/",
+    "/i/api/1.1/strato/"
+  ];
+  var NON_TWEET_GRAPHQL_OPERATIONS = new Set([
+    "Viewer",
+    "UserByScreenName",
+    "UserByRestId",
+    "UsersByRestIds",
+    "SidebarUserRecommendations",
+    "FavoriteTweet",
+    "UnfavoriteTweet",
+    "CreateRetweet",
+    "DeleteRetweet",
+    "CreateBookmark",
+    "DeleteBookmark",
+    "DataSaverMode",
+    "NotificationsBadgeCount",
+    "UnreadCount",
+    "NotificationsTimeline",
+    "getAltTextPromptPreference",
+    "useFetchProductSubscriptionsQuery"
+  ]);
+  function isNonTweetEndpoint(url, learnedEndpoint) {
+    for (let i = 0;i < NON_TWEET_URL_SUBSTRINGS.length; i++) {
+      if (url.indexOf(NON_TWEET_URL_SUBSTRINGS[i]) !== -1) {
+        return true;
+      }
+    }
+    const endpoint = learnedEndpoint !== undefined ? learnedEndpoint : url.indexOf("/graphql/") !== -1 ? parseGraphQLEndpoint(url) : null;
+    if (endpoint && NON_TWEET_GRAPHQL_OPERATIONS.has(endpoint.operation)) {
+      return true;
+    }
+    return false;
+  }
+  function shouldParseRawPayload(url, rawText, learnedEndpoint) {
+    if (typeof rawText !== "string" || rawText.length < 2)
+      return false;
+    if (isNonTweetEndpoint(url, learnedEndpoint))
+      return false;
+    return rawText.indexOf('"rest_id"') !== -1 || rawText.indexOf('"media_entities') !== -1 || rawText.indexOf('"extended_entities"') !== -1 || rawText.indexOf('"video_info"') !== -1;
+  }
   function buildPageHookSource(eventName) {
     return `(function(){
     if (window.__xmsNetPatched) return;
     window.__xmsNetPatched = true;
     var EVENT = ${JSON.stringify(eventName)};
+    var SKIP_URLS = ${JSON.stringify(NON_TWEET_URL_SUBSTRINGS)};
     function matchUrl(u) {
       return typeof u === "string" && (
         u.indexOf("/graphql/") !== -1 ||
@@ -5341,11 +5435,18 @@ kbd {
         u.indexOf("/i/api/1.1/") !== -1
       );
     }
-    function emit(url, json, auth) {
+    function isNonTweetUrl(u) {
+      for (var i = 0; i < SKIP_URLS.length; i++) {
+        if (u.indexOf(SKIP_URLS[i]) !== -1) return true;
+      }
+      return false;
+    }
+    function emit(url, text, auth) {
       try {
+        if (typeof text !== "string") return;
         document.documentElement.dispatchEvent(new CustomEvent(EVENT, {
           bubbles: true,
-          detail: JSON.stringify({ url: url, json: json, auth: auth || null })
+          detail: JSON.stringify({ url: url, auth: auth || null }) + "\\n" + text
         }));
       } catch (e) {}
     }
@@ -5383,15 +5484,21 @@ kbd {
           var url = urlOf(arguments[0]);
           var auth = readAuth(arguments[1]);
           if (url && matchUrl(url) && ret && typeof ret.then === "function") {
-            ret.then(function(res) {
-              try {
-                if (!res || !res.ok || typeof res.clone !== "function") return;
-                var ct = "";
-                try { ct = (res.headers && res.headers.get("content-type")) || ""; } catch (e) {}
-                if (ct.indexOf("json") === -1) return;
-                res.clone().json().then(function(j) { emit(url, j, auth); }).catch(function(){});
-              } catch (e) {}
-            }).catch(function(){});
+            if (isNonTweetUrl(url)) {
+              if (auth) emit(url, "", auth);
+            } else {
+              ret.then(function(res) {
+                try {
+                  if (!res || !res.ok || typeof res.clone !== "function") return;
+                  var ct = "";
+                  try { ct = (res.headers && res.headers.get("content-type")) || ""; } catch (e) {}
+                  if (ct.indexOf("json") === -1) return;
+                  res.clone().text().then(function(text) {
+                    if (text) emit(url, text, auth);
+                  }).catch(function(){});
+                } catch (e) {}
+              }).catch(function(){});
+            }
           }
         } catch (e) {}
         return ret;
@@ -5408,14 +5515,14 @@ kbd {
       XHR.send = function() {
         try {
           var url = this.__xmsU;
-          if (url && matchUrl(url)) {
+          if (url && matchUrl(url) && !isNonTweetUrl(url)) {
             this.addEventListener("load", function() {
               try {
                 var rt = this.responseType;
-                if (rt && rt !== "" && rt !== "text" && rt !== "json") return;
+                if (rt && rt !== "" && rt !== "text") return;
                 if (this.status >= 200 && this.status < 300) {
                   var text = this.responseText;
-                  if (text && text.charAt(0) === "{") emit(url, JSON.parse(text), null);
+                  if (text && text.charAt(0) === "{") emit(url, text, null);
                 }
               } catch (e) {}
             });
@@ -5430,17 +5537,21 @@ kbd {
   class NetworkInterceptor {
     compat;
     cache;
+    maxQueueSize;
     active = false;
     interceptedCount = 0;
     endpoints = new Map;
     capturedAuthorization = null;
     onTweetsCaptured;
+    pendingQueue = [];
+    idleScheduled = false;
     setOnTweetsCaptured(callback) {
       this.onTweetsCaptured = callback;
     }
-    constructor(compat, cache) {
+    constructor(compat, cache, maxQueueSize = 32) {
       this.compat = compat;
       this.cache = cache;
+      this.maxQueueSize = Math.max(1, maxQueueSize);
     }
     start() {
       if (this.active)
@@ -5449,10 +5560,37 @@ kbd {
       document.addEventListener(NET_CAPTURE_EVENT, (ev) => {
         try {
           const raw = ev.detail;
-          const detail = typeof raw === "string" ? JSON.parse(raw) : raw;
-          if (!detail || typeof detail !== "object")
+          if (typeof raw === "string") {
+            const nlIdx = raw.indexOf(`
+`);
+            if (nlIdx !== -1) {
+              const meta = JSON.parse(raw.slice(0, nlIdx));
+              if (!meta || typeof meta !== "object" || typeof meta.url !== "string")
+                return;
+              const auth = typeof meta.auth === "string" ? meta.auth : undefined;
+              const endpoint = this.recordRequestMetadata(meta.url, auth);
+              if (isNonTweetEndpoint(meta.url, endpoint))
+                return;
+              this.enqueueRawText(meta.url, raw.slice(nlIdx + 1), endpoint);
+              return;
+            }
+            const detail = JSON.parse(raw);
+            if (!detail || typeof detail !== "object" || typeof detail.url !== "string")
+              return;
+            this.handleCapturedPayload(detail.url, detail.json, typeof detail.auth === "string" ? detail.auth : undefined);
             return;
-          this.handleCapturedPayload(detail.url, detail.json, detail.auth || undefined);
+          }
+          if (raw && typeof raw === "object") {
+            const detail = raw;
+            if (typeof detail.url !== "string")
+              return;
+            const auth = typeof detail.auth === "string" ? detail.auth : undefined;
+            if (typeof detail.text === "string") {
+              this.handleCapturedRawText(detail.url, detail.text, auth);
+            } else {
+              this.handleCapturedPayload(detail.url, detail.json, auth);
+            }
+          }
         } catch {}
       }, true);
       this.installPageHook();
@@ -5518,11 +5656,13 @@ kbd {
         return false;
       }
     }
-    handleCapturedPayload(url, json, auth) {
+    recordRequestMetadata(url, auth) {
       if (auth && auth.startsWith("Bearer ")) {
         this.capturedAuthorization = auth;
       }
-      this.learnEndpointFromUrl(url);
+      return this.learnEndpointFromUrl(url);
+    }
+    ingestParsedTweets(json) {
       const tweets = extractTweetsFromGraphQL(json);
       if (tweets.length > 0) {
         this.cache.putMany(tweets);
@@ -5532,12 +5672,69 @@ kbd {
         } catch {}
       }
     }
+    handleCapturedRawText(url, rawText, auth) {
+      const endpoint = this.recordRequestMetadata(url, auth);
+      return this.enqueueRawText(url, rawText, endpoint);
+    }
+    enqueueRawText(url, rawText, endpoint) {
+      if (!shouldParseRawPayload(url, rawText, endpoint)) {
+        return false;
+      }
+      if (this.pendingQueue.length >= this.maxQueueSize) {
+        this.pendingQueue.shift();
+      }
+      this.pendingQueue.push({ url, rawText });
+      this.scheduleQueueDrain();
+      return true;
+    }
+    scheduleQueueDrain() {
+      if (this.idleScheduled || this.pendingQueue.length === 0)
+        return;
+      this.idleScheduled = true;
+      const run = (deadline) => {
+        this.idleScheduled = false;
+        this.drainQueue(deadline);
+      };
+      const ric = globalThis.requestIdleCallback;
+      if (typeof ric === "function") {
+        ric(run, { timeout: 100 });
+      } else {
+        setTimeout(() => run(), 0);
+      }
+    }
+    drainQueue(deadline) {
+      let processed = 0;
+      while (this.pendingQueue.length > 0) {
+        if (processed > 0) {
+          if (!deadline || typeof deadline.timeRemaining !== "function" || deadline.timeRemaining() <= 4) {
+            break;
+          }
+        }
+        const item = this.pendingQueue.shift();
+        processed++;
+        try {
+          const json = JSON.parse(item.rawText);
+          this.ingestParsedTweets(json);
+        } catch {}
+      }
+      if (this.pendingQueue.length > 0) {
+        this.scheduleQueueDrain();
+      }
+    }
+    handleCapturedPayload(url, json, auth) {
+      this.recordRequestMetadata(url, auth);
+      this.ingestParsedTweets(json);
+    }
     learnEndpointFromUrl(rawUrl) {
       const baseOrigin = typeof location !== "undefined" ? location.origin : "https://x.com";
       const parsed = parseGraphQLEndpoint(rawUrl, baseOrigin);
       if (parsed) {
         this.endpoints.set(parsed.operation, parsed);
       }
+      return parsed;
+    }
+    getPendingCount() {
+      return this.pendingQueue.length;
     }
     getEndpoint(operation) {
       return this.endpoints.get(operation);
