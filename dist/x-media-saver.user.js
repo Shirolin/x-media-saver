@@ -350,11 +350,11 @@
             onProgress({ loaded, total, percent });
           }
         }
-        const blob = new Blob(chunks, {
+        const blob2 = new Blob(chunks, {
           type: contentType.split(";")[0] || "application/octet-stream"
         });
         return {
-          blob,
+          blob: blob2,
           status: res.status,
           contentType,
           lastModified,
@@ -391,14 +391,14 @@
             url,
             headers,
             timeout: 20000,
-            onload: (res) => {
-              const status = Number(res.status ?? 0);
+            onload: (res2) => {
+              const status = Number(res2.status ?? 0);
               if (status < 200 || status >= 300) {
                 reject(new Error(`HTTP ${status}`));
                 return;
               }
               try {
-                resolve(JSON.parse(res.responseText));
+                resolve(JSON.parse(res2.responseText));
               } catch (e) {
                 reject(e);
               }
@@ -1414,6 +1414,28 @@
   }
 
   // src/parser.ts
+  function extractMediaKeyFromUrl(url) {
+    if (!url)
+      return null;
+    try {
+      const u = new URL(url, "https://pbs.twimg.com");
+      const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
+      if (mediaMatch)
+        return mediaMatch[1];
+      const thumbMatch = u.pathname.match(/\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/);
+      if (thumbMatch)
+        return thumbMatch[1];
+      const videoMatch = u.pathname.match(/\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/);
+      if (videoMatch)
+        return videoMatch[1];
+      const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
+      if (bannerMatch)
+        return `banner_${bannerMatch[1]}`;
+      return u.pathname;
+    } catch {
+      return null;
+    }
+  }
   function normalizePhotoUrl(url, size = "orig", forceJpg = false) {
     try {
       const u = new URL(url);
@@ -1422,13 +1444,13 @@
       const extMatch = u.pathname.match(/^(.*\/media\/[^/.:]+)\.(jpg|jpeg|png|webp|avif)(?::[a-z0-9_]+)?$/i);
       if (extMatch) {
         const basePath = extMatch[1];
-        let fmt = extMatch[2].toLowerCase();
-        if (fmt === "jpeg")
-          fmt = "jpg";
-        if (forceJpg && fmt === "webp")
-          fmt = "jpg";
+        let fmt2 = extMatch[2].toLowerCase();
+        if (fmt2 === "jpeg")
+          fmt2 = "jpg";
+        if (forceJpg && fmt2 === "webp")
+          fmt2 = "jpg";
         u.pathname = basePath;
-        u.searchParams.set("format", fmt);
+        u.searchParams.set("format", fmt2);
         u.searchParams.set("name", size);
         return u.toString();
       }
@@ -1497,14 +1519,19 @@
       }
       if (!downloadUrl && !previewUrl)
         continue;
+      const finalDownloadUrl = downloadUrl || previewUrl;
+      const previewMediaKey = previewUrl ? extractMediaKeyFromUrl(previewUrl) : null;
+      const downloadMediaKey = finalDownloadUrl === previewUrl ? previewMediaKey : finalDownloadUrl ? extractMediaKeyFromUrl(finalDownloadUrl) : null;
       result.push({
         mediaId,
         mediaKey,
+        previewMediaKey,
+        downloadMediaKey,
         type: kind,
         index: i + 1,
         typeIndex,
         previewUrl,
-        downloadUrl: downloadUrl || previewUrl,
+        downloadUrl: finalDownloadUrl,
         variants,
         width,
         height,
@@ -1634,16 +1661,16 @@
     const records = [];
     if (!payload || typeof payload !== "object")
       return records;
-    function parseOne(t) {
-      if (!t || typeof t !== "object")
+    function parseOne(t2) {
+      if (!t2 || typeof t2 !== "object")
         return null;
-      const tweetId = String(t.id_str || t.id || "");
+      const tweetId = String(t2.id_str || t2.id || "");
       if (!tweetId)
         return null;
-      const author = String(t.user?.screen_name || "unknown");
-      const authorName = String(t.user?.name || author);
-      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
-      const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
+      const author = String(t2.user?.screen_name || "unknown");
+      const authorName = String(t2.user?.name || author);
+      const authorId = String(t2.user?.id_str || (typeof t2.user?.id === "string" ? t2.user.id : "") || "unknown");
+      const rawMedias = Array.isArray(t2.mediaDetails) ? t2.mediaDetails : Array.isArray(t2.photos) ? t2.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
         media_url_https: p.url,
@@ -1655,10 +1682,10 @@
         author,
         authorName,
         authorId,
-        createdAt: t.created_at ? String(t.created_at) : undefined,
-        fullText: t.text ? String(t.text) : undefined,
+        createdAt: t2.created_at ? String(t2.created_at) : undefined,
+        fullText: t2.text ? String(t2.text) : undefined,
         medias,
-        quotedTweetId: t.quoted_tweet?.id_str ? String(t.quoted_tweet.id_str) : undefined,
+        quotedTweetId: t2.quoted_tweet?.id_str ? String(t2.quoted_tweet.id_str) : undefined,
         cachedAt: Date.now()
       };
     }
@@ -1706,6 +1733,9 @@
       }
       return records.length;
     }
+    peek(tweetId) {
+      return this.map.get(tweetId);
+    }
     get(tweetId) {
       const hit = this.map.get(tweetId);
       if (!hit)
@@ -1733,28 +1763,6 @@
     if (!m)
       return { author: null, tweetId: null };
     return { author: m[1] === "i" ? null : m[1], tweetId: m[2] };
-  }
-  function extractMediaKeyFromUrl(url) {
-    if (!url)
-      return null;
-    try {
-      const u = new URL(url, "https://pbs.twimg.com");
-      const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
-      if (mediaMatch)
-        return mediaMatch[1];
-      const thumbMatch = u.pathname.match(/\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/);
-      if (thumbMatch)
-        return thumbMatch[1];
-      const videoMatch = u.pathname.match(/\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/);
-      if (videoMatch)
-        return videoMatch[1];
-      const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
-      if (bannerMatch)
-        return `banner_${bannerMatch[1]}`;
-      return u.pathname;
-    } catch {
-      return null;
-    }
   }
   function isVideoPosterUrl(url) {
     if (!url)
@@ -1860,12 +1868,12 @@
     if (directAnchor) {
       const info = extractStatusInfoFromUrl(directAnchor.getAttribute("href") || directAnchor.href);
       if (info.tweetId) {
-        const article = innerElem.closest('article, [data-testid="tweet"]');
+        const article2 = innerElem.closest('article, [data-testid="tweet"]');
         return {
           tweetId: info.tweetId,
           author: info.author,
           url: directAnchor.href,
-          tweetElement: article,
+          tweetElement: article2,
           isQuoted: Boolean(embeddedQuote)
         };
       }
@@ -2094,7 +2102,7 @@
       if (posterUrl) {
         const posterKey = extractMediaKeyFromUrl(posterUrl);
         if (posterKey) {
-          const byMediaId = videos.find((m) => m.mediaId === posterKey || extractMediaKeyFromUrl(m.previewUrl) === posterKey);
+          const byMediaId = videos.find((m) => m.mediaId === posterKey || (m.previewMediaKey !== undefined ? m.previewMediaKey : extractMediaKeyFromUrl(m.previewUrl)) === posterKey);
           if (byMediaId)
             return byMediaId;
         }
@@ -3687,6 +3695,8 @@ kbd {
     processedArticles = new WeakSet;
     processedLinks = new WeakSet;
     buttonMeta = new WeakMap;
+    buttonsByTweetId = new Map;
+    unresolvedButtons = new Set;
     articleVideoCounters = new WeakMap;
     lastCleanedTitle = "";
     lastMediaFilterKey = "";
@@ -3752,6 +3762,8 @@ kbd {
       this.observer = null;
       this.styleEl?.remove();
       this.styleEl = null;
+      this.buttonsByTweetId.clear();
+      this.unresolvedButtons.clear();
     }
     applySettingsToDocument() {
       const s = this.getSettings();
@@ -3779,6 +3791,8 @@ kbd {
     }
     resyncMediaTypeButtons() {
       const settings = this.getSettings();
+      this.buttonsByTweetId.clear();
+      this.unresolvedButtons.clear();
       const buttons = document.querySelectorAll(".xms-btn");
       for (let i = 0;i < buttons.length; i++) {
         const btn = buttons[i];
@@ -3786,6 +3800,8 @@ kbd {
         const kind = meta?.kind ?? btn.dataset.kind;
         if (!kind || !isMediaKindEnabled(settings, kind)) {
           btn.remove();
+        } else if (meta && btn.isConnected) {
+          this.indexButton(btn, meta);
         }
       }
       document.querySelectorAll(".xms-save-all-btn").forEach((el) => el.remove());
@@ -3895,29 +3911,80 @@ kbd {
       }
       return null;
     }
-    findCachedMedia(tweetId, mediaKey, url) {
-      if (!tweetId)
-        return null;
-      const record = this.cache.get(tweetId);
+    indexButton(btn, meta) {
+      if (meta.kind === "banner" || meta.kind === "multi")
+        return;
+      if (meta.tweetId) {
+        let bucket = this.buttonsByTweetId.get(meta.tweetId);
+        if (!bucket) {
+          bucket = new Set;
+          this.buttonsByTweetId.set(meta.tweetId, bucket);
+        }
+        bucket.add(btn);
+        this.unresolvedButtons.delete(btn);
+      } else {
+        this.unresolvedButtons.add(btn);
+      }
+    }
+    unindexButton(btn, tweetIdHint) {
+      this.unresolvedButtons.delete(btn);
+      const tweetId = tweetIdHint ?? this.buttonMeta.get(btn)?.tweetId;
+      if (tweetId) {
+        const bucket = this.buttonsByTweetId.get(tweetId);
+        if (bucket) {
+          bucket.delete(btn);
+          if (bucket.size === 0) {
+            this.buttonsByTweetId.delete(tweetId);
+          }
+        }
+      }
+    }
+    getPreviewMediaKey(media) {
+      if (media.previewMediaKey !== undefined)
+        return media.previewMediaKey;
+      const key = extractMediaKeyFromUrl(media.previewUrl);
+      media.previewMediaKey = key;
+      return key;
+    }
+    getDownloadMediaKey(media) {
+      if (media.downloadMediaKey !== undefined)
+        return media.downloadMediaKey;
+      const key = media.downloadUrl === media.previewUrl ? this.getPreviewMediaKey(media) : extractMediaKeyFromUrl(media.downloadUrl);
+      media.downloadMediaKey = key;
+      return key;
+    }
+    findCachedMediaInRecord(record, mediaKey, url) {
       if (!record || record.medias.length === 0)
         return null;
       const key = mediaKey || extractMediaKeyFromUrl(url);
       if (key) {
-        const byKey = record.medias.find((m) => m.mediaId === key || m.mediaKey === key || extractMediaKeyFromUrl(m.previewUrl) === key || extractMediaKeyFromUrl(m.downloadUrl) === key);
-        if (byKey)
-          return byKey;
+        for (let i = 0;i < record.medias.length; i++) {
+          const m = record.medias[i];
+          if (m.mediaId === key || m.mediaKey === key || this.getPreviewMediaKey(m) === key || this.getDownloadMediaKey(m) === key) {
+            return m;
+          }
+        }
       }
       const clean = url ? url.split("?")[0] : "";
       if (clean) {
-        const byUrl = record.medias.find((m) => {
+        for (let i = 0;i < record.medias.length; i++) {
+          const m = record.medias[i];
           const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
           const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
-          return preview === clean || download === clean;
-        });
-        if (byUrl)
-          return byUrl;
+          if (preview === clean || download === clean) {
+            return m;
+          }
+        }
       }
       return null;
+    }
+    findCachedMedia(tweetId, mediaKey, url, record) {
+      if (record) {
+        return this.findCachedMediaInRecord(record, mediaKey, url);
+      }
+      if (!tweetId)
+        return null;
+      return this.findCachedMediaInRecord(this.cache.peek(tweetId), mediaKey, url);
     }
     hasGifIndicator(video, container) {
       const ownLabel = (video.getAttribute("aria-label") || "").toUpperCase();
@@ -3929,38 +3996,128 @@ kbd {
       const posterAlt = (container.querySelector("img")?.getAttribute("alt") || "").toUpperCase();
       return /\bGIF\b/.test(posterAlt);
     }
-    refreshButtonsFromCache() {
-      const buttons = document.querySelectorAll(".xms-btn");
+    reconcileButton(btn, meta, record) {
+      const cached = this.findCachedMedia(meta.tweetId, meta.mediaKey, meta.url, record);
+      if (!cached)
+        return;
+      const nextKind = cached.type;
+      if (nextKind === meta.kind) {
+        if (!meta.url && cached.previewUrl)
+          meta.url = cached.previewUrl;
+        if (!meta.mediaKey && cached.previewUrl) {
+          meta.mediaKey = this.getPreviewMediaKey(cached);
+        }
+        return;
+      }
+      const container = btn.parentElement;
+      if (!container)
+        return;
+      const nextMeta = {
+        ...meta,
+        kind: nextKind,
+        url: meta.url || cached.previewUrl,
+        mediaKey: meta.mediaKey || this.getPreviewMediaKey(cached),
+        videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
+      };
+      const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+      this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+    }
+    reconcileBucket(tweetId, record) {
+      const bucket = this.buttonsByTweetId.get(tweetId);
+      if (!bucket || bucket.size === 0)
+        return;
+      const buttons = Array.from(bucket);
       for (let i = 0;i < buttons.length; i++) {
         const btn = buttons[i];
-        const meta = this.buttonMeta.get(btn);
-        if (!meta || meta.kind === "banner" || meta.kind === "multi")
-          continue;
-        const ctx = resolveDomTweetContext(btn);
-        const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
-        if (!cached)
-          continue;
-        const nextKind = cached.type;
-        if (nextKind === meta.kind) {
-          if (!meta.url && cached.previewUrl)
-            meta.url = cached.previewUrl;
-          if (!meta.mediaKey && cached.previewUrl)
-            meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
+        if (!btn.isConnected) {
+          bucket.delete(btn);
           continue;
         }
-        const container = btn.parentElement;
-        if (!container)
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+          bucket.delete(btn);
           continue;
-        const nextMeta = {
-          ...meta,
-          kind: nextKind,
-          url: meta.url || cached.previewUrl,
-          mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
-          videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
-        };
-        const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
-        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+        }
+        this.reconcileButton(btn, meta, record);
       }
+      if (bucket.size === 0) {
+        this.buttonsByTweetId.delete(tweetId);
+      }
+    }
+    reconcileUnresolvedButtons(batchById) {
+      if (this.unresolvedButtons.size === 0)
+        return;
+      const buttons = Array.from(this.unresolvedButtons);
+      for (let i = 0;i < buttons.length; i++) {
+        const btn = buttons[i];
+        if (!btn.isConnected) {
+          this.unresolvedButtons.delete(btn);
+          continue;
+        }
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+          this.unresolvedButtons.delete(btn);
+          continue;
+        }
+        const ctx = resolveDomTweetContext(btn);
+        if (!ctx.tweetId)
+          continue;
+        meta.tweetId = ctx.tweetId;
+        if (ctx.author) {
+          meta.author = ctx.author;
+        }
+        this.indexButton(btn, meta);
+        const batchRecord = batchById?.get(ctx.tweetId);
+        const cachedRecord = this.cache.peek(ctx.tweetId);
+        const record = cachedRecord && (!batchRecord || cachedRecord.medias.length > batchRecord.medias.length) ? cachedRecord : batchRecord ?? cachedRecord;
+        if (record && record.medias.length > 0) {
+          this.reconcileButton(btn, meta, record);
+        }
+      }
+    }
+    refreshButtonsFromCache(capturedTweets) {
+      if (capturedTweets !== undefined) {
+        let batchById;
+        if (this.unresolvedButtons.size > 0 && capturedTweets.length > 0) {
+          batchById = new Map;
+        }
+        for (let i = 0;i < capturedTweets.length; i++) {
+          const tweet = capturedTweets[i];
+          if (!tweet || tweet.medias.length === 0)
+            continue;
+          if (batchById) {
+            const prev = batchById.get(tweet.tweetId);
+            if (!prev || tweet.medias.length >= prev.medias.length) {
+              batchById.set(tweet.tweetId, tweet);
+            }
+          }
+          if (!this.buttonsByTweetId.has(tweet.tweetId))
+            continue;
+          const cachedRecord = this.cache.peek(tweet.tweetId);
+          const record = cachedRecord && cachedRecord.medias.length > tweet.medias.length ? cachedRecord : tweet;
+          this.reconcileBucket(tweet.tweetId, record);
+        }
+        this.reconcileUnresolvedButtons(batchById);
+        return;
+      }
+      const entries = Array.from(this.buttonsByTweetId.entries());
+      for (let i = 0;i < entries.length; i++) {
+        const [tweetId, bucket] = entries[i];
+        const record = this.cache.peek(tweetId);
+        if (!record || record.medias.length === 0) {
+          for (const btn of Array.from(bucket)) {
+            if (!btn.isConnected) {
+              bucket.delete(btn);
+            }
+          }
+          if (bucket.size === 0) {
+            this.buttonsByTweetId.delete(tweetId);
+          }
+          continue;
+        }
+        this.reconcileBucket(tweetId, record);
+      }
+      this.reconcileUnresolvedButtons();
     }
     findMediaContainer(elem) {
       const tweetPhoto = elem.closest('[data-testid="tweetPhoto"]');
@@ -4036,6 +4193,7 @@ kbd {
             return;
           }
         }
+        this.unindexButton(existing);
         existing.remove();
       }
       const videoIndex = this.getNextVideoIndex(ctx.tweetElement, ctx.tweetId);
@@ -4126,6 +4284,7 @@ kbd {
         if (prevMeta && prevMeta.mediaKey === meta.mediaKey && prevMeta.kind === meta.kind) {
           return prevBtn;
         }
+        this.unindexButton(prevBtn);
         prevBtn.remove();
       }
       const btn = document.createElement("button");
@@ -4144,6 +4303,7 @@ kbd {
       btn.style.setProperty("--xms-progress", "0");
       btn.dataset.state = initialState;
       this.buttonMeta.set(btn, meta);
+      this.indexButton(btn, meta);
       container.appendChild(btn);
       return btn;
     }
@@ -4310,11 +4470,15 @@ kbd {
         return;
       const locale = resolveLocale(this.getSettings().locale);
       if (!meta.tweetId || !meta.author) {
+        const hadTweetId = Boolean(meta.tweetId);
         const freshCtx = resolveDomTweetContext(btn);
         if (freshCtx.tweetId)
           meta.tweetId = freshCtx.tweetId;
         if (freshCtx.author)
           meta.author = freshCtx.author;
+        if (!hadTweetId && meta.tweetId) {
+          this.indexButton(btn, meta);
+        }
       }
       if (meta.kind === "multi") {
         await this.handleMultiMediaThumbClick(btn, meta);
@@ -4336,7 +4500,7 @@ kbd {
           });
         } else {
           const cachedTweet = meta.tweetId ? this.cache.get(meta.tweetId) : undefined;
-          const matchedPhoto = cachedTweet?.medias.find((m) => extractMediaKeyFromUrl(m.previewUrl) === meta.mediaKey || extractMediaKeyFromUrl(m.downloadUrl) === meta.mediaKey);
+          const matchedPhoto = cachedTweet?.medias.find((m) => this.getPreviewMediaKey(m) === meta.mediaKey || this.getDownloadMediaKey(m) === meta.mediaKey);
           outcome = await this.downloader.downloadPhoto({
             kind: meta.kind,
             tweetId: meta.tweetId || "0",
@@ -4809,16 +4973,16 @@ kbd {
         for (const candidate of candidates) {
           try {
             if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload && !wantsTranscode) {
-              const mediaName = extractMediaNameFromUrl(candidate.url);
-              const ext = extensionFromMimeOrUrl(null, candidate.url);
-              const filename = renderFilename(settings.filenameTemplate, {
+              const mediaName2 = extractMediaNameFromUrl(candidate.url);
+              const ext2 = extensionFromMimeOrUrl(null, candidate.url);
+              const filename2 = renderFilename(settings.filenameTemplate, {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
                 authorId: req.authorId,
                 tweetId: req.tweetId,
-                mediaId: req.mediaId || mediaName,
-                mediaName,
+                mediaId: req.mediaId || mediaName2,
+                mediaName: mediaName2,
                 index: req.index ?? 1,
                 type: req.kind,
                 date: req.createdAt || new Date,
@@ -4826,15 +4990,15 @@ kbd {
                 width: req.width,
                 height: req.height,
                 isSample: candidate.isSample,
-                ext
+                ext: ext2
               });
-              await this.compat.saveViaGmDownload(candidate.url, filename, settings.gmDownloadSaveAs, req.onProgress);
-              const key = extractMediaKeyFromUrl(candidate.url) || mediaName;
+              await this.compat.saveViaGmDownload(candidate.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
+              const key2 = extractMediaKeyFromUrl(candidate.url) || mediaName2;
               if (!candidate.isSample) {
-                this.history.markImage(key, req.tweetId);
+                this.history.markImage(key2, req.tweetId);
               }
               return {
-                filename,
+                filename: filename2,
                 finalUrl: candidate.url,
                 isSample: candidate.isSample,
                 bytes: 0
@@ -4949,8 +5113,8 @@ kbd {
         const mediaName = extractMediaNameFromUrl(req.url);
         const historyKey = req.typeIndex && req.typeIndex > 0 ? `${req.tweetId}-${req.typeIndex}` : req.tweetId;
         if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload) {
-          const ext = extensionFromMimeOrUrl("video/mp4", req.url);
-          const filename = renderFilename(settings.filenameTemplate, {
+          const ext2 = extensionFromMimeOrUrl("video/mp4", req.url);
+          const filename2 = renderFilename(settings.filenameTemplate, {
             site: "x",
             author: req.author,
             authorName: req.authorName,
@@ -4962,11 +5126,11 @@ kbd {
             type: req.kind,
             date: req.createdAt || new Date,
             timezone: settings.dateTimezone,
-            ext
+            ext: ext2
           });
-          await this.compat.saveViaGmDownload(req.url, filename, settings.gmDownloadSaveAs, req.onProgress);
+          await this.compat.saveViaGmDownload(req.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
           this.history.markVideo(historyKey, req.tweetId);
-          return { filename, finalUrl: req.url, isSample: false, bytes: 0 };
+          return { filename: filename2, finalUrl: req.url, isSample: false, bytes: 0 };
         }
         const result = await this.fetchWithRetry(req.url, req.onProgress, 2);
         const ext = extensionFromMimeOrUrl(result.contentType || "video/mp4", req.url);
@@ -6557,7 +6721,7 @@ kbd {
         ui: this.ui,
         getSettings: () => this.settings
       });
-      this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
+      this.interceptor.setOnTweetsCaptured((tweets) => this.domEngine?.refreshButtonsFromCache(tweets));
       this.domEngine.start();
       const locale = resolveLocale(this.settings.locale);
       this.compat.registerMenuCommand(t(locale, "menuOpenSettings"), () => {

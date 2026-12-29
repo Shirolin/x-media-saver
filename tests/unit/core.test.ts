@@ -418,6 +418,43 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     assert.ok(cache.get("1"));
     assert.ok(cache.get("3"));
   });
+
+  it("reads TweetCache.peek without mutating LRU eviction order and precomputes media keys", () => {
+    const cache = new TweetCache(2);
+    const [rec1] = extractTweetsFromGraphQL({
+      data: {
+        tweetResult: {
+          result: {
+            __typename: "Tweet",
+            rest_id: "1001",
+            core: { user_results: { result: { legacy: { screen_name: "alice", name: "Alice" } } } },
+            legacy: {
+              extended_entities: {
+                media: [
+                  {
+                    id_str: "m1",
+                    type: "photo",
+                    media_url_https: "https://pbs.twimg.com/media/PRECOMP_KEY_1.jpg",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    });
+    assert.equal(rec1.medias[0].previewMediaKey, "PRECOMP_KEY_1");
+    assert.equal(rec1.medias[0].downloadMediaKey, "PRECOMP_KEY_1");
+
+    cache.put(rec1);
+    cache.put({ tweetId: "1002", author: "bob", authorName: "Bob", medias: [], cachedAt: 2 });
+    // peek("1001") must NOT refresh "1001" as most-recently-used
+    assert.equal(cache.peek("1001")?.tweetId, "1001");
+    cache.put({ tweetId: "1003", author: "carol", authorName: "Carol", medias: [], cachedAt: 3 });
+    assert.equal(cache.peek("1001"), undefined, "peek must not mutate LRU order");
+    assert.equal(cache.peek("1002")?.tweetId, "1002");
+    assert.equal(cache.peek("1003")?.tweetId, "1003");
+  });
 });
 
 describe("media resolver helpers", () => {
