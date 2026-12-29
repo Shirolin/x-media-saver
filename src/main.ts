@@ -198,6 +198,7 @@ class XMediaSaverApp {
       id: "hist-export",
       kind: "success",
       title: t(locale, "toastHistoryExported"),
+      inModal: true,
     });
   }
 
@@ -211,6 +212,7 @@ class XMediaSaverApp {
           id: "hist-import",
           kind: "success",
           title: t(locale, "toastHistoryImported"),
+          inModal: true,
         });
       } else {
         await this.history.mergeFromJson(json);
@@ -218,6 +220,7 @@ class XMediaSaverApp {
           id: "hist-merge",
           kind: "success",
           title: t(locale, "toastHistoryMerged"),
+          inModal: true,
         });
       }
     } catch {
@@ -225,6 +228,7 @@ class XMediaSaverApp {
         id: "hist-err",
         kind: "error",
         title: t(locale, "toastInvalidFile"),
+        inModal: true,
       });
     }
   }
@@ -236,6 +240,7 @@ class XMediaSaverApp {
       id: "hist-clear",
       kind: "info",
       title: t(locale, "toastHistoryCleared"),
+      inModal: true,
     });
   }
 }

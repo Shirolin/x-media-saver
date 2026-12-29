@@ -2935,7 +2935,10 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .modal-toast-region:empty {
-  display: none;
+  height: 0;
+  padding: 0;
+  border-top-width: 0;
+  overflow: hidden;
 }
 
 .modal-toast-region .toast {
@@ -6796,6 +6799,11 @@ kbd {
     updateToastEl(el, toast, inModal) {
       el.dataset.kind = toast.kind;
       el.dataset.interactive = toast.retry ? "true" : "false";
+      if (toast.kind === "error") {
+        el.setAttribute("role", "alert");
+      } else {
+        el.removeAttribute("role");
+      }
       el.innerHTML = "";
       const row = document.createElement("div");
       row.className = "toast-row";
@@ -7779,7 +7787,8 @@ kbd {
       this.ui.showToast({
         id: "hist-export",
         kind: "success",
-        title: t(locale, "toastHistoryExported")
+        title: t(locale, "toastHistoryExported"),
+        inModal: true
       });
     }
     async importHistory(file, mode) {
@@ -7791,21 +7800,24 @@ kbd {
           this.ui.showToast({
             id: "hist-import",
             kind: "success",
-            title: t(locale, "toastHistoryImported")
+            title: t(locale, "toastHistoryImported"),
+            inModal: true
           });
         } else {
           await this.history.mergeFromJson(json);
           this.ui.showToast({
             id: "hist-merge",
             kind: "success",
-            title: t(locale, "toastHistoryMerged")
+            title: t(locale, "toastHistoryMerged"),
+            inModal: true
           });
         }
       } catch {
         this.ui.showToast({
           id: "hist-err",
           kind: "error",
-          title: t(locale, "toastInvalidFile")
+          title: t(locale, "toastInvalidFile"),
+          inModal: true
         });
       }
     }
@@ -7815,7 +7827,8 @@ kbd {
       this.ui.showToast({
         id: "hist-clear",
         kind: "info",
-        title: t(locale, "toastHistoryCleared")
+        title: t(locale, "toastHistoryCleared"),
+        inModal: true
       });
     }
   }

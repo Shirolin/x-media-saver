@@ -472,6 +472,11 @@ export class UiController {
   private updateToastEl(el: HTMLElement, toast: ToastMessage, inModal: boolean): void {
     el.dataset.kind = toast.kind;
     el.dataset.interactive = toast.retry ? "true" : "false";
+    if (toast.kind === "error") {
+      el.setAttribute("role", "alert");
+    } else {
+      el.removeAttribute("role");
+    }
     el.innerHTML = "";
 
     const row = document.createElement("div");

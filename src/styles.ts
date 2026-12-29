@@ -697,7 +697,10 @@ export function getShadowStyles(): string {
 }
 
 .modal-toast-region:empty {
-  display: none;
+  height: 0;
+  padding: 0;
+  border-top-width: 0;
+  overflow: hidden;
 }
 
 .modal-toast-region .toast {
