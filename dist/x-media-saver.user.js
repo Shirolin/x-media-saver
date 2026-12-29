@@ -350,11 +350,11 @@
             onProgress({ loaded, total, percent });
           }
         }
-        const blob = new Blob(chunks, {
+        const blob2 = new Blob(chunks, {
           type: contentType.split(";")[0] || "application/octet-stream"
         });
         return {
-          blob,
+          blob: blob2,
           status: res.status,
           contentType,
           lastModified,
@@ -391,14 +391,14 @@
             url,
             headers,
             timeout: 20000,
-            onload: (res) => {
-              const status = Number(res.status ?? 0);
+            onload: (res2) => {
+              const status = Number(res2.status ?? 0);
               if (status < 200 || status >= 300) {
                 reject(new Error(`HTTP ${status}`));
                 return;
               }
               try {
-                resolve(JSON.parse(res.responseText));
+                resolve(JSON.parse(res2.responseText));
               } catch (e) {
                 reject(e);
               }
@@ -546,6 +546,18 @@
       return settings.enableGifs;
     return settings.enablePhotos || settings.enableVideos || settings.enableGifs;
   }
+  var LIGHTBOX_SHORTCUT_VALUES = [
+    "s",
+    "alt+shift+s",
+    "ctrl+shift+s",
+    "off"
+  ];
+  function normalizeLightboxShortcut(value, fallback = "s") {
+    if (typeof value === "string" && LIGHTBOX_SHORTCUT_VALUES.includes(value)) {
+      return value;
+    }
+    return fallback;
+  }
   var DEFAULT_SETTINGS = {
     theme: "auto",
     locale: "auto",
@@ -562,6 +574,7 @@
     showMediaTypeBadge: true,
     shiftClickCopiesUrl: true,
     rightClickCopiesUrl: false,
+    lightboxShortcut: "s",
     filenameTemplate: FILENAME_PRESETS[0].template,
     dateTimezone: "utc",
     imageFormat: "original",
@@ -657,6 +670,15 @@
     shortcutLightbox: "灯箱里保存当前这张",
     shortcutShiftClick: "复制直链",
     shortcutClick: "点击",
+    shortcutShiftKeyOrClick: "点击 / Enter",
+    lightboxShortcut: "灯箱快捷保存键",
+    shortcutOptionS: "S（单键，仅灯箱）",
+    shortcutOptionAltShiftS: "Alt+Shift+S",
+    shortcutOptionCtrlShiftS: "Ctrl+Shift+S",
+    shortcutOptionOff: "关闭",
+    shortcutOffBadge: "已关闭",
+    fabActiveDownloads: "打开设置（{count} 个下载任务进行中）",
+    dismissNotification: "关闭通知",
     shortcutFabHidden: "悬浮设置按钮已关闭。按 Alt+S 可再打开。",
     showFabAgain: "重新显示设置按钮",
     importReplaceConfirm: "再点一次确认覆盖",
@@ -771,6 +793,10 @@
     btnDownloadAll: "保存该推文全部媒体",
     btnDownloadedBefore: "曾经保存过，点击重新下载",
     btnDownloadedNow: "刚刚已保存",
+    btnQueued: "排队下载中",
+    btnDownloading: "正在下载",
+    btnDownloadWarning: "已降级保存",
+    btnDownloadError: "下载失败，点击重试",
     toastCopied: "已复制",
     toastCopyFailed: "复制直链失败",
     toastSaved: "已保存",
@@ -806,6 +832,15 @@
     shortcutLightbox: "Save the current lightbox item",
     shortcutShiftClick: "Copy direct URL",
     shortcutClick: "Click",
+    shortcutShiftKeyOrClick: "Click / Enter",
+    lightboxShortcut: "Lightbox save shortcut",
+    shortcutOptionS: "S (single key, lightbox only)",
+    shortcutOptionAltShiftS: "Alt+Shift+S",
+    shortcutOptionCtrlShiftS: "Ctrl+Shift+S",
+    shortcutOptionOff: "Off",
+    shortcutOffBadge: "Off",
+    fabActiveDownloads: "Open settings ({count} active downloads)",
+    dismissNotification: "Dismiss notification",
     shortcutFabHidden: "Floating settings button is off. Press Alt+S to open settings.",
     showFabAgain: "Show the settings button again",
     importReplaceConfirm: "Click again to replace",
@@ -920,6 +955,10 @@
     btnDownloadAll: "Save all media in this post",
     btnDownloadedBefore: "Saved before (click to download again)",
     btnDownloadedNow: "Saved just now",
+    btnQueued: "Queued for download",
+    btnDownloading: "Downloading",
+    btnDownloadWarning: "Saved with fallback resolution",
+    btnDownloadError: "Download failed, click to retry",
     toastCopied: "Copied",
     toastCopyFailed: "Failed to copy URL",
     toastSaved: "Saved",
@@ -955,6 +994,15 @@
     shortcutLightbox: "ライトボックスの表示中の1枚を保存",
     shortcutShiftClick: "直リンクをコピー",
     shortcutClick: "クリック",
+    shortcutShiftKeyOrClick: "クリック / Enter",
+    lightboxShortcut: "ライトボックス保存ショートカット",
+    shortcutOptionS: "S（単一キー、ライトボックスのみ）",
+    shortcutOptionAltShiftS: "Alt+Shift+S",
+    shortcutOptionCtrlShiftS: "Ctrl+Shift+S",
+    shortcutOptionOff: "オフ",
+    shortcutOffBadge: "オフ",
+    fabActiveDownloads: "設定を開く（ダウンロード中 {count} 件）",
+    dismissNotification: "通知を閉じる",
     shortcutFabHidden: "設定ボタンを非表示にしています。Alt+S で開けます。",
     showFabAgain: "設定ボタンを再表示",
     importReplaceConfirm: "もう一度クリックで上書き",
@@ -1069,6 +1117,10 @@
     btnDownloadAll: "この投稿の全メディアを保存",
     btnDownloadedBefore: "保存済み（クリックで再保存）",
     btnDownloadedNow: "保存完了",
+    btnQueued: "ダウンロード待機中",
+    btnDownloading: "ダウンロード中",
+    btnDownloadWarning: "代替画質で保存済み",
+    btnDownloadError: "ダウンロード失敗、クリックで再試行",
     toastCopied: "コピーしました",
     toastCopyFailed: "コピーに失敗しました",
     toastSaved: "保存完了",
@@ -1104,6 +1156,15 @@
     shortcutLightbox: "燈箱裡儲存目前這張",
     shortcutShiftClick: "複製直連",
     shortcutClick: "點選",
+    shortcutShiftKeyOrClick: "點選 / Enter",
+    lightboxShortcut: "燈箱快捷儲存鍵",
+    shortcutOptionS: "S（單鍵，僅燈箱）",
+    shortcutOptionAltShiftS: "Alt+Shift+S",
+    shortcutOptionCtrlShiftS: "Ctrl+Shift+S",
+    shortcutOptionOff: "關閉",
+    shortcutOffBadge: "已關閉",
+    fabActiveDownloads: "開啟設定（{count} 個下載任務進行中）",
+    dismissNotification: "關閉通知",
     shortcutFabHidden: "懸浮設定按鈕已關閉。按 Alt+S 可再開啟。",
     showFabAgain: "重新顯示設定按鈕",
     importReplaceConfirm: "再點一次確認覆蓋",
@@ -1218,6 +1279,10 @@
     btnDownloadAll: "儲存該推文全部媒體",
     btnDownloadedBefore: "曾經儲存過，點選重新下載",
     btnDownloadedNow: "剛剛已儲存",
+    btnQueued: "排隊下載中",
+    btnDownloading: "正在下載",
+    btnDownloadWarning: "已降級儲存",
+    btnDownloadError: "下載失敗，點選重試",
     toastCopied: "已複製",
     toastCopyFailed: "複製直連失敗",
     toastSaved: "已儲存",
@@ -1253,6 +1318,15 @@
     shortcutLightbox: "라이트박스에서 지금 보는 항목 저장",
     shortcutShiftClick: "직링크 복사",
     shortcutClick: "클릭",
+    shortcutShiftKeyOrClick: "클릭 / Enter",
+    lightboxShortcut: "라이트박스 저장 단축키",
+    shortcutOptionS: "S (단일 키, 라이트박스 전용)",
+    shortcutOptionAltShiftS: "Alt+Shift+S",
+    shortcutOptionCtrlShiftS: "Ctrl+Shift+S",
+    shortcutOptionOff: "끄기",
+    shortcutOffBadge: "꺼짐",
+    fabActiveDownloads: "설정 열기 (진행 중인 다운로드 {count}개)",
+    dismissNotification: "알림 닫기",
     shortcutFabHidden: "설정 버튼이 꺼져 있습니다. Alt+S로 다시 열 수 있습니다.",
     showFabAgain: "설정 버튼 다시 보이기",
     importReplaceConfirm: "한 번 더 눌러 덮어쓰기",
@@ -1367,6 +1441,10 @@
     btnDownloadAll: "이 게시물의 모든 미디어 저장",
     btnDownloadedBefore: "예전에 저장됨 (클릭하면 다시 다운로드)",
     btnDownloadedNow: "방금 저장됨",
+    btnQueued: "다운로드 대기 중",
+    btnDownloading: "다운로드 중",
+    btnDownloadWarning: "대체 화질로 저장됨",
+    btnDownloadError: "다운로드 실패, 클릭하여 다시 시도",
     toastCopied: "복사됨",
     toastCopyFailed: "직링크 복사에 실패했습니다",
     toastSaved: "저장됨",
@@ -1422,13 +1500,13 @@
       const extMatch = u.pathname.match(/^(.*\/media\/[^/.:]+)\.(jpg|jpeg|png|webp|avif)(?::[a-z0-9_]+)?$/i);
       if (extMatch) {
         const basePath = extMatch[1];
-        let fmt = extMatch[2].toLowerCase();
-        if (fmt === "jpeg")
-          fmt = "jpg";
-        if (forceJpg && fmt === "webp")
-          fmt = "jpg";
+        let fmt2 = extMatch[2].toLowerCase();
+        if (fmt2 === "jpeg")
+          fmt2 = "jpg";
+        if (forceJpg && fmt2 === "webp")
+          fmt2 = "jpg";
         u.pathname = basePath;
-        u.searchParams.set("format", fmt);
+        u.searchParams.set("format", fmt2);
         u.searchParams.set("name", size);
         return u.toString();
       }
@@ -1634,16 +1712,16 @@
     const records = [];
     if (!payload || typeof payload !== "object")
       return records;
-    function parseOne(t) {
-      if (!t || typeof t !== "object")
+    function parseOne(t2) {
+      if (!t2 || typeof t2 !== "object")
         return null;
-      const tweetId = String(t.id_str || t.id || "");
+      const tweetId = String(t2.id_str || t2.id || "");
       if (!tweetId)
         return null;
-      const author = String(t.user?.screen_name || "unknown");
-      const authorName = String(t.user?.name || author);
-      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
-      const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
+      const author = String(t2.user?.screen_name || "unknown");
+      const authorName = String(t2.user?.name || author);
+      const authorId = String(t2.user?.id_str || (typeof t2.user?.id === "string" ? t2.user.id : "") || "unknown");
+      const rawMedias = Array.isArray(t2.mediaDetails) ? t2.mediaDetails : Array.isArray(t2.photos) ? t2.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
         media_url_https: p.url,
@@ -1655,10 +1733,10 @@
         author,
         authorName,
         authorId,
-        createdAt: t.created_at ? String(t.created_at) : undefined,
-        fullText: t.text ? String(t.text) : undefined,
+        createdAt: t2.created_at ? String(t2.created_at) : undefined,
+        fullText: t2.text ? String(t2.text) : undefined,
         medias,
-        quotedTweetId: t.quoted_tweet?.id_str ? String(t.quoted_tweet.id_str) : undefined,
+        quotedTweetId: t2.quoted_tweet?.id_str ? String(t2.quoted_tweet.id_str) : undefined,
         cachedAt: Date.now()
       };
     }
@@ -1860,12 +1938,12 @@
     if (directAnchor) {
       const info = extractStatusInfoFromUrl(directAnchor.getAttribute("href") || directAnchor.href);
       if (info.tweetId) {
-        const article = innerElem.closest('article, [data-testid="tweet"]');
+        const article2 = innerElem.closest('article, [data-testid="tweet"]');
         return {
           tweetId: info.tweetId,
           author: info.author,
           url: directAnchor.href,
-          tweetElement: article,
+          tweetElement: article2,
           isQuoted: Boolean(embeddedQuote)
         };
       }
@@ -2126,6 +2204,23 @@ html[data-xms-size="compact"] {
   --xms-btn-size: 28px;
 }
 
+[data-xms-anchor-parent="true"] {
+  position: relative;
+}
+
+.xms-anchor-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.xms-anchor-overlay > .xms-btn {
+  pointer-events: auto;
+}
+
 .xms-btn {
   all: initial;
   box-sizing: border-box;
@@ -2200,6 +2295,7 @@ html[data-xms-corner="bottom-left"] .xms-btn {
 article:hover .xms-btn,
 li:hover .xms-btn,
 [data-xms-wrapper="true"]:hover > .xms-btn,
+[data-xms-wrapper="true"]:hover > .xms-anchor-overlay > .xms-btn,
 [data-href*="/status/"]:hover .xms-btn,
 .xms-btn:hover,
 .xms-btn:focus-visible {
@@ -2445,6 +2541,10 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .root {
@@ -2719,6 +2819,67 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.toast-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.root[data-theme="light"] .toast-close:hover {
+  background: rgba(15, 20, 25, 0.08);
+}
+
+.toast-close:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toast-close svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.modal-toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-toast-region:empty {
+  display: none;
+}
+
+.modal-toast-region .toast {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* Modal Backdrop & Shell */
@@ -3667,6 +3828,63 @@ kbd {
   }
 
   // src/dom-engine.ts
+  var EDITABLE_ROLES = new Set(["textbox", "combobox", "searchbox"]);
+  function isEditableElement(node) {
+    if (!node || typeof node !== "object")
+      return false;
+    const el = node;
+    const tag = typeof el.tagName === "string" ? el.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT")
+      return true;
+    if (el.isContentEditable)
+      return true;
+    if (typeof el.getAttribute === "function") {
+      const ce = el.getAttribute("contenteditable");
+      if (ce === "" || ce === "true" || ce === "plaintext-only")
+        return true;
+      const role = (el.getAttribute("role") || "").toLowerCase();
+      if (EDITABLE_ROLES.has(role))
+        return true;
+    }
+    return false;
+  }
+  function isEditableEventTarget(ev) {
+    const path = typeof ev.composedPath === "function" ? ev.composedPath() : [];
+    for (let i = 0;i < path.length; i++) {
+      if (isEditableElement(path[i]))
+        return true;
+    }
+    if (isEditableElement(ev.target))
+      return true;
+    if (typeof document !== "undefined") {
+      let active = document.activeElement;
+      while (active) {
+        if (isEditableElement(active))
+          return true;
+        const shadowActive = active.shadowRoot?.activeElement ?? null;
+        if (!shadowActive || shadowActive === active)
+          break;
+        active = shadowActive;
+      }
+    }
+    return false;
+  }
+  function matchesLightboxShortcut(ev, shortcut) {
+    if (shortcut === "off")
+      return false;
+    const isSKey = ev.key === "s" || ev.key === "S";
+    const isSCodeOrKey = isSKey || ev.code === "KeyS";
+    if (shortcut === "s") {
+      return !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && isSKey;
+    }
+    if (shortcut === "alt+shift+s") {
+      return ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && isSCodeOrKey;
+    }
+    if (shortcut === "ctrl+shift+s") {
+      return ev.ctrlKey && ev.shiftKey && !ev.altKey && !ev.metaKey && isSCodeOrKey;
+    }
+    return false;
+  }
   var MEDIA_URL_RE = /\/(?:media|profile_banners|ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\//;
   var SKIP_IMAGE_URLS = new Set([
     "https://pbs.twimg.com/media/GxJIrSUagAAK-ZP?format=jpg&name=240x240"
@@ -3687,6 +3905,9 @@ kbd {
     processedArticles = new WeakSet;
     processedLinks = new WeakSet;
     buttonMeta = new WeakMap;
+    anchorButtons = new WeakMap;
+    buttonAnchors = new WeakMap;
+    overlayObservers = new WeakMap;
     articleVideoCounters = new WeakMap;
     lastCleanedTitle = "";
     lastMediaFilterKey = "";
@@ -3785,7 +4006,7 @@ kbd {
         const meta = this.buttonMeta.get(btn);
         const kind = meta?.kind ?? btn.dataset.kind;
         if (!kind || !isMediaKindEnabled(settings, kind)) {
-          btn.remove();
+          this.removeButton(btn);
         }
       }
       document.querySelectorAll(".xms-save-all-btn").forEach((el) => el.remove());
@@ -3959,16 +4180,45 @@ kbd {
           videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
         };
         const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
-        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge, this.buttonAnchors.get(btn) || null);
       }
     }
-    findMediaContainer(elem) {
+    escapeAnchorContainer(candidate) {
+      let anchor = candidate.closest("a");
+      while (anchor?.parentElement?.closest("a")) {
+        anchor = anchor.parentElement.closest("a");
+      }
+      if (!anchor) {
+        return { container: candidate, insertAfter: null };
+      }
+      let parent = anchor.parentElement;
+      let insertAfter = anchor;
+      while (parent && parent !== document.body && parent !== document.documentElement) {
+        const cls = typeof parent.className === "string" ? parent.className : "";
+        const display = typeof getComputedStyle === "function" ? getComputedStyle(parent).display : "";
+        if (cls.includes("contents") || display === "contents") {
+          insertAfter = parent;
+          parent = parent.parentElement;
+          continue;
+        }
+        break;
+      }
+      return {
+        container: parent || anchor.parentElement || document.body,
+        insertAfter
+      };
+    }
+    resolveMountTarget(elem) {
       const tweetPhoto = elem.closest('[data-testid="tweetPhoto"]');
-      if (tweetPhoto)
-        return tweetPhoto;
+      if (tweetPhoto) {
+        const escaped2 = this.escapeAnchorContainer(tweetPhoto);
+        return { ...escaped2, mediaBox: tweetPhoto };
+      }
       const videoComp = elem.closest('[data-testid="videoComponent"]');
-      if (videoComp?.parentElement)
-        return videoComp.parentElement;
+      if (videoComp?.parentElement) {
+        const escaped2 = this.escapeAnchorContainer(videoComp.parentElement);
+        return { ...escaped2, mediaBox: videoComp.parentElement };
+      }
       let node = elem.parentElement;
       let fallback = null;
       for (let depth = 0;node && depth < 8 && node !== document.body; depth++, node = node.parentElement) {
@@ -3978,16 +4228,24 @@ kbd {
         if (cls.includes("contents"))
           continue;
         if (cls.includes("relative") && (cls.includes("overflow-hidden") || cls.includes("overflow-clip"))) {
-          return node;
+          const escaped2 = this.escapeAnchorContainer(node);
+          return { ...escaped2, mediaBox: node };
         }
-        if (!fallback)
+        if (!fallback && node.tagName !== "A" && !node.closest("a")) {
           fallback = node;
+        }
       }
       const mediaAnchor = elem.closest('a[href*="/photo/"], a[href*="/video/"], a[href*="/status/"]');
       if (mediaAnchor && mediaAnchor.contains(elem) && mediaAnchor.querySelector("img, video")) {
-        return mediaAnchor;
+        const escaped2 = this.escapeAnchorContainer(mediaAnchor);
+        return { ...escaped2, mediaBox: mediaAnchor };
       }
-      return fallback || elem.parentElement || elem;
+      const raw = fallback || elem.parentElement || elem;
+      const escaped = this.escapeAnchorContainer(raw);
+      return { ...escaped, mediaBox: raw };
+    }
+    findMediaContainer(elem) {
+      return this.resolveMountTarget(elem).container;
     }
     handleVideoElement(video) {
       if (this.processedMedia.has(video))
@@ -3998,17 +4256,17 @@ kbd {
       const directSrc = video.currentSrc || video.getAttribute("src") || sourceEl?.getAttribute("src") || "";
       const ctx = resolveDomTweetContext(video);
       const scope = ctx.tweetElement || video.parentElement || document.body;
-      const container = this.findMediaContainer(video);
+      const { container, insertAfter, mediaBox } = this.resolveMountTarget(video);
       let mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
       if (!poster && !directSrc) {
-        const posterImg = container.querySelector('img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]');
+        const posterImg = mediaBox.querySelector('img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]');
         if (posterImg) {
           poster = posterImg.currentSrc || posterImg.src || posterImg.getAttribute("src") || "";
           mediaKey = extractMediaKeyFromUrl(poster);
         }
       }
       const cached = this.findCachedMedia(ctx.tweetId, mediaKey, poster || directSrc);
-      const domSaysGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || this.hasGifIndicator(video, container);
+      const domSaysGif = poster.includes("tweet_video_thumb") || directSrc.includes("/tweet_video/") || this.hasGifIndicator(video, mediaBox);
       const kind = cached && (cached.type === "video" || cached.type === "animated_gif") ? cached.type : domSaysGif ? "animated_gif" : "video";
       if (!isMediaKindEnabled(this.getSettings(), kind))
         return;
@@ -4032,7 +4290,7 @@ kbd {
               url: poster || directSrc || meta.url,
               mediaKey: mediaKey || meta.mediaKey,
               directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : meta.directVideoUrl
-            }, existing.dataset.state === "saved-before", kind === "animated_gif" ? "GIF" : "MP4");
+            }, existing.dataset.state === "saved-before", kind === "animated_gif" ? "GIF" : "MP4", this.buttonAnchors.get(existing) || null);
             return;
           }
         }
@@ -4050,7 +4308,7 @@ kbd {
         videoIndex,
         photoIndex: videoIndex + 1,
         directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : null
-      }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4");
+      }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4", insertAfter);
     }
     handleImageElement(img) {
       if (this.processedMedia.has(img))
@@ -4061,8 +4319,8 @@ kbd {
       const src = img.currentSrc || img.src;
       const mediaKey = extractMediaKeyFromUrl(src);
       const ctx = resolveDomTweetContext(img);
-      const container = this.findMediaContainer(img);
-      if (container.querySelector("video")) {
+      const { container, insertAfter, mediaBox } = this.resolveMountTarget(img);
+      if (mediaBox.querySelector("video")) {
         return;
       }
       const scope = ctx.tweetElement || container;
@@ -4073,7 +4331,7 @@ kbd {
       const isThumbTile = Boolean(img.closest('li[role="listitem"]'));
       const cachedMedia = this.findCachedMedia(ctx.tweetId, mediaKey, src);
       const isVideoThumb = isVideoPosterUrl(src);
-      const isMultiMediaThumb = isThumbTile && Boolean(container.querySelector("svg"));
+      const isMultiMediaThumb = isThumbTile && Boolean(mediaBox.querySelector("svg"));
       let photoIndex = 1;
       if (ctx.tweetElement && !isBanner && !isThumbTile) {
         const existingPhotos = ctx.tweetElement.querySelectorAll('.xms-btn[data-kind="photo"]');
@@ -4114,37 +4372,107 @@ kbd {
         videoIndex: 0,
         photoIndex,
         directVideoUrl: null
-      }, alreadySaved, badge);
+      }, alreadySaved, badge, insertAfter);
     }
-    mountButton(container, meta, alreadySaved, badgeText) {
+    removeButton(btn) {
+      const parent = btn.parentElement;
+      btn.remove();
+      if (parent && parent.classList.contains("xms-anchor-overlay")) {
+        this.overlayObservers.get(parent)?.disconnect();
+        this.overlayObservers.delete(parent);
+        parent.remove();
+      }
+    }
+    syncAnchorOverlayRect(overlay, anchor) {
+      overlay.style.top = `${anchor.offsetTop}px`;
+      overlay.style.left = `${anchor.offsetLeft}px`;
+      overlay.style.width = `${anchor.offsetWidth}px`;
+      overlay.style.height = `${anchor.offsetHeight}px`;
+    }
+    createAnchorOverlay(anchor) {
+      const overlay = document.createElement("div");
+      overlay.className = "xms-anchor-overlay";
+      this.syncAnchorOverlayRect(overlay, anchor);
+      if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(() => {
+          if (!overlay.isConnected || !anchor.isConnected) {
+            ro.disconnect();
+            return;
+          }
+          this.syncAnchorOverlayRect(overlay, anchor);
+        });
+        ro.observe(anchor);
+        if (anchor.parentElement)
+          ro.observe(anchor.parentElement);
+        this.overlayObservers.set(overlay, ro);
+      }
+      return overlay;
+    }
+    mountButton(rawContainer, meta, alreadySaved, badgeText, rawInsertAfter = null) {
       if (!isMediaKindEnabled(this.getSettings(), meta.kind))
         return null;
+      const safeTarget = rawContainer.closest("a") ? this.escapeAnchorContainer(rawContainer) : { container: rawContainer, insertAfter: rawInsertAfter };
+      const container = safeTarget.container;
+      const insertAfter = safeTarget.insertAfter;
       container.dataset.xmsWrapper = "true";
-      const prevBtn = container.querySelector(":scope > .xms-btn");
+      if (insertAfter && typeof getComputedStyle === "function") {
+        const style = getComputedStyle(container);
+        if (style.position === "static" && style.display !== "contents") {
+          container.dataset.xmsAnchorParent = "true";
+        }
+      }
+      let prevBtn = null;
+      if (insertAfter) {
+        const tracked = this.anchorButtons.get(insertAfter);
+        if (tracked && tracked.isConnected && (tracked.parentElement === container || tracked.parentElement?.parentElement === container)) {
+          prevBtn = tracked;
+        }
+      }
+      if (!prevBtn && meta.mediaKey) {
+        const directBtns = container.querySelectorAll(":scope > .xms-btn, :scope > .xms-anchor-overlay > .xms-btn");
+        for (let i = 0;i < directBtns.length; i++) {
+          if (this.buttonMeta.get(directBtns[i])?.mediaKey === meta.mediaKey) {
+            prevBtn = directBtns[i];
+            break;
+          }
+        }
+      }
+      if (!prevBtn && !insertAfter) {
+        prevBtn = container.querySelector(":scope > .xms-btn");
+      }
       if (prevBtn) {
         const prevMeta = this.buttonMeta.get(prevBtn);
         if (prevMeta && prevMeta.mediaKey === meta.mediaKey && prevMeta.kind === meta.kind) {
           return prevBtn;
         }
-        prevBtn.remove();
+        this.removeButton(prevBtn);
       }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = badgeText ? "xms-btn xms-has-badge" : "xms-btn";
       btn.dataset.kind = meta.kind;
       const initialState = alreadySaved ? "saved-before" : "idle";
-      const locale = resolveLocale(this.getSettings().locale);
-      const labelKey = alreadySaved ? "btnDownloadedBefore" : meta.kind === "multi" ? "btnDownloadAll" : meta.kind === "animated_gif" ? "btnDownloadGif" : meta.kind === "video" ? "btnDownloadVideo" : "btnDownloadImage";
-      btn.setAttribute("aria-label", t(locale, labelKey));
-      btn.title = t(locale, labelKey);
       btn.innerHTML = `
       <span class="xms-btn-icon">${alreadySaved ? ICONS.historyCheck : meta.kind === "multi" ? ICONS.layers : ICONS.download}</span>
       ${badgeText ? `<span class="xms-btn-badge">${badgeText}</span>` : ""}
     `;
       btn.style.setProperty("--xms-progress", "0");
-      btn.dataset.state = initialState;
       this.buttonMeta.set(btn, meta);
-      container.appendChild(btn);
+      this.setButtonState(btn, initialState, 0);
+      if (insertAfter && insertAfter.parentElement === container) {
+        const hasMultipleAnchors = container.querySelectorAll(":scope > a").length > 1;
+        if (hasMultipleAnchors) {
+          const overlay = this.createAnchorOverlay(insertAfter);
+          overlay.appendChild(btn);
+          insertAfter.insertAdjacentElement("afterend", overlay);
+        } else {
+          insertAfter.insertAdjacentElement("afterend", btn);
+        }
+        this.anchorButtons.set(insertAfter, btn);
+        this.buttonAnchors.set(btn, insertAfter);
+      } else {
+        container.appendChild(btn);
+      }
       return btn;
     }
     buildSaveAllButton(share, label) {
@@ -4199,8 +4527,41 @@ kbd {
         actionBar.appendChild(btn);
       }
     }
+    resolveButtonLabel(btn, state, clampedPercent, tooltip) {
+      const locale = resolveLocale(this.getSettings().locale);
+      const meta = this.buttonMeta.get(btn);
+      const kind = meta?.kind ?? btn.dataset.kind;
+      switch (state) {
+        case "queued":
+          return t(locale, "btnQueued");
+        case "downloading": {
+          const base = t(locale, "btnDownloading");
+          if (tooltip)
+            return `${base} (${tooltip})`;
+          if (clampedPercent > 0)
+            return `${base} (${Math.round(clampedPercent)}%)`;
+          return base;
+        }
+        case "saved-now":
+          return t(locale, "btnDownloadedNow");
+        case "saved-before":
+          return t(locale, "btnDownloadedBefore");
+        case "warning":
+          return tooltip || t(locale, "btnDownloadWarning");
+        case "error":
+          return t(locale, "btnDownloadError");
+        case "idle":
+        default: {
+          const key = kind === "multi" ? "btnDownloadAll" : kind === "animated_gif" ? "btnDownloadGif" : kind === "video" ? "btnDownloadVideo" : "btnDownloadImage";
+          return t(locale, key);
+        }
+      }
+    }
     setButtonState(btn, state, progressPercent, tooltip) {
       btn.dataset.state = state;
+      const isBusy = state === "queued" || state === "downloading";
+      btn.setAttribute("aria-busy", isBusy ? "true" : "false");
+      btn.setAttribute("aria-disabled", isBusy ? "true" : "false");
       const iconWrap = btn.querySelector(".xms-btn-icon");
       if (iconWrap) {
         if (state === "saved-now") {
@@ -4218,9 +4579,9 @@ kbd {
       }
       const clamped = Math.max(0, Math.min(100, progressPercent ?? 0));
       btn.style.setProperty("--xms-progress", (clamped / 100).toFixed(3));
-      if (tooltip) {
-        btn.title = tooltip;
-      }
+      const ariaLabel = this.resolveButtonLabel(btn, state, clamped, tooltip);
+      btn.setAttribute("aria-label", ariaLabel);
+      btn.title = tooltip || ariaLabel;
     }
     bindDelegatedEvents() {
       document.addEventListener("click", (ev) => {
@@ -4258,15 +4619,32 @@ kbd {
         ev.stopPropagation();
         this.handleCopyDirectUrl(mediaBtn);
       }, true);
-      window.addEventListener("keydown", (ev) => {
-        if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey)
+      document.addEventListener("keydown", (ev) => {
+        const target = ev.target;
+        const mediaBtn = target?.closest(".xms-btn");
+        if (!mediaBtn)
           return;
-        if (ev.key !== "s" && ev.key !== "S")
-          return;
-        const active = document.activeElement;
-        if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable)) {
+        const isShiftActivate = ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey && (ev.key === "Enter" || ev.key === " ");
+        const isContextKey = ev.key === "ContextMenu" || ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key === "F10";
+        if (isShiftActivate && this.getSettings().shiftClickCopiesUrl) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          this.handleCopyDirectUrl(mediaBtn);
           return;
         }
+        if (isContextKey && this.getSettings().rightClickCopiesUrl) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          this.handleCopyDirectUrl(mediaBtn);
+        }
+      }, true);
+      window.addEventListener("keydown", (ev) => {
+        if (!matchesLightboxShortcut(ev, this.getSettings().lightboxShortcut))
+          return;
+        if (isEditableEventTarget(ev))
+          return;
         if (!/\/status\/\d+\/(photo|video)\/\d+/.test(location.pathname))
           return;
         const dialogBtn = document.querySelector('[role="dialog"] .xms-btn') || document.querySelector(".xms-btn");
@@ -4809,16 +5187,16 @@ kbd {
         for (const candidate of candidates) {
           try {
             if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload && !wantsTranscode) {
-              const mediaName = extractMediaNameFromUrl(candidate.url);
-              const ext = extensionFromMimeOrUrl(null, candidate.url);
-              const filename = renderFilename(settings.filenameTemplate, {
+              const mediaName2 = extractMediaNameFromUrl(candidate.url);
+              const ext2 = extensionFromMimeOrUrl(null, candidate.url);
+              const filename2 = renderFilename(settings.filenameTemplate, {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
                 authorId: req.authorId,
                 tweetId: req.tweetId,
-                mediaId: req.mediaId || mediaName,
-                mediaName,
+                mediaId: req.mediaId || mediaName2,
+                mediaName: mediaName2,
                 index: req.index ?? 1,
                 type: req.kind,
                 date: req.createdAt || new Date,
@@ -4826,15 +5204,15 @@ kbd {
                 width: req.width,
                 height: req.height,
                 isSample: candidate.isSample,
-                ext
+                ext: ext2
               });
-              await this.compat.saveViaGmDownload(candidate.url, filename, settings.gmDownloadSaveAs, req.onProgress);
-              const key = extractMediaKeyFromUrl(candidate.url) || mediaName;
+              await this.compat.saveViaGmDownload(candidate.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
+              const key2 = extractMediaKeyFromUrl(candidate.url) || mediaName2;
               if (!candidate.isSample) {
-                this.history.markImage(key, req.tweetId);
+                this.history.markImage(key2, req.tweetId);
               }
               return {
-                filename,
+                filename: filename2,
                 finalUrl: candidate.url,
                 isSample: candidate.isSample,
                 bytes: 0
@@ -4949,8 +5327,8 @@ kbd {
         const mediaName = extractMediaNameFromUrl(req.url);
         const historyKey = req.typeIndex && req.typeIndex > 0 ? `${req.tweetId}-${req.typeIndex}` : req.tweetId;
         if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload) {
-          const ext = extensionFromMimeOrUrl("video/mp4", req.url);
-          const filename = renderFilename(settings.filenameTemplate, {
+          const ext2 = extensionFromMimeOrUrl("video/mp4", req.url);
+          const filename2 = renderFilename(settings.filenameTemplate, {
             site: "x",
             author: req.author,
             authorName: req.authorName,
@@ -4962,11 +5340,11 @@ kbd {
             type: req.kind,
             date: req.createdAt || new Date,
             timezone: settings.dateTimezone,
-            ext
+            ext: ext2
           });
-          await this.compat.saveViaGmDownload(req.url, filename, settings.gmDownloadSaveAs, req.onProgress);
+          await this.compat.saveViaGmDownload(req.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
           this.history.markVideo(historyKey, req.tweetId);
-          return { filename, finalUrl: req.url, isSample: false, bytes: 0 };
+          return { filename: filename2, finalUrl: req.url, isSample: false, bytes: 0 };
         }
         const result = await this.fetchWithRetry(req.url, req.onProgress, 2);
         const ext = extensionFromMimeOrUrl(result.contentType || "video/mp4", req.url);
@@ -5643,15 +6021,19 @@ kbd {
   }
 
   // src/ui.ts
+  var SKIP_INERT_TAGS = new Set(["HEAD", "SCRIPT", "STYLE", "LINK", "META", "TITLE", "BASE", "NOSCRIPT"]);
+
   class UiController {
     callbacks;
     host = null;
     shadow = null;
     rootEl = null;
     modalBackdrop = null;
+    modalToastRegion = null;
     fabBtn = null;
     fabBadge = null;
     toastStack = null;
+    modalMounted = false;
     activeTab = "general";
     isOpen = false;
     confirmClearPending = false;
@@ -5659,6 +6041,9 @@ kbd {
     confirmReplacePending = false;
     theme = "dark";
     locale = "zh-CN";
+    queueCount = 0;
+    previousActiveElement = null;
+    inertSnapshots = [];
     toasts = new Map;
     constructor(callbacks) {
       this.callbacks = callbacks;
@@ -5683,7 +6068,6 @@ kbd {
       fab.type = "button";
       fab.className = "fab";
       fab.style.pointerEvents = "auto";
-      fab.setAttribute("aria-label", this.msg("menuOpenSettings"));
       fab.innerHTML = `<span class="fab-icon">${ICONS.settings}</span><span class="fab-badge">0</span>`;
       fab.addEventListener("click", () => this.openModal());
       root.appendChild(fab);
@@ -5699,12 +6083,25 @@ kbd {
         if (e.target === backdrop)
           this.closeModal();
       });
-      backdrop.addEventListener("keydown", (e) => {
-        if (e.key !== "Tab" || !this.isOpen)
+      root.appendChild(backdrop);
+      document.documentElement.appendChild(host);
+      this.host = host;
+      this.shadow = shadow;
+      this.rootEl = root;
+      this.modalBackdrop = backdrop;
+      this.fabBtn = fab;
+      this.fabBadge = fab.querySelector(".fab-badge");
+      this.toastStack = toastStack;
+      this.updateFabAriaLabel();
+      this.syncFabVisibility();
+      document.addEventListener("keydown", (e) => {
+        if (!this.isOpen || e.key !== "Tab")
           return;
-        const focusables = Array.from(backdrop.querySelectorAll('button:not([disabled]), select:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])')).filter((el) => el.getClientRects().length > 0);
-        if (focusables.length === 0)
+        const focusables = this.getModalFocusables();
+        if (focusables.length === 0) {
+          e.preventDefault();
           return;
+        }
         const first = focusables[0];
         const last = focusables[focusables.length - 1];
         const active = this.shadow?.activeElement || null;
@@ -5717,22 +6114,21 @@ kbd {
           e.preventDefault();
           first.focus();
         }
+      }, true);
+      document.addEventListener("focusin", (e) => {
+        if (!this.isOpen || !this.modalBackdrop)
+          return;
+        const path = typeof e.composedPath === "function" ? e.composedPath() : [e.target];
+        if (path.includes(this.modalBackdrop))
+          return;
+        const focusables = this.getModalFocusables();
+        focusables[0]?.focus();
       });
-      root.appendChild(backdrop);
-      document.documentElement.appendChild(host);
-      this.host = host;
-      this.shadow = shadow;
-      this.rootEl = root;
-      this.modalBackdrop = backdrop;
-      this.fabBtn = fab;
-      this.fabBadge = fab.querySelector(".fab-badge");
-      this.toastStack = toastStack;
-      this.syncFabVisibility();
       window.addEventListener("keydown", (e) => {
         if (e.key === "Escape" && this.isOpen) {
           e.preventDefault();
           this.closeModal();
-        } else if (e.altKey && (e.key === "s" || e.key === "S")) {
+        } else if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "s" || e.key === "S")) {
           e.preventDefault();
           this.toggleModal();
         }
@@ -5740,6 +6136,82 @@ kbd {
     }
     msg(key) {
       return t(this.locale, key);
+    }
+    getModalFocusables() {
+      if (!this.modalBackdrop)
+        return [];
+      const selector = 'a[href], button:not([disabled]), select:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), summary, [tabindex]:not([tabindex="-1"])';
+      return Array.from(this.modalBackdrop.querySelectorAll(selector)).filter((el) => {
+        if (el.tabIndex < 0 || el.getAttribute("tabindex") === "-1")
+          return false;
+        if (el.closest("[hidden], [inert]"))
+          return false;
+        const closedDetails = el.closest("details:not([open])");
+        if (closedDetails) {
+          const directSummary = closedDetails.querySelector(":scope > summary");
+          if (!directSummary || !directSummary.contains(el))
+            return false;
+        }
+        return el.getClientRects().length > 0;
+      });
+    }
+    captureActiveElement() {
+      const active = document.activeElement;
+      if (!active)
+        return null;
+      if (active === this.host && this.shadow?.activeElement instanceof HTMLElement) {
+        return this.shadow.activeElement;
+      }
+      return active;
+    }
+    applyBackgroundInert() {
+      this.restoreBackgroundInert();
+      const targets = [];
+      const hostParent = this.host?.parentElement;
+      if (hostParent) {
+        for (const child of Array.from(hostParent.children)) {
+          if (child === this.host)
+            continue;
+          if (!(child instanceof HTMLElement))
+            continue;
+          if (SKIP_INERT_TAGS.has(child.tagName.toUpperCase()))
+            continue;
+          targets.push(child);
+        }
+      }
+      if (this.fabBtn)
+        targets.push(this.fabBtn);
+      if (this.toastStack)
+        targets.push(this.toastStack);
+      for (const el of targets) {
+        const inertEl = el;
+        this.inertSnapshots.push({
+          el,
+          hadAttr: el.hasAttribute("inert"),
+          prop: Boolean(inertEl.inert)
+        });
+        inertEl.inert = true;
+        el.setAttribute("inert", "");
+      }
+    }
+    restoreBackgroundInert() {
+      for (let i = this.inertSnapshots.length - 1;i >= 0; i--) {
+        const snap = this.inertSnapshots[i];
+        const inertEl = snap.el;
+        if (!snap.hadAttr) {
+          snap.el.removeAttribute("inert");
+        } else {
+          snap.el.setAttribute("inert", "");
+        }
+        inertEl.inert = snap.prop;
+      }
+      this.inertSnapshots = [];
+    }
+    updateFabAriaLabel() {
+      if (!this.fabBtn)
+        return;
+      const label = this.queueCount > 0 ? this.msg("fabActiveDownloads").replace("{count}", String(this.queueCount)) : this.msg("menuOpenSettings");
+      this.fabBtn.setAttribute("aria-label", label);
     }
     setTheme(theme) {
       this.theme = theme;
@@ -5749,11 +6221,12 @@ kbd {
     }
     refreshLocale() {
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
-      if (this.fabBtn) {
-        this.fabBtn.setAttribute("aria-label", this.msg("menuOpenSettings"));
-      }
-      if (this.isOpen) {
-        this.renderModalContent();
+      this.updateFabAriaLabel();
+      if (this.modalMounted) {
+        this.syncModalLocale();
+        this.syncModalStatsAndDiagnostics();
+        this.syncLightboxShortcutDisplay(this.callbacks.getSettings().lightboxShortcut);
+        this.syncConfirmButtons();
       }
     }
     syncFabVisibility() {
@@ -5763,10 +6236,12 @@ kbd {
       this.fabBtn.classList.toggle("hidden", !show);
     }
     setQueueCount(totalBusy) {
-      if (!this.fabBadge)
-        return;
-      this.fabBadge.textContent = String(totalBusy);
-      this.fabBadge.classList.toggle("active", totalBusy > 0);
+      this.queueCount = Math.max(0, Math.round(totalBusy));
+      if (this.fabBadge) {
+        this.fabBadge.textContent = String(this.queueCount);
+        this.fabBadge.classList.toggle("active", this.queueCount > 0);
+      }
+      this.updateFabAriaLabel();
     }
     toggleModal() {
       if (this.isOpen) {
@@ -5778,13 +6253,17 @@ kbd {
     openModal() {
       if (!this.modalBackdrop)
         return;
+      if (!this.isOpen) {
+        this.previousActiveElement = this.captureActiveElement();
+      }
       this.isOpen = true;
       this.confirmClearPending = false;
       this.confirmResetPending = false;
       this.confirmReplacePending = false;
       this.locale = resolveLocale(this.callbacks.getSettings().locale);
-      this.renderModalContent();
+      this.syncModal();
       this.modalBackdrop.classList.add("open");
+      this.applyBackgroundInert();
       const focusTarget = this.modalBackdrop.querySelector('.tab[aria-selected="true"]') || this.modalBackdrop.querySelector(".icon-btn");
       focusTarget?.focus();
     }
@@ -5796,32 +6275,92 @@ kbd {
       this.confirmClearPending = false;
       this.confirmResetPending = false;
       this.confirmReplacePending = false;
+      for (const [id, entry] of [...this.toasts.entries()]) {
+        if (entry.inModal)
+          this.dismissToast(id);
+      }
       this.modalBackdrop.classList.remove("open");
-      if (wasOpen && this.fabBtn && !this.fabBtn.classList.contains("hidden")) {
+      this.restoreBackgroundInert();
+      const opener = this.previousActiveElement;
+      this.previousActiveElement = null;
+      if (!wasOpen)
+        return;
+      const canFocusOpener = opener && opener.isConnected && opener !== document.body && opener !== document.documentElement && !(opener === this.fabBtn && this.fabBtn?.classList.contains("hidden"));
+      if (canFocusOpener) {
+        opener.focus();
+      } else if (this.fabBtn && !this.fabBtn.classList.contains("hidden")) {
         this.fabBtn.focus();
       }
     }
     showToast(toast) {
-      if (!this.toastStack)
+      const useModalRegion = Boolean(toast.inModal && this.isOpen && this.modalToastRegion);
+      const container = useModalRegion ? this.modalToastRegion : this.toastStack;
+      if (!container)
         return;
-      for (const id of [...this.toasts.keys()]) {
-        if (id !== toast.id)
+      for (const [id, entry2] of [...this.toasts.entries()]) {
+        if (id !== toast.id && entry2.inModal === useModalRegion) {
           this.dismissToast(id);
+        }
       }
       const existing = this.toasts.get(toast.id);
       if (existing) {
         if (existing.timer)
           clearTimeout(existing.timer);
-        this.updateToastEl(existing.el, toast);
-        existing.timer = this.scheduleToastDismiss(toast);
+        existing.toast = toast;
+        existing.inModal = useModalRegion;
+        if (existing.el.parentElement !== container) {
+          container.appendChild(existing.el);
+        }
+        this.updateToastEl(existing.el, toast, useModalRegion);
+        this.startToastTimer(existing);
         return;
       }
       const el = document.createElement("div");
       el.className = "toast";
-      this.updateToastEl(el, toast);
-      this.toastStack.appendChild(el);
-      const timer = this.scheduleToastDismiss(toast);
-      this.toasts.set(toast.id, { el, timer });
+      const entry = {
+        el,
+        toast,
+        timer: null,
+        remainingMs: null,
+        startedAt: null,
+        hovered: false,
+        focused: false,
+        inModal: useModalRegion
+      };
+      el.addEventListener("mouseenter", () => {
+        entry.hovered = true;
+        this.pauseToastTimer(entry);
+      });
+      el.addEventListener("mouseleave", () => {
+        entry.hovered = false;
+        this.resumeToastTimer(entry);
+      });
+      el.addEventListener("focusin", () => {
+        entry.focused = true;
+        this.pauseToastTimer(entry);
+      });
+      el.addEventListener("focusout", (e) => {
+        const next = e.relatedTarget;
+        if (next && el.contains(next))
+          return;
+        entry.focused = false;
+        this.resumeToastTimer(entry);
+      });
+      el.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape")
+          return;
+        e.preventDefault();
+        e.stopPropagation();
+        const wasInModal = entry.inModal;
+        this.dismissToast(toast.id);
+        if (wasInModal && this.isOpen) {
+          this.modalBackdrop?.querySelector('[data-action="reset"]')?.focus();
+        }
+      });
+      this.updateToastEl(el, toast, useModalRegion);
+      container.appendChild(el);
+      this.toasts.set(toast.id, entry);
+      this.startToastTimer(entry);
     }
     dismissToast(id) {
       const entry = this.toasts.get(id);
@@ -5832,14 +6371,47 @@ kbd {
       entry.el.remove();
       this.toasts.delete(id);
     }
-    scheduleToastDismiss(toast) {
-      if (toast.kind === "progress")
+    getToastDurationMs(toast) {
+      if (toast.kind === "progress" || toast.retry)
         return null;
-      const ms = toast.durationMs ?? (toast.kind === "error" ? 5500 : 2800);
-      return setTimeout(() => this.dismissToast(toast.id), ms);
+      return toast.durationMs ?? (toast.kind === "error" ? 5500 : 2800);
     }
-    updateToastEl(el, toast) {
+    scheduleToastDismiss(toast, delayMs) {
+      const ms = delayMs ?? this.getToastDurationMs(toast);
+      if (ms === null)
+        return null;
+      return setTimeout(() => this.dismissToast(toast.id), Math.max(0, ms));
+    }
+    startToastTimer(entry) {
+      if (entry.timer)
+        clearTimeout(entry.timer);
+      entry.timer = null;
+      const ms = this.getToastDurationMs(entry.toast);
+      entry.remainingMs = ms;
+      entry.startedAt = null;
+      if (ms === null || entry.hovered || entry.focused)
+        return;
+      entry.startedAt = Date.now();
+      entry.timer = this.scheduleToastDismiss(entry.toast, ms);
+    }
+    pauseToastTimer(entry) {
+      if (!entry.timer || entry.remainingMs === null || entry.startedAt === null)
+        return;
+      clearTimeout(entry.timer);
+      entry.timer = null;
+      const elapsed = Date.now() - entry.startedAt;
+      entry.remainingMs = Math.max(0, entry.remainingMs - elapsed);
+      entry.startedAt = null;
+    }
+    resumeToastTimer(entry) {
+      if (entry.hovered || entry.focused || entry.timer || entry.remainingMs === null)
+        return;
+      entry.startedAt = Date.now();
+      entry.timer = this.scheduleToastDismiss(entry.toast, entry.remainingMs);
+    }
+    updateToastEl(el, toast, inModal) {
       el.dataset.kind = toast.kind;
+      el.dataset.interactive = toast.retry ? "true" : "false";
       el.innerHTML = "";
       const row = document.createElement("div");
       row.className = "toast-row";
@@ -5872,29 +6444,41 @@ kbd {
           toast.retry?.();
         });
         row.appendChild(retryBtn);
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "toast-close";
+        closeBtn.setAttribute("aria-label", this.msg("dismissNotification"));
+        closeBtn.innerHTML = ICONS.close;
+        closeBtn.addEventListener("click", () => {
+          this.dismissToast(toast.id);
+          if (inModal && this.isOpen) {
+            this.modalBackdrop?.querySelector('[data-action="reset"]')?.focus();
+          }
+        });
+        row.appendChild(closeBtn);
       }
       el.appendChild(row);
     }
-    renderModalContent() {
-      if (!this.modalBackdrop)
+    ensureModalMounted() {
+      if (this.modalMounted || !this.modalBackdrop)
         return;
       const s = this.callbacks.getSettings();
       const stats = this.callbacks.getHistoryStats();
       const diag = this.callbacks.getDiagnostics();
       const tabs = [
-        { id: "general", label: this.msg("tabGeneral") },
-        { id: "download", label: this.msg("tabDownload") },
-        { id: "filename", label: this.msg("tabFilename") },
-        { id: "history", label: this.msg("tabHistory") }
+        { id: "general", labelKey: "tabGeneral" },
+        { id: "download", labelKey: "tabDownload" },
+        { id: "filename", labelKey: "tabFilename" },
+        { id: "history", labelKey: "tabHistory" }
       ];
       this.modalBackdrop.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-label="${this.escapeAttr(this.msg("settingsTitle"))}">
+      <div class="modal" role="dialog" aria-modal="true" data-i18n-aria="settingsTitle" aria-label="${this.escapeAttr(this.msg("settingsTitle"))}">
         <div class="modal-header">
           <div class="header-title-row">
-            <h2 class="modal-title">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
-            <span class="modal-product">${this.escapeHtml(this.msg("appName"))}</span>
+            <h2 class="modal-title" data-i18n="settingsTitle">${this.escapeHtml(this.msg("settingsTitle"))}</h2>
+            <span class="modal-product" data-i18n="appName">${this.escapeHtml(this.msg("appName"))}</span>
           </div>
-          <button type="button" class="icon-btn" data-action="close" aria-label="${this.escapeAttr(this.msg("close"))}">
+          <button type="button" class="icon-btn" data-action="close" data-i18n-aria="close" aria-label="${this.escapeAttr(this.msg("close"))}">
             ${ICONS.close}
           </button>
         </div>
@@ -5907,9 +6491,11 @@ kbd {
               role="tab"
               id="xms-tab-${tab.id}"
               data-tab="${tab.id}"
+              data-i18n="${tab.labelKey}"
               aria-controls="xms-panel-${tab.id}"
               aria-selected="${tab.id === this.activeTab ? "true" : "false"}"
-            >${this.escapeHtml(tab.label)}</button>`).join("")}
+              tabindex="${tab.id === this.activeTab ? "0" : "-1"}"
+            >${this.escapeHtml(this.msg(tab.labelKey))}</button>`).join("")}
         </div>
 
         <div class="modal-body">
@@ -5919,27 +6505,183 @@ kbd {
           ${this.renderHistoryPanel(s, stats, diag)}
         </div>
 
+        <div class="modal-toast-region" data-role="modal-toast-region" role="status" aria-live="polite"></div>
+
         <div class="modal-footer">
           <button type="button" class="btn" data-action="reset">${this.escapeHtml(this.msg("resetDefaults"))}</button>
-          <span class="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))} · Alt+S</span>
+          <span class="footer-hint" data-role="footer-hint">${this.escapeHtml(this.msg("settingsSubtitle"))} · Alt+S</span>
         </div>
       </div>
     `;
+      this.modalToastRegion = this.modalBackdrop.querySelector('[data-role="modal-toast-region"]');
+      this.modalMounted = true;
       this.bindModalEvents();
     }
+    syncModal() {
+      this.ensureModalMounted();
+      this.syncModalTab();
+      this.syncModalLocale();
+      this.syncModalSettings();
+      this.syncModalStatsAndDiagnostics();
+      this.syncConfirmButtons();
+    }
+    syncModalTab() {
+      if (!this.modalBackdrop)
+        return;
+      this.modalBackdrop.querySelectorAll(".tab").forEach((tabBtn) => {
+        const selected = tabBtn.dataset.tab === this.activeTab;
+        tabBtn.setAttribute("aria-selected", selected ? "true" : "false");
+        tabBtn.tabIndex = selected ? 0 : -1;
+      });
+      this.modalBackdrop.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.dataset.panel === this.activeTab);
+      });
+    }
+    syncModalLocale() {
+      if (!this.modalBackdrop)
+        return;
+      this.modalBackdrop.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (key)
+          el.textContent = this.msg(key);
+      });
+      this.modalBackdrop.querySelectorAll("[data-i18n-aria]").forEach((el) => {
+        const key = el.dataset.i18nAria;
+        if (key)
+          el.setAttribute("aria-label", this.msg(key));
+      });
+      const footerHint = this.modalBackdrop.querySelector('[data-role="footer-hint"]');
+      if (footerHint) {
+        footerHint.textContent = `${this.msg("settingsSubtitle")} · Alt+S`;
+      }
+    }
+    syncModalSettings() {
+      if (!this.modalBackdrop)
+        return;
+      const s = this.callbacks.getSettings();
+      const callout = this.modalBackdrop.querySelector('[data-role="fab-hidden-callout"]');
+      if (callout) {
+        callout.hidden = s.showFloatingTrigger;
+      }
+      this.modalBackdrop.querySelectorAll("[data-setting]").forEach((input) => {
+        const key = input.dataset.setting;
+        if (!key)
+          return;
+        const val = s[key];
+        if (input instanceof HTMLInputElement && input.type === "checkbox") {
+          input.checked = Boolean(val);
+        } else if (input instanceof HTMLInputElement && input.type === "range") {
+          const num = Number(val);
+          input.value = String(num);
+          input.style.setProperty("--range-pct", this.rangeFill(num, Number(input.min || 0), Number(input.max || 100)));
+          const badge = input.parentElement?.querySelector(".range-val");
+          if (badge)
+            badge.textContent = String(num);
+        } else {
+          const strVal = String(val);
+          if (input.value !== strVal) {
+            input.value = strVal;
+          }
+        }
+      });
+      this.modalBackdrop.querySelectorAll("[data-corner]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", btn.dataset.corner === s.buttonCorner ? "true" : "false");
+      });
+      const preview = this.modalBackdrop.querySelector('[data-role="pos-preview"]');
+      if (preview) {
+        preview.dataset.previewCorner = s.buttonCorner;
+        preview.style.setProperty("--preview-ox", String(s.buttonOffsetX));
+        preview.style.setProperty("--preview-oy", String(s.buttonOffsetY));
+      }
+      const gmSaveAs = this.modalBackdrop.querySelector('[data-role="gm-save-as"]');
+      gmSaveAs?.toggleAttribute("hidden", s.downloadEngine !== "gm_download");
+      this.updateFilenamePreview();
+      this.syncLightboxShortcutDisplay(s.lightboxShortcut);
+    }
+    syncModalStatsAndDiagnostics() {
+      if (!this.modalBackdrop)
+        return;
+      const stats = this.callbacks.getHistoryStats();
+      const diag = this.callbacks.getDiagnostics();
+      const imgStat = this.modalBackdrop.querySelector('[data-stat="images"]');
+      if (imgStat)
+        imgStat.textContent = String(stats.images);
+      const vidStat = this.modalBackdrop.querySelector('[data-stat="videos"]');
+      if (vidStat)
+        vidStat.textContent = String(stats.videos);
+      const capabilities = [];
+      if (diag.hasGmXhr)
+        capabilities.push("GM_xhr");
+      if (diag.hasGmDownload)
+        capabilities.push("GM_download");
+      if (diag.hasClipboard)
+        capabilities.push("GM_clipboard");
+      if (capabilities.length === 0)
+        capabilities.push("Web APIs");
+      const queryIds = diag.capturedQueryIds.length > 0 ? diag.capturedQueryIds.slice(0, 4).join(", ") : this.msg("diagFallbackReady");
+      const setDiag = (name, text) => {
+        const el = this.modalBackdrop?.querySelector(`[data-diag="${name}"]`);
+        if (el)
+          el.textContent = text;
+      };
+      setDiag("version", `v${APP_VERSION}`);
+      setDiag("manager", diag.manager);
+      setDiag("cachedTweets", String(diag.cachedTweets));
+      setDiag("storage", diag.storageBackend.toUpperCase());
+      setDiag("queryIds", queryIds);
+      setDiag("capabilities", capabilities.join(" · "));
+      const interceptorEl = this.modalBackdrop.querySelector('[data-diag="interceptor"]');
+      if (interceptorEl) {
+        interceptorEl.textContent = `${diag.interceptorActive ? this.msg("diagActive") : this.msg("diagInactive")} (${diag.interceptedResponses})`;
+        interceptorEl.classList.toggle("diag-ok", diag.interceptorActive);
+      }
+    }
+    syncConfirmButtons() {
+      if (!this.modalBackdrop)
+        return;
+      const resetBtn = this.modalBackdrop.querySelector('[data-action="reset"]');
+      if (resetBtn) {
+        resetBtn.textContent = this.confirmResetPending ? this.msg("resetConfirm") : this.msg("resetDefaults");
+        resetBtn.classList.toggle("btn-danger", this.confirmResetPending);
+      }
+      const importBtn = this.modalBackdrop.querySelector('[data-action="import"]');
+      if (importBtn) {
+        importBtn.textContent = this.confirmReplacePending ? this.msg("importReplaceConfirm") : this.msg("importHistory");
+      }
+      const clearBtn = this.modalBackdrop.querySelector('[data-action="clear"]');
+      if (clearBtn) {
+        clearBtn.textContent = this.confirmClearPending ? this.msg("clearHistoryConfirm") : this.msg("clearHistory");
+      }
+    }
+    syncLightboxShortcutDisplay(shortcut) {
+      const keysEl = this.modalBackdrop?.querySelector('[data-role="lightbox-shortcut-keys"]');
+      if (!keysEl)
+        return;
+      keysEl.innerHTML = this.renderLightboxShortcutKeysHtml(shortcut);
+    }
+    renderLightboxShortcutKeysHtml(shortcut) {
+      if (shortcut === "off") {
+        return `<kbd>${this.escapeHtml(this.msg("shortcutOffBadge"))}</kbd>`;
+      }
+      if (shortcut === "alt+shift+s") {
+        return "<kbd>Alt</kbd><kbd>Shift</kbd><kbd>S</kbd>";
+      }
+      if (shortcut === "ctrl+shift+s") {
+        return "<kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd>";
+      }
+      return "<kbd>S</kbd>";
+    }
     renderAppearancePanel(s) {
-      const fabHiddenCallout = s.showFloatingTrigger ? "" : `
-        <div class="callout">
-          <span>${this.escapeHtml(this.msg("shortcutFabHidden"))}</span>
-          <button type="button" class="btn btn-primary" data-action="show-fab">${this.escapeHtml(this.msg("showFabAgain"))}</button>
-        </div>`;
       return `
       <div class="tab-panel ${this.activeTab === "general" ? "active" : ""}" id="xms-panel-general" role="tabpanel" aria-labelledby="xms-tab-general" data-panel="general">
-        ${fabHiddenCallout}
+        <div class="callout" data-role="fab-hidden-callout" ${s.showFloatingTrigger ? "hidden" : ""}>
+          <span data-i18n="shortcutFabHidden">${this.escapeHtml(this.msg("shortcutFabHidden"))}</span>
+          <button type="button" class="btn btn-primary" data-action="show-fab" data-i18n="showFabAgain">${this.escapeHtml(this.msg("showFabAgain"))}</button>
+        </div>
         <label class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("language"))}</span>
+          <span class="field-label" data-i18n="language">${this.escapeHtml(this.msg("language"))}</span>
           <select data-setting="locale">
-            <option value="auto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
+            <option value="auto" data-i18n="langAuto" ${s.locale === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("langAuto"))}</option>
             <option value="en" ${s.locale === "en" ? "selected" : ""}>English</option>
             <option value="zh-CN" ${s.locale === "zh-CN" ? "selected" : ""}>简体中文</option>
             <option value="zh-TW" ${s.locale === "zh-TW" ? "selected" : ""}>繁體中文</option>
@@ -5949,20 +6691,20 @@ kbd {
         </label>
 
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("buttonCorner"))}</span>
-          <span class="field-hint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
+          <span class="field-label" data-i18n="buttonCorner">${this.escapeHtml(this.msg("buttonCorner"))}</span>
+          <span class="field-hint" data-i18n="buttonCornerHint">${this.escapeHtml(this.msg("buttonCornerHint"))}</span>
           <div class="position-row">
             ${this.renderPositionPreview(s)}
             <div class="offset-sliders">
               <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
+                <span class="field-label" data-i18n="buttonOffsetX">${this.escapeHtml(this.msg("buttonOffsetX"))}</span>
                 <div class="range-row">
                   <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetX" style="--range-pct:${this.rangeFill(s.buttonOffsetX, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetX}" />
                   <span class="range-val" data-role="offset-x-val">${s.buttonOffsetX}</span>
                 </div>
               </label>
               <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
+                <span class="field-label" data-i18n="buttonOffsetY">${this.escapeHtml(this.msg("buttonOffsetY"))}</span>
                 <div class="range-row">
                   <input type="range" min="${BUTTON_OFFSET_MIN}" max="${BUTTON_OFFSET_MAX}" step="1" data-setting="buttonOffsetY" style="--range-pct:${this.rangeFill(s.buttonOffsetY, BUTTON_OFFSET_MIN, BUTTON_OFFSET_MAX)}" value="${s.buttonOffsetY}" />
                   <span class="range-val" data-role="offset-y-val">${s.buttonOffsetY}</span>
@@ -5973,48 +6715,48 @@ kbd {
         </div>
 
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
-          <span class="field-hint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
+          <span class="field-label" data-i18n="mediaTypesHeading">${this.escapeHtml(this.msg("mediaTypesHeading"))}</span>
+          <span class="field-hint" data-i18n="mediaTypesHint">${this.escapeHtml(this.msg("mediaTypesHint"))}</span>
           <div class="toggle-list">
-            ${this.renderToggle("enablePhotos", this.msg("enablePhotos"), s.enablePhotos)}
-            ${this.renderToggle("enableVideos", this.msg("enableVideos"), s.enableVideos)}
-            ${this.renderToggle("enableGifs", this.msg("enableGifs"), s.enableGifs)}
-            ${this.renderToggle("showSaveAllBar", this.msg("showSaveAllBar"), s.showSaveAllBar)}
+            ${this.renderToggle("enablePhotos", "enablePhotos", s.enablePhotos)}
+            ${this.renderToggle("enableVideos", "enableVideos", s.enableVideos)}
+            ${this.renderToggle("enableGifs", "enableGifs", s.enableGifs)}
+            ${this.renderToggle("showSaveAllBar", "showSaveAllBar", s.showSaveAllBar)}
           </div>
         </div>
 
         <details class="fold">
-          <summary>${this.escapeHtml(this.msg("appearanceMore"))}</summary>
+          <summary data-i18n="appearanceMore">${this.escapeHtml(this.msg("appearanceMore"))}</summary>
           <div class="fold-body">
             <div class="field-grid">
               <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("theme"))}</span>
+                <span class="field-label" data-i18n="theme">${this.escapeHtml(this.msg("theme"))}</span>
                 <select data-setting="theme">
-                  <option value="auto" ${s.theme === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("themeAuto"))}</option>
-                  <option value="light" ${s.theme === "light" ? "selected" : ""}>${this.escapeHtml(this.msg("themeLight"))}</option>
-                  <option value="dim" ${s.theme === "dim" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDim"))}</option>
-                  <option value="dark" ${s.theme === "dark" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDark"))}</option>
+                  <option value="auto" data-i18n="themeAuto" ${s.theme === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("themeAuto"))}</option>
+                  <option value="light" data-i18n="themeLight" ${s.theme === "light" ? "selected" : ""}>${this.escapeHtml(this.msg("themeLight"))}</option>
+                  <option value="dim" data-i18n="themeDim" ${s.theme === "dim" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDim"))}</option>
+                  <option value="dark" data-i18n="themeDark" ${s.theme === "dark" ? "selected" : ""}>${this.escapeHtml(this.msg("themeDark"))}</option>
                 </select>
               </label>
               <label class="field">
-                <span class="field-label">${this.escapeHtml(this.msg("buttonSize"))}</span>
+                <span class="field-label" data-i18n="buttonSize">${this.escapeHtml(this.msg("buttonSize"))}</span>
                 <select data-setting="buttonSize">
-                  <option value="standard" ${s.buttonSize === "standard" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeStandard"))}</option>
-                  <option value="compact" ${s.buttonSize === "compact" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeCompact"))}</option>
+                  <option value="standard" data-i18n="sizeStandard" ${s.buttonSize === "standard" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeStandard"))}</option>
+                  <option value="compact" data-i18n="sizeCompact" ${s.buttonSize === "compact" ? "selected" : ""}>${this.escapeHtml(this.msg("sizeCompact"))}</option>
                 </select>
               </label>
             </div>
             <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
+              <span class="field-label" data-i18n="buttonVisibility">${this.escapeHtml(this.msg("buttonVisibility"))}</span>
               <select data-setting="buttonVisibility">
-                <option value="always" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
-                <option value="auto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
-                <option value="hover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
+                <option value="always" data-i18n="visAlways" ${s.buttonVisibility === "always" ? "selected" : ""}>${this.escapeHtml(this.msg("visAlways"))}</option>
+                <option value="auto" data-i18n="visAuto" ${s.buttonVisibility === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("visAuto"))}</option>
+                <option value="hover" data-i18n="visHover" ${s.buttonVisibility === "hover" ? "selected" : ""}>${this.escapeHtml(this.msg("visHover"))}</option>
               </select>
             </label>
             <div class="toggle-list">
-              ${this.renderToggle("showMediaTypeBadge", this.msg("showMediaTypeBadge"), s.showMediaTypeBadge)}
-              ${this.renderToggle("showFloatingTrigger", this.msg("showFloatingTrigger"), s.showFloatingTrigger)}
+              ${this.renderToggle("showMediaTypeBadge", "showMediaTypeBadge", s.showMediaTypeBadge)}
+              ${this.renderToggle("showFloatingTrigger", "showFloatingTrigger", s.showFloatingTrigger)}
             </div>
           </div>
         </details>
@@ -6026,25 +6768,25 @@ kbd {
       <div class="tab-panel ${this.activeTab === "download" ? "active" : ""}" id="xms-panel-download" role="tabpanel" aria-labelledby="xms-tab-download" data-panel="download">
         <div class="field-grid">
           <label class="field">
-            <span class="field-label">${this.escapeHtml(this.msg("imageFormat"))}</span>
+            <span class="field-label" data-i18n="imageFormat">${this.escapeHtml(this.msg("imageFormat"))}</span>
             <select data-setting="imageFormat">
-              <option value="original" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
-              <option value="jpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
-              <option value="webp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
+              <option value="original" data-i18n="fmtOriginal" ${s.imageFormat === "original" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtOriginal"))}</option>
+              <option value="jpg" data-i18n="fmtJpg" ${s.imageFormat === "jpg" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtJpg"))}</option>
+              <option value="webp" data-i18n="fmtWebp" ${s.imageFormat === "webp" ? "selected" : ""}>${this.escapeHtml(this.msg("fmtWebp"))}</option>
             </select>
-            <span class="field-hint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
+            <span class="field-hint" data-i18n="imageFormatHint">${this.escapeHtml(this.msg("imageFormatHint"))}</span>
           </label>
           <label class="field">
-            <span class="field-label">${this.escapeHtml(this.msg("videoQuality"))}</span>
+            <span class="field-label" data-i18n="videoQuality">${this.escapeHtml(this.msg("videoQuality"))}</span>
             <select data-setting="videoQuality">
-              <option value="highest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
-              <option value="balanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
+              <option value="highest" data-i18n="vidHighest" ${s.videoQuality === "highest" ? "selected" : ""}>${this.escapeHtml(this.msg("vidHighest"))}</option>
+              <option value="balanced" data-i18n="vidBalanced" ${s.videoQuality === "balanced" ? "selected" : ""}>${this.escapeHtml(this.msg("vidBalanced"))}</option>
             </select>
           </label>
         </div>
 
         <label class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
+          <span class="field-label" data-i18n="maxConcurrency">${this.escapeHtml(this.msg("maxConcurrency"))}</span>
           <div class="range-row">
             <input type="range" min="1" max="6" step="1" data-setting="maxConcurrency" style="--range-pct:${this.rangeFill(s.maxConcurrency, 1, 6)}" value="${s.maxConcurrency}" />
             <span class="range-val" data-role="concurrency-val">${s.maxConcurrency}</span>
@@ -6052,39 +6794,48 @@ kbd {
         </label>
 
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("shortcutsHeading"))}</span>
-          ${this.renderShortcutList()}
+          <span class="field-label" data-i18n="shortcutsHeading">${this.escapeHtml(this.msg("shortcutsHeading"))}</span>
+          ${this.renderShortcutList(s)}
+          <label class="field">
+            <span class="field-label" data-i18n="lightboxShortcut">${this.escapeHtml(this.msg("lightboxShortcut"))}</span>
+            <select data-setting="lightboxShortcut">
+              <option value="s" data-i18n="shortcutOptionS" ${s.lightboxShortcut === "s" ? "selected" : ""}>${this.escapeHtml(this.msg("shortcutOptionS"))}</option>
+              <option value="alt+shift+s" data-i18n="shortcutOptionAltShiftS" ${s.lightboxShortcut === "alt+shift+s" ? "selected" : ""}>${this.escapeHtml(this.msg("shortcutOptionAltShiftS"))}</option>
+              <option value="ctrl+shift+s" data-i18n="shortcutOptionCtrlShiftS" ${s.lightboxShortcut === "ctrl+shift+s" ? "selected" : ""}>${this.escapeHtml(this.msg("shortcutOptionCtrlShiftS"))}</option>
+              <option value="off" data-i18n="shortcutOptionOff" ${s.lightboxShortcut === "off" ? "selected" : ""}>${this.escapeHtml(this.msg("shortcutOptionOff"))}</option>
+            </select>
+          </label>
           <div class="toggle-list">
-            ${this.renderToggle("shiftClickCopiesUrl", this.msg("shiftClickCopiesUrl"), s.shiftClickCopiesUrl)}
-            ${this.renderToggle("rightClickCopiesUrl", this.msg("rightClickCopiesUrl"), s.rightClickCopiesUrl)}
+            ${this.renderToggle("shiftClickCopiesUrl", "shiftClickCopiesUrl", s.shiftClickCopiesUrl)}
+            ${this.renderToggle("rightClickCopiesUrl", "rightClickCopiesUrl", s.rightClickCopiesUrl)}
           </div>
         </div>
 
         <details class="fold">
-          <summary>${this.escapeHtml(this.msg("advancedHeading"))}</summary>
+          <summary data-i18n="advancedHeading">${this.escapeHtml(this.msg("advancedHeading"))}</summary>
           <div class="fold-body">
             <label class="field">
-              <span class="field-label">${this.escapeHtml(this.msg("downloadEngine"))}</span>
+              <span class="field-label" data-i18n="downloadEngine">${this.escapeHtml(this.msg("downloadEngine"))}</span>
               <select data-setting="downloadEngine">
-                <option value="auto" ${s.downloadEngine === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("engineAuto"))}</option>
-                <option value="gm_xhr" ${s.downloadEngine === "gm_xhr" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmXhr"))}</option>
-                <option value="fetch" ${s.downloadEngine === "fetch" ? "selected" : ""}>${this.escapeHtml(this.msg("engineFetch"))}</option>
-                <option value="gm_download" ${s.downloadEngine === "gm_download" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmDownload"))}</option>
+                <option value="auto" data-i18n="engineAuto" ${s.downloadEngine === "auto" ? "selected" : ""}>${this.escapeHtml(this.msg("engineAuto"))}</option>
+                <option value="gm_xhr" data-i18n="engineGmXhr" ${s.downloadEngine === "gm_xhr" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmXhr"))}</option>
+                <option value="fetch" data-i18n="engineFetch" ${s.downloadEngine === "fetch" ? "selected" : ""}>${this.escapeHtml(this.msg("engineFetch"))}</option>
+                <option value="gm_download" data-i18n="engineGmDownload" ${s.downloadEngine === "gm_download" ? "selected" : ""}>${this.escapeHtml(this.msg("engineGmDownload"))}</option>
               </select>
             </label>
             <div class="toggle-list" data-role="gm-save-as" ${s.downloadEngine !== "gm_download" ? "hidden" : ""}>
-              ${this.renderToggle("gmDownloadSaveAs", this.msg("gmDownloadSaveAs"), s.gmDownloadSaveAs)}
+              ${this.renderToggle("gmDownloadSaveAs", "gmDownloadSaveAs", s.gmDownloadSaveAs)}
             </div>
             <div class="toggle-list">
-              ${this.renderToggle("enableSyndicationFallback", this.msg("enableSyndicationFallback"), s.enableSyndicationFallback)}
+              ${this.renderToggle("enableSyndicationFallback", "enableSyndicationFallback", s.enableSyndicationFallback)}
             </div>
-            <div class="section-heading">${this.escapeHtml(this.msg("enhancementsHeading"))}</div>
-            <span class="field-hint">${this.escapeHtml(this.msg("enhancementsHint"))}</span>
+            <div class="section-heading" data-i18n="enhancementsHeading">${this.escapeHtml(this.msg("enhancementsHeading"))}</div>
+            <span class="field-hint" data-i18n="enhancementsHint">${this.escapeHtml(this.msg("enhancementsHint"))}</span>
             <div class="toggle-list">
-              ${this.renderToggle("directLinks", this.msg("directLinks"), s.directLinks)}
-              ${this.renderToggle("expandCarouselGrid", this.msg("expandCarouselGrid"), s.expandCarouselGrid)}
-              ${this.renderToggle("highlightVisitedLinks", this.msg("highlightVisitedLinks"), s.highlightVisitedLinks)}
-              ${this.renderToggle("cleanPageTitle", this.msg("cleanPageTitle"), s.cleanPageTitle)}
+              ${this.renderToggle("directLinks", "directLinks", s.directLinks)}
+              ${this.renderToggle("expandCarouselGrid", "expandCarouselGrid", s.expandCarouselGrid)}
+              ${this.renderToggle("highlightVisitedLinks", "highlightVisitedLinks", s.highlightVisitedLinks)}
+              ${this.renderToggle("cleanPageTitle", "cleanPageTitle", s.cleanPageTitle)}
             </div>
           </div>
         </details>
@@ -6095,34 +6846,34 @@ kbd {
       const previewName = this.computePreviewFilename(s);
       const presetButtons = FILENAME_PRESETS.map((p) => {
         const active = s.filenameTemplate === p.template;
-        return `<button type="button" class="chip${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" data-preset="${this.escapeAttr(p.template)}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
+        return `<button type="button" class="chip${active ? " active" : ""}" aria-pressed="${active ? "true" : "false"}" data-preset="${this.escapeAttr(p.template)}" data-i18n="${p.labelKey}">${this.escapeHtml(this.msg(p.labelKey))}</button>`;
       }).join("");
-      const tokenButtons = TEMPLATE_TOKEN_DEFS.map((def) => `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label">${this.escapeHtml(this.msg(def.labelKey))}</span><span class="token-code">${def.token}</span></button>`).join("");
+      const tokenButtons = TEMPLATE_TOKEN_DEFS.map((def) => `<button type="button" class="chip token-chip" data-token="${def.token}" title="${this.escapeAttr(def.token)}"><span class="token-label" data-i18n="${def.labelKey}">${this.escapeHtml(this.msg(def.labelKey))}</span><span class="token-code">${def.token}</span></button>`).join("");
       return `
       <div class="tab-panel ${this.activeTab === "filename" ? "active" : ""}" id="xms-panel-filename" role="tabpanel" aria-labelledby="xms-tab-filename" data-panel="filename">
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("presets"))}</span>
+          <span class="field-label" data-i18n="presets">${this.escapeHtml(this.msg("presets"))}</span>
           <div class="chip-row">${presetButtons}</div>
         </div>
 
         <label class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("templateLabel"))}</span>
+          <span class="field-label" data-i18n="templateLabel">${this.escapeHtml(this.msg("templateLabel"))}</span>
           <input type="text" data-setting="filenameTemplate" value="${this.escapeAttr(s.filenameTemplate)}" />
-          <span class="field-hint">${this.escapeHtml(this.msg("templateHint"))}</span>
+          <span class="field-hint" data-i18n="templateHint">${this.escapeHtml(this.msg("templateHint"))}</span>
         </label>
 
         <div class="chip-row">${tokenButtons}</div>
 
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("previewLabel"))}</span>
+          <span class="field-label" data-i18n="previewLabel">${this.escapeHtml(this.msg("previewLabel"))}</span>
           <div class="preview-box" data-role="filename-preview">${this.escapeHtml(previewName)}</div>
         </div>
 
         <label class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("dateTimezone"))}</span>
+          <span class="field-label" data-i18n="dateTimezone">${this.escapeHtml(this.msg("dateTimezone"))}</span>
           <select data-setting="dateTimezone">
-            <option value="utc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
-            <option value="local" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
+            <option value="utc" data-i18n="tzUtc" ${s.dateTimezone === "utc" ? "selected" : ""}>${this.escapeHtml(this.msg("tzUtc"))}</option>
+            <option value="local" data-i18n="tzLocal" ${s.dateTimezone === "local" ? "selected" : ""}>${this.escapeHtml(this.msg("tzLocal"))}</option>
           </select>
         </label>
       </div>
@@ -6145,71 +6896,71 @@ kbd {
           <div class="stat-card" data-kind="images">
             <span class="stat-icon" aria-hidden="true">${ICONS.image}</span>
             <span class="stat-copy">
-              <span class="stat-label">${this.escapeHtml(this.msg("statImages"))}</span>
+              <span class="stat-label" data-i18n="statImages">${this.escapeHtml(this.msg("statImages"))}</span>
               <span class="stat-value" data-stat="images">${stats.images}</span>
             </span>
           </div>
           <div class="stat-card" data-kind="videos">
             <span class="stat-icon" aria-hidden="true">${ICONS.video}</span>
             <span class="stat-copy">
-              <span class="stat-label">${this.escapeHtml(this.msg("statVideos"))}</span>
+              <span class="stat-label" data-i18n="statVideos">${this.escapeHtml(this.msg("statVideos"))}</span>
               <span class="stat-value" data-stat="videos">${stats.videos}</span>
             </span>
           </div>
         </div>
 
         <label class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("historyMode"))}</span>
+          <span class="field-label" data-i18n="historyMode">${this.escapeHtml(this.msg("historyMode"))}</span>
           <select data-setting="historyMode">
-            <option value="media" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
-            <option value="tweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
+            <option value="media" data-i18n="histByMedia" ${s.historyMode === "media" ? "selected" : ""}>${this.escapeHtml(this.msg("histByMedia"))}</option>
+            <option value="tweet" data-i18n="histByTweet" ${s.historyMode === "tweet" ? "selected" : ""}>${this.escapeHtml(this.msg("histByTweet"))}</option>
           </select>
         </label>
 
         <div class="field">
-          <span class="field-label">${this.escapeHtml(this.msg("historyActions"))}</span>
+          <span class="field-label" data-i18n="historyActions">${this.escapeHtml(this.msg("historyActions"))}</span>
           <div class="btn-row">
-            <button type="button" class="btn btn-primary" data-action="export">${this.escapeHtml(this.msg("exportHistory"))}</button>
+            <button type="button" class="btn btn-primary" data-action="export" data-i18n="exportHistory">${this.escapeHtml(this.msg("exportHistory"))}</button>
             <button type="button" class="btn" data-action="import">${this.escapeHtml(this.msg("importHistory"))}</button>
-            <button type="button" class="btn" data-action="merge">${this.escapeHtml(this.msg("mergeHistory"))}</button>
+            <button type="button" class="btn" data-action="merge" data-i18n="mergeHistory">${this.escapeHtml(this.msg("mergeHistory"))}</button>
             <button type="button" class="btn btn-danger" data-action="clear">${this.escapeHtml(this.msg("clearHistory"))}</button>
           </div>
-          <span class="field-hint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
+          <span class="field-hint" data-i18n="historyCompatibleHint">${this.escapeHtml(this.msg("historyCompatibleHint"))}</span>
         </div>
 
         <details class="fold">
-          <summary>${this.escapeHtml(this.msg("diagnosticsHeading"))}</summary>
+          <summary data-i18n="diagnosticsHeading">${this.escapeHtml(this.msg("diagnosticsHeading"))}</summary>
           <div class="fold-body">
             <div class="diag-table">
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("diagVersion"))}</span>
-                <span class="diag-val">v${this.escapeHtml(APP_VERSION)}</span>
+                <span class="diag-key" data-i18n="diagVersion">${this.escapeHtml(this.msg("diagVersion"))}</span>
+                <span class="diag-val" data-diag="version">v${this.escapeHtml(APP_VERSION)}</span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("diagManager"))}</span>
-                <span class="diag-val">${this.escapeHtml(diag.manager)}</span>
+                <span class="diag-key" data-i18n="diagManager">${this.escapeHtml(this.msg("diagManager"))}</span>
+                <span class="diag-val" data-diag="manager">${this.escapeHtml(diag.manager)}</span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
-                <span class="diag-val">${diag.cachedTweets}</span>
+                <span class="diag-key" data-i18n="statCachedTweets">${this.escapeHtml(this.msg("statCachedTweets"))}</span>
+                <span class="diag-val" data-diag="cachedTweets">${diag.cachedTweets}</span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("statStorage"))}</span>
-                <span class="diag-val">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
+                <span class="diag-key" data-i18n="statStorage">${this.escapeHtml(this.msg("statStorage"))}</span>
+                <span class="diag-val" data-diag="storage">${this.escapeHtml(diag.storageBackend.toUpperCase())}</span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("diagInterceptor"))}</span>
-                <span class="diag-val ${diag.interceptorActive ? "diag-ok" : ""}">
+                <span class="diag-key" data-i18n="diagInterceptor">${this.escapeHtml(this.msg("diagInterceptor"))}</span>
+                <span class="diag-val ${diag.interceptorActive ? "diag-ok" : ""}" data-diag="interceptor">
                   ${this.escapeHtml(diag.interceptorActive ? this.msg("diagActive") : this.msg("diagInactive"))} (${diag.interceptedResponses})
                 </span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("diagQueryIds"))}</span>
-                <span class="diag-val">${this.escapeHtml(queryIds)}</span>
+                <span class="diag-key" data-i18n="diagQueryIds">${this.escapeHtml(this.msg("diagQueryIds"))}</span>
+                <span class="diag-val" data-diag="queryIds">${this.escapeHtml(queryIds)}</span>
               </div>
               <div class="diag-row">
-                <span class="diag-key">${this.escapeHtml(this.msg("diagCapabilities"))}</span>
-                <span class="diag-val">${this.escapeHtml(capabilities.join(" · "))}</span>
+                <span class="diag-key" data-i18n="diagCapabilities">${this.escapeHtml(this.msg("diagCapabilities"))}</span>
+                <span class="diag-val" data-diag="capabilities">${this.escapeHtml(capabilities.join(" · "))}</span>
               </div>
             </div>
           </div>
@@ -6228,37 +6979,37 @@ kbd {
         <div class="pos-preview-stage" aria-hidden="true">
           <span class="pos-preview-btn">${ICONS.download}</span>
         </div>
-        <div class="corner-picker" role="group" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
-          ${this.renderCornerCell("top-left", s.buttonCorner, this.msg("cornerTopLeft"))}
-          ${this.renderCornerCell("top-right", s.buttonCorner, this.msg("cornerTopRight"))}
-          ${this.renderCornerCell("bottom-left", s.buttonCorner, this.msg("cornerBottomLeft"))}
-          ${this.renderCornerCell("bottom-right", s.buttonCorner, this.msg("cornerBottomRight"))}
+        <div class="corner-picker" role="group" data-i18n-aria="buttonCorner" aria-label="${this.escapeAttr(this.msg("buttonCorner"))}">
+          ${this.renderCornerCell("top-left", s.buttonCorner, "cornerTopLeft")}
+          ${this.renderCornerCell("top-right", s.buttonCorner, "cornerTopRight")}
+          ${this.renderCornerCell("bottom-left", s.buttonCorner, "cornerBottomLeft")}
+          ${this.renderCornerCell("bottom-right", s.buttonCorner, "cornerBottomRight")}
         </div>
       </div>
     `;
     }
-    renderShortcutList() {
+    renderShortcutList(s) {
       return `
       <div class="shortcut-list">
         <div class="shortcut-row">
           <span class="shortcut-keys"><kbd>Alt</kbd><kbd>S</kbd></span>
-          <span>${this.escapeHtml(this.msg("shortcutSettings"))}</span>
+          <span data-i18n="shortcutSettings">${this.escapeHtml(this.msg("shortcutSettings"))}</span>
         </div>
         <div class="shortcut-row">
-          <span class="shortcut-keys"><kbd>S</kbd></span>
-          <span>${this.escapeHtml(this.msg("shortcutLightbox"))}</span>
+          <span class="shortcut-keys" data-role="lightbox-shortcut-keys">${this.renderLightboxShortcutKeysHtml(s.lightboxShortcut)}</span>
+          <span data-i18n="shortcutLightbox">${this.escapeHtml(this.msg("shortcutLightbox"))}</span>
         </div>
         <div class="shortcut-row">
-          <span class="shortcut-keys"><kbd>Shift</kbd><kbd>${this.escapeHtml(this.msg("shortcutClick"))}</kbd></span>
-          <span>${this.escapeHtml(this.msg("shortcutShiftClick"))}</span>
+          <span class="shortcut-keys"><kbd>Shift</kbd><kbd data-i18n="shortcutShiftKeyOrClick">${this.escapeHtml(this.msg("shortcutShiftKeyOrClick"))}</kbd></span>
+          <span data-i18n="shortcutShiftClick">${this.escapeHtml(this.msg("shortcutShiftClick"))}</span>
         </div>
       </div>
     `;
     }
-    renderToggle(key, label, checked) {
+    renderToggle(key, labelKey, checked) {
       return `
       <label class="toggle-row">
-        <span class="toggle-text">${this.escapeHtml(label)}</span>
+        <span class="toggle-text" data-i18n="${labelKey}">${this.escapeHtml(this.msg(labelKey))}</span>
         <span class="switch">
           <input type="checkbox" data-setting="${key}" ${checked ? "checked" : ""} />
           <span class="switch-track"></span>
@@ -6266,9 +7017,9 @@ kbd {
       </label>
     `;
     }
-    renderCornerCell(corner, current, label) {
+    renderCornerCell(corner, current, labelKey) {
       const pressed = corner === current;
-      return `<button type="button" class="corner-cell" data-corner="${corner}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(label)}"></button>`;
+      return `<button type="button" class="corner-cell" data-corner="${corner}" data-i18n-aria="${labelKey}" aria-pressed="${pressed ? "true" : "false"}" aria-label="${this.escapeAttr(this.msg(labelKey))}"></button>`;
     }
     bindModalEvents() {
       if (!this.modalBackdrop)
@@ -6279,9 +7030,12 @@ kbd {
         this.confirmClearPending = false;
         this.confirmResetPending = false;
         this.confirmReplacePending = false;
-        const tabId = this.activeTab;
-        this.renderModalContent();
-        this.modalBackdrop?.querySelector(`.tab[data-tab="${tabId}"]`)?.focus();
+        this.syncModalTab();
+        this.syncConfirmButtons();
+        if (this.activeTab === "history") {
+          this.syncModalStatsAndDiagnostics();
+        }
+        tabBtn.focus();
       };
       tabs.forEach((tabBtn, index) => {
         tabBtn.tabIndex = tabBtn.getAttribute("aria-selected") === "true" ? 0 : -1;
@@ -6308,32 +7062,32 @@ kbd {
       this.modalBackdrop.querySelector('[data-action="show-fab"]')?.addEventListener("click", () => {
         this.callbacks.updateSettings({ showFloatingTrigger: true });
         this.syncFabVisibility();
-        this.renderModalContent();
+        this.syncModalSettings();
+        this.modalBackdrop?.querySelector('select[data-setting="locale"]')?.focus();
       });
       this.modalBackdrop.querySelector('[data-action="reset"]')?.addEventListener("click", () => {
-        const resetBtn = this.modalBackdrop?.querySelector('[data-action="reset"]');
         if (!this.confirmResetPending) {
           this.confirmResetPending = true;
-          if (resetBtn) {
-            resetBtn.textContent = this.msg("resetConfirm");
-            resetBtn.classList.add("btn-danger");
-          }
+          this.syncConfirmButtons();
           return;
         }
         this.confirmResetPending = false;
         const previous = { ...this.callbacks.getSettings() };
         this.callbacks.resetSettings();
-        this.renderModalContent();
+        this.syncModal();
         this.showToast({
           id: "xms-reset",
           kind: "info",
           title: this.msg("resetDone"),
           actionLabel: this.msg("undo"),
+          inModal: true,
           retry: () => {
             this.callbacks.updateSettings(previous);
-            this.renderModalContent();
-          },
-          durationMs: 8000
+            this.refreshLocale();
+            this.syncFabVisibility();
+            this.syncModal();
+            this.modalBackdrop?.querySelector('[data-action="reset"]')?.focus();
+          }
         });
       });
       this.modalBackdrop.querySelectorAll("[data-setting]").forEach((input) => {
@@ -6359,12 +7113,16 @@ kbd {
             this.updateFilenamePreview();
           } else if (key === "showFloatingTrigger") {
             this.syncFabVisibility();
-            this.renderModalContent();
+            const callout = this.modalBackdrop?.querySelector('[data-role="fab-hidden-callout"]');
+            if (callout)
+              callout.hidden = Boolean(value);
           } else if (key === "buttonOffsetX" || key === "buttonOffsetY") {
             this.syncPositionPreview();
           } else if (key === "downloadEngine") {
             const extra = this.modalBackdrop?.querySelector('[data-role="gm-save-as"]');
             extra?.toggleAttribute("hidden", value !== "gm_download");
+          } else if (key === "lightboxShortcut") {
+            this.syncLightboxShortcutDisplay(this.callbacks.getSettings().lightboxShortcut);
           }
         });
       });
@@ -6384,7 +7142,10 @@ kbd {
         btn.addEventListener("click", () => {
           const tmpl = btn.dataset.preset || DEFAULT_SETTINGS.filenameTemplate;
           this.callbacks.updateSettings({ filenameTemplate: tmpl });
-          this.renderModalContent();
+          const input = this.modalBackdrop?.querySelector('input[data-setting="filenameTemplate"]');
+          if (input)
+            input.value = tmpl;
+          this.updateFilenamePreview();
         });
       });
       this.modalBackdrop.querySelectorAll("[data-token]").forEach((btn) => {
@@ -6407,14 +7168,13 @@ kbd {
         this.callbacks.onExportHistory();
       });
       this.modalBackdrop.querySelector('[data-action="import"]')?.addEventListener("click", () => {
-        const importBtn = this.modalBackdrop?.querySelector('[data-action="import"]');
         if (!this.confirmReplacePending) {
           this.confirmReplacePending = true;
-          if (importBtn)
-            importBtn.textContent = this.msg("importReplaceConfirm");
+          this.syncConfirmButtons();
           return;
         }
         this.confirmReplacePending = false;
+        this.syncConfirmButtons();
         this.pickJsonFile("replace");
       });
       this.modalBackdrop.querySelector('[data-action="merge"]')?.addEventListener("click", () => {
@@ -6424,12 +7184,13 @@ kbd {
       clearBtn?.addEventListener("click", async () => {
         if (!this.confirmClearPending) {
           this.confirmClearPending = true;
-          clearBtn.textContent = this.msg("clearHistoryConfirm");
+          this.syncConfirmButtons();
           return;
         }
         this.confirmClearPending = false;
         await this.callbacks.onClearHistory();
-        this.renderModalContent();
+        this.syncModalStatsAndDiagnostics();
+        this.syncConfirmButtons();
       });
     }
     syncPositionPreview() {
@@ -6456,8 +7217,10 @@ kbd {
         if (!file)
           return;
         await this.callbacks.onImportHistory(file, mode);
-        if (this.isOpen)
-          this.renderModalContent();
+        if (this.isOpen) {
+          this.syncModalStatsAndDiagnostics();
+          this.syncConfirmButtons();
+        }
       });
       input.click();
     }
@@ -6526,6 +7289,7 @@ kbd {
       this.settings = { ...DEFAULT_SETTINGS, ...saved };
       this.settings.buttonOffsetX = clampButtonOffset(this.settings.buttonOffsetX, DEFAULT_SETTINGS.buttonOffsetX);
       this.settings.buttonOffsetY = clampButtonOffset(this.settings.buttonOffsetY, DEFAULT_SETTINGS.buttonOffsetY);
+      this.settings.lightboxShortcut = normalizeLightboxShortcut(this.settings.lightboxShortcut, DEFAULT_SETTINGS.lightboxShortcut);
       await this.history.init();
     }
     mountApp() {
@@ -6582,6 +7346,9 @@ kbd {
       }
       if (patch.buttonOffsetY !== undefined) {
         this.settings.buttonOffsetY = clampButtonOffset(patch.buttonOffsetY, DEFAULT_SETTINGS.buttonOffsetY);
+      }
+      if (patch.lightboxShortcut !== undefined) {
+        this.settings.lightboxShortcut = normalizeLightboxShortcut(patch.lightboxShortcut, DEFAULT_SETTINGS.lightboxShortcut);
       }
       this.compat.setValue(STORAGE_KEYS.settings, this.settings);
       if (patch.theme !== undefined) {

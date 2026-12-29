@@ -1339,6 +1339,240 @@ async function run() {
     assert.equal(perfCheck.totalBtns, 114, "All 100 newly added images + 14 existing media items should have buttons");
     assert.ok(perfCheck.elapsedMs < 250, `Incremental DOM processing for 100 images should be fast (<250ms), got ${perfCheck.elapsedMs.toFixed(1)}ms`);
 
+    // 6. WCAG 2.2 Level A accessibility verification
+    const a11yCheck = await cdp.eval(`(async () => {
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      const waitTick = (ms = 40) => new Promise(r => setTimeout(r, ms));
+
+      // 6a. Zero .xms-btn elements nested inside <a> across the entire document (including 100 benchmark images)
+      const nestedButtons = document.querySelectorAll('a .xms-btn').length;
+      const totalButtons = document.querySelectorAll('.xms-btn').length;
+      const sampleBtn = document.querySelector('#legacy-multi-tweet .xms-btn');
+      const initialAriaBusy = sampleBtn?.getAttribute('aria-busy');
+      const initialAriaDisabled = sampleBtn?.getAttribute('aria-disabled');
+      const initialAriaLabel = sampleBtn?.getAttribute('aria-label');
+
+      // 6b. Keyboard Copy direct URL via Shift+Enter on focused .xms-btn
+      let copiedText = null;
+      const origClipboard = navigator.clipboard;
+      try {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: async (text) => {
+              copiedText = text;
+            },
+          },
+        });
+      } catch {}
+      sampleBtn.focus();
+      sampleBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+      await waitTick(120);
+      const copyToastTitle = shadow.querySelector('.toast-stack .toast-title')?.textContent?.trim() || null;
+
+      // 6c. Opener focus restoration when FAB is hidden + background inert preservation
+      const preExistingInertEl = document.createElement('div');
+      preExistingInertEl.id = 'xms-pre-inert';
+      preExistingInertEl.inert = true;
+      document.documentElement.appendChild(preExistingInertEl);
+
+      const openerBtn = document.createElement('button');
+      openerBtn.id = 'xms-test-opener';
+      openerBtn.type = 'button';
+      openerBtn.textContent = 'Opener';
+      document.body.appendChild(openerBtn);
+      window.__XMS__.updateSettings({ showFloatingTrigger: false });
+      openerBtn.focus();
+      window.__XMS__.openSettings();
+      await waitTick();
+
+      const bodyInertWhileOpen = document.body.hasAttribute('inert');
+      const modalNodeBefore = shadow.querySelector('.modal');
+
+      // Tab trap: verify Tab from last control wraps to first and skips inactive tabindex="-1" tabs
+      const inactiveTabInTrap = Array.from(shadow.querySelectorAll('.tab[tabindex="-1"]')).every(
+        (t) => t.tabIndex === -1
+      );
+      const resetBtn = shadow.querySelector('[data-action="reset"]');
+      resetBtn.focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      const wrappedToFirst = shadow.activeElement === shadow.querySelector('[data-action="close"]');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+      const wrappedToLast = shadow.activeElement === resetBtn;
+
+      // Incremental DOM updates: verify focus stays on controls across modal actions
+      // Ensure we start on the General tab (previous test left History active)
+      const generalTab = shadow.querySelector('[data-tab="general"]');
+      generalTab.click();
+      const focusAfterTabSwitch = shadow.activeElement === generalTab;
+
+      // 1) Locale change keeps focus on locale select
+      const localeSelect = shadow.querySelector('select[data-setting="locale"]');
+      localeSelect.focus();
+      localeSelect.value = 'en';
+      localeSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      const focusAfterLocale = shadow.activeElement === localeSelect;
+
+      // 2) showFloatingTrigger toggle inside <details> keeps focus on checkbox and keeps <details> open
+      const moreFold = shadow.querySelector('#xms-panel-general details.fold');
+      moreFold.open = true;
+      const fabToggle = shadow.querySelector('input[data-setting="showFloatingTrigger"]');
+      fabToggle.focus();
+      fabToggle.checked = false;
+      fabToggle.dispatchEvent(new Event('change', { bubbles: true }));
+      const focusAfterFabToggle = shadow.activeElement === fabToggle && moreFold.open;
+
+      // 3) show-fab callout button moves focus logically inside dialog (not body/host)
+      const showFabBtn = shadow.querySelector('[data-action="show-fab"]');
+      showFabBtn.focus();
+      showFabBtn.click();
+      const focusAfterShowFab = shadow.activeElement === localeSelect;
+      // Hide FAB again to verify Escape restores focus to openerBtn even when FAB is hidden
+      fabToggle.checked = false;
+      fabToggle.dispatchEvent(new Event('change', { bubbles: true }));
+
+      // 4) Switch to Filename tab, click preset chip -> focus stays on preset chip
+      shadow.querySelector('[data-tab="filename"]').click();
+      const presetChip = shadow.querySelector('[data-preset]');
+      presetChip.focus();
+      presetChip.click();
+      const focusAfterPreset = shadow.activeElement === presetChip;
+
+      // 5) Shadow DOM shortcut guard on /status/.../photo/1
+      const origPath = location.pathname;
+      history.replaceState(null, '', '/SpaceX/status/1888000111222333444/photo/1');
+      let shortcutDownloads = 0;
+      const origAnchorClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download) {
+          shortcutDownloads++;
+          return;
+        }
+        return origAnchorClick.call(this);
+      };
+      const tmplInput = shadow.querySelector('input[data-setting="filenameTemplate"]');
+      tmplInput.focus();
+      tmplInput.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, composed: true, cancelable: true }));
+      await waitTick(120);
+      const downloadsWhenTypingSInShadow = shortcutDownloads;
+
+      // 6) Reset Defaults -> in-modal persistent Undo toast inside focus trap
+      resetBtn.focus();
+      resetBtn.click(); // confirm prompt
+      const focusAfterResetConfirm = shadow.activeElement === resetBtn;
+      resetBtn.click(); // execute reset
+      await waitTick(60);
+      const focusAfterReset = shadow.activeElement === resetBtn;
+      const undoToastInModal = Boolean(shadow.querySelector('.modal [data-role="modal-toast-region"] .toast-retry'));
+      const undoToastHasClose = Boolean(shadow.querySelector('.modal [data-role="modal-toast-region"] .toast-close'));
+      const modalShellReused = shadow.querySelector('.modal') === modalNodeBefore;
+
+      // Close modal via Escape with FAB hidden -> restores focus to openerBtn & restores inert
+      window.__XMS__.updateSettings({ showFloatingTrigger: false });
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await waitTick(40);
+      const bodyInertAfterClose = document.body.hasAttribute('inert');
+      const preExistingInertPreserved = preExistingInertEl.hasAttribute('inert');
+      const restoredToOpener = document.activeElement === openerBtn;
+
+      // 7) Configurable lightbox shortcut: "off" blocks bare S, "alt+shift+s" ignores bare S and triggers on Alt+Shift+S
+      window.__XMS__.updateSettings({ lightboxShortcut: 'off' });
+      openerBtn.focus();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, cancelable: true }));
+      await waitTick(150);
+      const downloadsWhenShortcutOff = shortcutDownloads;
+
+      window.__XMS__.updateSettings({ lightboxShortcut: 'alt+shift+s' });
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, cancelable: true }));
+      await waitTick(150);
+      const downloadsBareSWhenRemapped = shortcutDownloads;
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'S', code: 'KeyS', altKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+      await waitTick(350);
+      const downloadsAltShiftSWhenRemapped = shortcutDownloads;
+
+      // Cleanup
+      history.replaceState(null, '', origPath);
+      preExistingInertEl.remove();
+      openerBtn.remove();
+      window.__XMS__.updateSettings({ showFloatingTrigger: true, lightboxShortcut: 's', locale: 'zh-CN' });
+      HTMLAnchorElement.prototype.click = origAnchorClick;
+      try {
+        if (origClipboard) Object.defineProperty(navigator, 'clipboard', { configurable: true, value: origClipboard });
+      } catch {}
+
+      return {
+        nestedButtons,
+        totalButtons,
+        initialAriaBusy,
+        initialAriaDisabled,
+        initialAriaLabel,
+        copiedText,
+        copyToastTitle,
+        bodyInertWhileOpen,
+        inactiveTabInTrap,
+        wrappedToFirst,
+        wrappedToLast,
+        focusAfterLocale,
+        focusAfterFabToggle,
+        focusAfterShowFab,
+        focusAfterPreset,
+        downloadsWhenTypingSInShadow,
+        focusAfterResetConfirm,
+        focusAfterReset,
+        undoToastInModal,
+        undoToastHasClose,
+        modalShellReused,
+        bodyInertAfterClose,
+        preExistingInertPreserved,
+        restoredToOpener,
+        downloadsWhenShortcutOff,
+        downloadsBareSWhenRemapped,
+        downloadsAltShiftSWhenRemapped,
+      };
+    })()`);
+
+    assert.equal(a11yCheck.nestedButtons, 0, "Zero .xms-btn elements may have an ancestor <a>");
+    assert.equal(a11yCheck.totalButtons, 114);
+    assert.equal(a11yCheck.initialAriaBusy, "false");
+    assert.equal(a11yCheck.initialAriaDisabled, "false");
+    assert.ok(a11yCheck.initialAriaLabel && a11yCheck.initialAriaLabel.length > 0);
+    assert.ok(a11yCheck.copiedText && a11yCheck.copiedText.includes("PHOTO_A1"), "Shift+Enter on focused .xms-btn should copy direct URL");
+    assert.equal(a11yCheck.copyToastTitle, "已复制");
+    assert.equal(a11yCheck.bodyInertWhileOpen, true, "Background document.body should be inert while modal is open");
+    assert.equal(a11yCheck.inactiveTabInTrap, true, "Inactive tabs should keep tabindex=-1");
+    assert.equal(a11yCheck.wrappedToFirst, true, "Tab from last modal control should wrap to first");
+    assert.equal(a11yCheck.wrappedToLast, true, "Shift+Tab from first modal control should wrap to last");
+    assert.equal(a11yCheck.focusAfterLocale, true, "Changing locale must not drop focus");
+    assert.equal(a11yCheck.focusAfterFabToggle, true, "Toggling FAB visibility must preserve focus and <details> state");
+    assert.equal(a11yCheck.focusAfterShowFab, true, "Activating show-fab callout must move focus to next logical control");
+    assert.equal(a11yCheck.focusAfterPreset, true, "Clicking a filename preset must keep focus on the preset button");
+    assert.equal(a11yCheck.downloadsWhenTypingSInShadow, 0, "Typing 's' inside Shadow DOM input over /photo/1 must not start a download");
+    assert.equal(a11yCheck.focusAfterResetConfirm, true, "First Reset click must keep focus on Reset button");
+    assert.equal(a11yCheck.focusAfterReset, true, "Second Reset click must keep focus on Reset button");
+    assert.equal(a11yCheck.undoToastInModal, true, "Reset Defaults Undo toast must render inside the modal focus trap");
+    assert.equal(a11yCheck.undoToastHasClose, true, "Interactive Undo toast must expose an explicit Close button");
+    assert.equal(a11yCheck.modalShellReused, true, "Modal shell must be mounted once and patched incrementally");
+    assert.equal(a11yCheck.bodyInertAfterClose, false, "Closing modal must remove inert from document.body");
+    assert.equal(a11yCheck.preExistingInertPreserved, true, "Closing modal must preserve pre-existing inert attributes");
+    assert.equal(a11yCheck.restoredToOpener, true, "Closing modal must restore focus to opener even when FAB is hidden");
+    assert.equal(a11yCheck.downloadsWhenShortcutOff, 0, "Disabled lightbox shortcut must not trigger downloads");
+    assert.equal(a11yCheck.downloadsBareSWhenRemapped, 0, "Remapped lightbox shortcut must ignore bare S");
+    assert.equal(a11yCheck.downloadsAltShiftSWhenRemapped, 1, "Remapped Alt+Shift+S shortcut must trigger download");
+
+    // Capture screenshot of Settings modal with in-modal Reset Defaults Undo notification for visual verification
+    await cdp.eval(`(() => {
+      window.__XMS__.openSettings();
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      const resetBtn = shadow.querySelector('[data-action="reset"]');
+      resetBtn.click();
+      resetBtn.click();
+    })()`);
+    await new Promise((r) => setTimeout(r, 120));
+    const undoModalShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(tmpDir, "verify-modal-undo.png"), Buffer.from(undoModalShot.data, "base64"));
+    await cdp.eval(`(() => { window.__XMS__.closeSettings(); })()`);
+
     console.log("[e2e] ALL BROWSER CHECKS PASSED:", {
       initialButtons: initCheck.legacyBtnCount + initCheck.redesignBtnCount + initCheck.gifBtnCount,
       interceptedResponses: captureCheck.interceptedResponses,

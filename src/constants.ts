@@ -1,4 +1,4 @@
-import type { MediaKind, UserSettings } from "./types.ts";
+import type { LightboxShortcut, MediaKind, UserSettings } from "./types.ts";
 
 declare const __XMS_VERSION__: string | undefined;
 
@@ -85,6 +85,23 @@ export function isMediaKindEnabled(
   return settings.enablePhotos || settings.enableVideos || settings.enableGifs;
 }
 
+export const LIGHTBOX_SHORTCUT_VALUES: readonly LightboxShortcut[] = [
+  "s",
+  "alt+shift+s",
+  "ctrl+shift+s",
+  "off",
+] as const;
+
+export function normalizeLightboxShortcut(
+  value: unknown,
+  fallback: LightboxShortcut = "s"
+): LightboxShortcut {
+  if (typeof value === "string" && (LIGHTBOX_SHORTCUT_VALUES as readonly string[]).includes(value)) {
+    return value as LightboxShortcut;
+  }
+  return fallback;
+}
+
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: "auto",
   locale: "auto",
@@ -101,6 +118,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showMediaTypeBadge: true,
   shiftClickCopiesUrl: true,
   rightClickCopiesUrl: false,
+  lightboxShortcut: "s",
 
   filenameTemplate: FILENAME_PRESETS[0].template,
   dateTimezone: "utc",

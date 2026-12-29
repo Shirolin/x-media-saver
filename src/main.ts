@@ -1,5 +1,11 @@
 import { CompatLayer } from "./compat.ts";
-import { APP_VERSION, clampButtonOffset, DEFAULT_SETTINGS, STORAGE_KEYS } from "./constants.ts";
+import {
+  APP_VERSION,
+  clampButtonOffset,
+  DEFAULT_SETTINGS,
+  normalizeLightboxShortcut,
+  STORAGE_KEYS,
+} from "./constants.ts";
 import { DomEngine } from "./dom-engine.ts";
 import { DownloadService } from "./downloader.ts";
 import { formatDateParts } from "./filename.ts";
@@ -52,6 +58,10 @@ class XMediaSaverApp {
     this.settings.buttonOffsetY = clampButtonOffset(
       this.settings.buttonOffsetY,
       DEFAULT_SETTINGS.buttonOffsetY
+    );
+    this.settings.lightboxShortcut = normalizeLightboxShortcut(
+      this.settings.lightboxShortcut,
+      DEFAULT_SETTINGS.lightboxShortcut
     );
     await this.history.init();
   }
@@ -130,6 +140,12 @@ class XMediaSaverApp {
       this.settings.buttonOffsetY = clampButtonOffset(
         patch.buttonOffsetY,
         DEFAULT_SETTINGS.buttonOffsetY
+      );
+    }
+    if (patch.lightboxShortcut !== undefined) {
+      this.settings.lightboxShortcut = normalizeLightboxShortcut(
+        patch.lightboxShortcut,
+        DEFAULT_SETTINGS.lightboxShortcut
       );
     }
     void this.compat.setValue(STORAGE_KEYS.settings, this.settings);

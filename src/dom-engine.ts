@@ -10,8 +10,68 @@ import {
 } from "./media-resolver.ts";
 import { TweetCache } from "./parser.ts";
 import { getOverlayStyles } from "./styles.ts";
-import type { ButtonState, MediaItem, MediaKind, UserSettings } from "./types.ts";
+import type { ButtonState, LightboxShortcut, MediaItem, MediaKind, UserSettings } from "./types.ts";
 import { UiController } from "./ui.ts";
+
+const EDITABLE_ROLES = new Set(["textbox", "combobox", "searchbox"]);
+
+function isEditableElement(node: unknown): boolean {
+  if (!node || typeof node !== "object") return false;
+  const el = node as {
+    tagName?: string;
+    isContentEditable?: boolean;
+    getAttribute?: (name: string) => string | null;
+  };
+  const tag = typeof el.tagName === "string" ? el.tagName.toUpperCase() : "";
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (el.isContentEditable) return true;
+  if (typeof el.getAttribute === "function") {
+    const ce = el.getAttribute("contenteditable");
+    if (ce === "" || ce === "true" || ce === "plaintext-only") return true;
+    const role = (el.getAttribute("role") || "").toLowerCase();
+    if (EDITABLE_ROLES.has(role)) return true;
+  }
+  return false;
+}
+
+export function isEditableEventTarget(
+  ev: Pick<KeyboardEvent, "target"> & { composedPath?: () => EventTarget[] }
+): boolean {
+  const path = typeof ev.composedPath === "function" ? ev.composedPath() : [];
+  for (let i = 0; i < path.length; i++) {
+    if (isEditableElement(path[i])) return true;
+  }
+  if (isEditableElement(ev.target)) return true;
+  if (typeof document !== "undefined") {
+    let active: Element | null = document.activeElement;
+    while (active) {
+      if (isEditableElement(active)) return true;
+      const shadowActive = (active as HTMLElement).shadowRoot?.activeElement ?? null;
+      if (!shadowActive || shadowActive === active) break;
+      active = shadowActive;
+    }
+  }
+  return false;
+}
+
+export function matchesLightboxShortcut(
+  ev: Pick<KeyboardEvent, "key" | "code" | "altKey" | "ctrlKey" | "metaKey" | "shiftKey">,
+  shortcut: LightboxShortcut
+): boolean {
+  if (shortcut === "off") return false;
+  const isSKey = ev.key === "s" || ev.key === "S";
+  const isSCodeOrKey = isSKey || ev.code === "KeyS";
+  if (shortcut === "s") {
+    return !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && isSKey;
+  }
+  if (shortcut === "alt+shift+s") {
+    return ev.altKey && ev.shiftKey && !ev.ctrlKey && !ev.metaKey && isSCodeOrKey;
+  }
+  if (shortcut === "ctrl+shift+s") {
+    return ev.ctrlKey && ev.shiftKey && !ev.altKey && !ev.metaKey && isSCodeOrKey;
+  }
+  return false;
+}
 
 const MEDIA_URL_RE =
   /\/(?:media|profile_banners|ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\//;
@@ -48,6 +108,9 @@ export class DomEngine {
   private processedArticles = new WeakSet<Element>();
   private processedLinks = new WeakSet<Element>();
   private buttonMeta = new WeakMap<HTMLButtonElement, ButtonMeta>();
+  private anchorButtons = new WeakMap<HTMLElement, HTMLButtonElement>();
+  private buttonAnchors = new WeakMap<HTMLButtonElement, HTMLElement>();
+  private overlayObservers = new WeakMap<HTMLElement, ResizeObserver>();
   private articleVideoCounters = new WeakMap<Element, Map<string, number>>();
   private lastCleanedTitle = "";
   private lastMediaFilterKey = "";
@@ -164,7 +227,7 @@ export class DomEngine {
       const meta = this.buttonMeta.get(btn);
       const kind = meta?.kind ?? (btn.dataset.kind as ButtonMeta["kind"] | undefined);
       if (!kind || !isMediaKindEnabled(settings, kind)) {
-        btn.remove();
+        this.removeButton(btn);
       }
     }
     document.querySelectorAll(".xms-save-all-btn").forEach((el) => el.remove());
@@ -355,20 +418,66 @@ export class DomEngine {
       };
       const badge =
         nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
-      this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge);
+      this.mountButton(
+        container,
+        nextMeta,
+        btn.dataset.state === "saved-before",
+        badge,
+        this.buttonAnchors.get(btn) || null
+      );
     }
   }
 
-  private findMediaContainer(elem: HTMLElement): HTMLElement {
+  private escapeAnchorContainer(candidate: HTMLElement): {
+    container: HTMLElement;
+    insertAfter: HTMLElement | null;
+  } {
+    let anchor: HTMLElement | null = candidate.closest<HTMLElement>("a");
+    while (anchor?.parentElement?.closest("a")) {
+      anchor = anchor.parentElement.closest<HTMLElement>("a");
+    }
+    if (!anchor) {
+      return { container: candidate, insertAfter: null };
+    }
+
+    let parent: HTMLElement | null = anchor.parentElement;
+    let insertAfter: HTMLElement = anchor;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      const cls = typeof parent.className === "string" ? parent.className : "";
+      const display = typeof getComputedStyle === "function" ? getComputedStyle(parent).display : "";
+      if (cls.includes("contents") || display === "contents") {
+        insertAfter = parent;
+        parent = parent.parentElement;
+        continue;
+      }
+      break;
+    }
+
+    return {
+      container: parent || anchor.parentElement || document.body,
+      insertAfter,
+    };
+  }
+
+  private resolveMountTarget(elem: HTMLElement): {
+    container: HTMLElement;
+    insertAfter: HTMLElement | null;
+    mediaBox: HTMLElement;
+  } {
     const tweetPhoto = elem.closest<HTMLElement>('[data-testid="tweetPhoto"]');
-    if (tweetPhoto) return tweetPhoto;
+    if (tweetPhoto) {
+      const escaped = this.escapeAnchorContainer(tweetPhoto);
+      return { ...escaped, mediaBox: tweetPhoto };
+    }
 
     const videoComp = elem.closest<HTMLElement>('[data-testid="videoComponent"]');
-    if (videoComp?.parentElement) return videoComp.parentElement;
+    if (videoComp?.parentElement) {
+      const escaped = this.escapeAnchorContainer(videoComp.parentElement);
+      return { ...escaped, mediaBox: videoComp.parentElement };
+    }
 
     // Prefer X's already-positioned media box. Never pick `display:contents` or
-    // a fullscreen overlay <a> that does not actually wrap the media — forcing
-    // `position:relative` on those nodes collapses image layout on x.com.
+    // an <a> anchor — mount as a sibling in the anchor's non-interactive parent.
     let node: HTMLElement | null = elem.parentElement;
     let fallback: HTMLElement | null = null;
     for (let depth = 0; node && depth < 8 && node !== document.body; depth++, node = node.parentElement) {
@@ -376,19 +485,29 @@ export class DomEngine {
       const cls = typeof node.className === "string" ? node.className : "";
       if (cls.includes("contents")) continue;
       if (cls.includes("relative") && (cls.includes("overflow-hidden") || cls.includes("overflow-clip"))) {
-        return node;
+        const escaped = this.escapeAnchorContainer(node);
+        return { ...escaped, mediaBox: node };
       }
-      if (!fallback) fallback = node;
+      if (!fallback && node.tagName !== "A" && !node.closest("a")) {
+        fallback = node;
+      }
     }
 
     const mediaAnchor = elem.closest<HTMLElement>(
       'a[href*="/photo/"], a[href*="/video/"], a[href*="/status/"]'
     );
     if (mediaAnchor && mediaAnchor.contains(elem) && mediaAnchor.querySelector("img, video")) {
-      return mediaAnchor;
+      const escaped = this.escapeAnchorContainer(mediaAnchor);
+      return { ...escaped, mediaBox: mediaAnchor };
     }
 
-    return fallback || elem.parentElement || elem;
+    const raw = fallback || elem.parentElement || elem;
+    const escaped = this.escapeAnchorContainer(raw);
+    return { ...escaped, mediaBox: raw };
+  }
+
+  private findMediaContainer(elem: HTMLElement): HTMLElement {
+    return this.resolveMountTarget(elem).container;
   }
 
   private handleVideoElement(video: HTMLVideoElement): void {
@@ -401,10 +520,10 @@ export class DomEngine {
       video.currentSrc || video.getAttribute("src") || sourceEl?.getAttribute("src") || "";
     const ctx = resolveDomTweetContext(video);
     const scope = ctx.tweetElement || video.parentElement || document.body;
-    const container = this.findMediaContainer(video);
+    const { container, insertAfter, mediaBox } = this.resolveMountTarget(video);
     let mediaKey = extractMediaKeyFromUrl(poster) || extractMediaKeyFromUrl(directSrc);
     if (!poster && !directSrc) {
-      const posterImg = container.querySelector<HTMLImageElement>(
+      const posterImg = mediaBox.querySelector<HTMLImageElement>(
         'img[alt="Video thumbnail"], img[src*="thumb/"], img[src*="/media/"]'
       );
       if (posterImg) {
@@ -417,7 +536,7 @@ export class DomEngine {
     const domSaysGif =
       poster.includes("tweet_video_thumb") ||
       directSrc.includes("/tweet_video/") ||
-      this.hasGifIndicator(video, container);
+      this.hasGifIndicator(video, mediaBox);
     const kind: MediaKind =
       cached && (cached.type === "video" || cached.type === "animated_gif")
         ? cached.type
@@ -450,7 +569,8 @@ export class DomEngine {
               directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : meta.directVideoUrl,
             },
             existing.dataset.state === "saved-before",
-            kind === "animated_gif" ? "GIF" : "MP4"
+            kind === "animated_gif" ? "GIF" : "MP4",
+            this.buttonAnchors.get(existing) || null
           );
           return;
         }
@@ -477,7 +597,7 @@ export class DomEngine {
       videoIndex,
       photoIndex: videoIndex + 1,
       directVideoUrl: directSrc && !directSrc.startsWith("blob:") ? directSrc : null,
-    }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4");
+    }, alreadySaved, kind === "animated_gif" ? "GIF" : "MP4", insertAfter);
   }
 
   private handleImageElement(img: HTMLImageElement): void {
@@ -488,10 +608,10 @@ export class DomEngine {
     const src = img.currentSrc || img.src;
     const mediaKey = extractMediaKeyFromUrl(src);
     const ctx = resolveDomTweetContext(img);
-    const container = this.findMediaContainer(img);
+    const { container, insertAfter, mediaBox } = this.resolveMountTarget(img);
 
-    // If this container already hosts a <video>, skip treating its poster <img> as a photo!
-    if (container.querySelector("video")) {
+    // If this media box already hosts a <video>, skip treating its poster <img> as a photo!
+    if (mediaBox.querySelector("video")) {
       return;
     }
 
@@ -504,7 +624,7 @@ export class DomEngine {
     const isThumbTile = Boolean(img.closest('li[role="listitem"]'));
     const cachedMedia = this.findCachedMedia(ctx.tweetId, mediaKey, src);
     const isVideoThumb = isVideoPosterUrl(src);
-    const isMultiMediaThumb = isThumbTile && Boolean(container.querySelector("svg"));
+    const isMultiMediaThumb = isThumbTile && Boolean(mediaBox.querySelector("svg"));
 
     // Determine 1-based photo order within the enclosing article
     let photoIndex = 1;
@@ -568,27 +688,101 @@ export class DomEngine {
         directVideoUrl: null,
       },
       alreadySaved,
-      badge
+      badge,
+      insertAfter
     );
   }
 
+  private removeButton(btn: HTMLButtonElement): void {
+    const parent = btn.parentElement;
+    btn.remove();
+    if (parent && parent.classList.contains("xms-anchor-overlay")) {
+      this.overlayObservers.get(parent)?.disconnect();
+      this.overlayObservers.delete(parent);
+      parent.remove();
+    }
+  }
+
+  private syncAnchorOverlayRect(overlay: HTMLElement, anchor: HTMLElement): void {
+    overlay.style.top = `${anchor.offsetTop}px`;
+    overlay.style.left = `${anchor.offsetLeft}px`;
+    overlay.style.width = `${anchor.offsetWidth}px`;
+    overlay.style.height = `${anchor.offsetHeight}px`;
+  }
+
+  private createAnchorOverlay(anchor: HTMLElement): HTMLElement {
+    const overlay = document.createElement("div");
+    overlay.className = "xms-anchor-overlay";
+    this.syncAnchorOverlayRect(overlay, anchor);
+    if (typeof ResizeObserver === "function") {
+      const ro = new ResizeObserver(() => {
+        if (!overlay.isConnected || !anchor.isConnected) {
+          ro.disconnect();
+          return;
+        }
+        this.syncAnchorOverlayRect(overlay, anchor);
+      });
+      ro.observe(anchor);
+      if (anchor.parentElement) ro.observe(anchor.parentElement);
+      this.overlayObservers.set(overlay, ro);
+    }
+    return overlay;
+  }
+
   private mountButton(
-    container: HTMLElement,
+    rawContainer: HTMLElement,
     meta: ButtonMeta,
     alreadySaved: boolean,
-    badgeText?: string
+    badgeText?: string,
+    rawInsertAfter: HTMLElement | null = null
   ): HTMLButtonElement | null {
     if (!isMediaKindEnabled(this.getSettings(), meta.kind)) return null;
-    container.dataset.xmsWrapper = "true";
+    const safeTarget = rawContainer.closest("a")
+      ? this.escapeAnchorContainer(rawContainer)
+      : { container: rawContainer, insertAfter: rawInsertAfter };
+    const container = safeTarget.container;
+    const insertAfter = safeTarget.insertAfter;
 
-    // Clean up any stale button left by React virtualized DOM recycling
-    const prevBtn = container.querySelector<HTMLButtonElement>(":scope > .xms-btn");
+    container.dataset.xmsWrapper = "true";
+    if (insertAfter && typeof getComputedStyle === "function") {
+      const style = getComputedStyle(container);
+      if (style.position === "static" && style.display !== "contents") {
+        container.dataset.xmsAnchorParent = "true";
+      }
+    }
+
+    // Clean up any stale button for this specific media item without removing sibling media buttons
+    let prevBtn: HTMLButtonElement | null = null;
+    if (insertAfter) {
+      const tracked = this.anchorButtons.get(insertAfter);
+      if (
+        tracked &&
+        tracked.isConnected &&
+        (tracked.parentElement === container || tracked.parentElement?.parentElement === container)
+      ) {
+        prevBtn = tracked;
+      }
+    }
+    if (!prevBtn && meta.mediaKey) {
+      const directBtns = container.querySelectorAll<HTMLButtonElement>(
+        ":scope > .xms-btn, :scope > .xms-anchor-overlay > .xms-btn"
+      );
+      for (let i = 0; i < directBtns.length; i++) {
+        if (this.buttonMeta.get(directBtns[i])?.mediaKey === meta.mediaKey) {
+          prevBtn = directBtns[i];
+          break;
+        }
+      }
+    }
+    if (!prevBtn && !insertAfter) {
+      prevBtn = container.querySelector<HTMLButtonElement>(":scope > .xms-btn");
+    }
     if (prevBtn) {
       const prevMeta = this.buttonMeta.get(prevBtn);
       if (prevMeta && prevMeta.mediaKey === meta.mediaKey && prevMeta.kind === meta.kind) {
         return prevBtn;
       }
-      prevBtn.remove();
+      this.removeButton(prevBtn);
     }
 
     const btn = document.createElement("button");
@@ -597,19 +791,6 @@ export class DomEngine {
     btn.dataset.kind = meta.kind;
 
     const initialState: ButtonState = alreadySaved ? "saved-before" : "idle";
-    const locale = resolveLocale(this.getSettings().locale);
-    const labelKey = alreadySaved
-      ? "btnDownloadedBefore"
-      : meta.kind === "multi"
-        ? "btnDownloadAll"
-        : meta.kind === "animated_gif"
-          ? "btnDownloadGif"
-          : meta.kind === "video"
-            ? "btnDownloadVideo"
-            : "btnDownloadImage";
-
-    btn.setAttribute("aria-label", t(locale, labelKey));
-    btn.title = t(locale, labelKey);
 
     btn.innerHTML = `
       <span class="xms-btn-icon">${alreadySaved ? ICONS.historyCheck : meta.kind === "multi" ? ICONS.layers : ICONS.download}</span>
@@ -617,9 +798,22 @@ export class DomEngine {
     `;
     btn.style.setProperty("--xms-progress", "0");
 
-    btn.dataset.state = initialState;
     this.buttonMeta.set(btn, meta);
-    container.appendChild(btn);
+    this.setButtonState(btn, initialState, 0);
+    if (insertAfter && insertAfter.parentElement === container) {
+      const hasMultipleAnchors = container.querySelectorAll(":scope > a").length > 1;
+      if (hasMultipleAnchors) {
+        const overlay = this.createAnchorOverlay(insertAfter);
+        overlay.appendChild(btn);
+        insertAfter.insertAdjacentElement("afterend", overlay);
+      } else {
+        insertAfter.insertAdjacentElement("afterend", btn);
+      }
+      this.anchorButtons.set(insertAfter, btn);
+      this.buttonAnchors.set(btn, insertAfter);
+    } else {
+      container.appendChild(btn);
+    }
     return btn;
   }
 
@@ -688,6 +882,47 @@ export class DomEngine {
     }
   }
 
+  private resolveButtonLabel(
+    btn: HTMLButtonElement,
+    state: ButtonState,
+    clampedPercent: number,
+    tooltip?: string
+  ): string {
+    const locale = resolveLocale(this.getSettings().locale);
+    const meta = this.buttonMeta.get(btn);
+    const kind = meta?.kind ?? (btn.dataset.kind as ButtonMeta["kind"] | undefined);
+    switch (state) {
+      case "queued":
+        return t(locale, "btnQueued");
+      case "downloading": {
+        const base = t(locale, "btnDownloading");
+        if (tooltip) return `${base} (${tooltip})`;
+        if (clampedPercent > 0) return `${base} (${Math.round(clampedPercent)}%)`;
+        return base;
+      }
+      case "saved-now":
+        return t(locale, "btnDownloadedNow");
+      case "saved-before":
+        return t(locale, "btnDownloadedBefore");
+      case "warning":
+        return tooltip || t(locale, "btnDownloadWarning");
+      case "error":
+        return t(locale, "btnDownloadError");
+      case "idle":
+      default: {
+        const key =
+          kind === "multi"
+            ? "btnDownloadAll"
+            : kind === "animated_gif"
+              ? "btnDownloadGif"
+              : kind === "video"
+                ? "btnDownloadVideo"
+                : "btnDownloadImage";
+        return t(locale, key);
+      }
+    }
+  }
+
   private setButtonState(
     btn: HTMLButtonElement,
     state: ButtonState,
@@ -695,6 +930,10 @@ export class DomEngine {
     tooltip?: string
   ): void {
     btn.dataset.state = state;
+    const isBusy = state === "queued" || state === "downloading";
+    btn.setAttribute("aria-busy", isBusy ? "true" : "false");
+    btn.setAttribute("aria-disabled", isBusy ? "true" : "false");
+
     const iconWrap = btn.querySelector(".xms-btn-icon");
     if (iconWrap) {
       if (state === "saved-now") {
@@ -714,9 +953,9 @@ export class DomEngine {
     const clamped = Math.max(0, Math.min(100, progressPercent ?? 0));
     btn.style.setProperty("--xms-progress", (clamped / 100).toFixed(3));
 
-    if (tooltip) {
-      btn.title = tooltip;
-    }
+    const ariaLabel = this.resolveButtonLabel(btn, state, clamped, tooltip);
+    btn.setAttribute("aria-label", ariaLabel);
+    btn.title = tooltip || ariaLabel;
   }
 
   private bindDelegatedEvents(): void {
@@ -767,19 +1006,45 @@ export class DomEngine {
       true
     );
 
-    // Lightbox quick shortcut: press `S` when viewing /photo/ or /video/ fullscreen
+    // Keyboard equivalent for Copy direct URL on focused media button (Shift+Enter / Shift+Space, ContextMenu / Shift+F10)
+    document.addEventListener(
+      "keydown",
+      (ev: KeyboardEvent) => {
+        const target = ev.target as Element | null;
+        const mediaBtn = target?.closest<HTMLButtonElement>(".xms-btn");
+        if (!mediaBtn) return;
+
+        const isShiftActivate =
+          ev.shiftKey &&
+          !ev.altKey &&
+          !ev.ctrlKey &&
+          !ev.metaKey &&
+          (ev.key === "Enter" || ev.key === " ");
+        const isContextKey =
+          ev.key === "ContextMenu" || (ev.shiftKey && !ev.altKey && !ev.ctrlKey && !ev.metaKey && ev.key === "F10");
+
+        if (isShiftActivate && this.getSettings().shiftClickCopiesUrl) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          void this.handleCopyDirectUrl(mediaBtn);
+          return;
+        }
+
+        if (isContextKey && this.getSettings().rightClickCopiesUrl) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          ev.stopImmediatePropagation();
+          void this.handleCopyDirectUrl(mediaBtn);
+        }
+      },
+      true
+    );
+
+    // Lightbox quick shortcut: configurable in Settings, ignores light/Shadow DOM editable targets
     window.addEventListener("keydown", (ev: KeyboardEvent) => {
-      if (ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
-      if (ev.key !== "s" && ev.key !== "S") return;
-      const active = document.activeElement;
-      if (
-        active &&
-        (active.tagName === "INPUT" ||
-          active.tagName === "TEXTAREA" ||
-          (active as HTMLElement).isContentEditable)
-      ) {
-        return;
-      }
+      if (!matchesLightboxShortcut(ev, this.getSettings().lightboxShortcut)) return;
+      if (isEditableEventTarget(ev)) return;
       if (!/\/status\/\d+\/(photo|video)\/\d+/.test(location.pathname)) return;
       const dialogBtn =
         document.querySelector<HTMLButtonElement>('[role="dialog"] .xms-btn') ||

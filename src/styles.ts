@@ -16,6 +16,23 @@ html[data-xms-size="compact"] {
   --xms-btn-size: 28px;
 }
 
+[data-xms-anchor-parent="true"] {
+  position: relative;
+}
+
+.xms-anchor-overlay {
+  position: absolute;
+  pointer-events: none;
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.xms-anchor-overlay > .xms-btn {
+  pointer-events: auto;
+}
+
 .xms-btn {
   all: initial;
   box-sizing: border-box;
@@ -90,6 +107,7 @@ html[data-xms-corner="bottom-left"] .xms-btn {
 article:hover .xms-btn,
 li:hover .xms-btn,
 [data-xms-wrapper="true"]:hover > .xms-btn,
+[data-xms-wrapper="true"]:hover > .xms-anchor-overlay > .xms-btn,
 [data-href*="/status/"]:hover .xms-btn,
 .xms-btn:hover,
 .xms-btn:focus-visible {
@@ -336,6 +354,10 @@ export function getShadowStyles(): string {
 
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .root {
@@ -610,6 +632,67 @@ export function getShadowStyles(): string {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+.toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, background-color 120ms ease;
+}
+
+.toast-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.root[data-theme="light"] .toast-close:hover {
+  background: rgba(15, 20, 25, 0.08);
+}
+
+.toast-close:focus-visible {
+  opacity: 1;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toast-close svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+.modal-toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.modal-toast-region:empty {
+  display: none;
+}
+
+.modal-toast-region .toast {
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  background: var(--bg);
+  color: var(--text);
 }
 
 /* Modal Backdrop & Shell */
