@@ -350,11 +350,11 @@
             onProgress({ loaded, total, percent });
           }
         }
-        const blob = new Blob(chunks, {
+        const blob2 = new Blob(chunks, {
           type: contentType.split(";")[0] || "application/octet-stream"
         });
         return {
-          blob,
+          blob: blob2,
           status: res.status,
           contentType,
           lastModified,
@@ -391,14 +391,14 @@
             url,
             headers,
             timeout: 20000,
-            onload: (res) => {
-              const status = Number(res.status ?? 0);
+            onload: (res2) => {
+              const status = Number(res2.status ?? 0);
               if (status < 200 || status >= 300) {
                 reject(new Error(`HTTP ${status}`));
                 return;
               }
               try {
-                resolve(JSON.parse(res.responseText));
+                resolve(JSON.parse(res2.responseText));
               } catch (e) {
                 reject(e);
               }
@@ -1422,13 +1422,13 @@
       const extMatch = u.pathname.match(/^(.*\/media\/[^/.:]+)\.(jpg|jpeg|png|webp|avif)(?::[a-z0-9_]+)?$/i);
       if (extMatch) {
         const basePath = extMatch[1];
-        let fmt = extMatch[2].toLowerCase();
-        if (fmt === "jpeg")
-          fmt = "jpg";
-        if (forceJpg && fmt === "webp")
-          fmt = "jpg";
+        let fmt2 = extMatch[2].toLowerCase();
+        if (fmt2 === "jpeg")
+          fmt2 = "jpg";
+        if (forceJpg && fmt2 === "webp")
+          fmt2 = "jpg";
         u.pathname = basePath;
-        u.searchParams.set("format", fmt);
+        u.searchParams.set("format", fmt2);
         u.searchParams.set("name", size);
         return u.toString();
       }
@@ -1634,16 +1634,16 @@
     const records = [];
     if (!payload || typeof payload !== "object")
       return records;
-    function parseOne(t) {
-      if (!t || typeof t !== "object")
+    function parseOne(t2) {
+      if (!t2 || typeof t2 !== "object")
         return null;
-      const tweetId = String(t.id_str || t.id || "");
+      const tweetId = String(t2.id_str || t2.id || "");
       if (!tweetId)
         return null;
-      const author = String(t.user?.screen_name || "unknown");
-      const authorName = String(t.user?.name || author);
-      const authorId = String(t.user?.id_str || (typeof t.user?.id === "string" ? t.user.id : "") || "unknown");
-      const rawMedias = Array.isArray(t.mediaDetails) ? t.mediaDetails : Array.isArray(t.photos) ? t.photos.map((p, i) => ({
+      const author = String(t2.user?.screen_name || "unknown");
+      const authorName = String(t2.user?.name || author);
+      const authorId = String(t2.user?.id_str || (typeof t2.user?.id === "string" ? t2.user.id : "") || "unknown");
+      const rawMedias = Array.isArray(t2.mediaDetails) ? t2.mediaDetails : Array.isArray(t2.photos) ? t2.photos.map((p, i) => ({
         id_str: String(p.id || i),
         type: "photo",
         media_url_https: p.url,
@@ -1655,10 +1655,10 @@
         author,
         authorName,
         authorId,
-        createdAt: t.created_at ? String(t.created_at) : undefined,
-        fullText: t.text ? String(t.text) : undefined,
+        createdAt: t2.created_at ? String(t2.created_at) : undefined,
+        fullText: t2.text ? String(t2.text) : undefined,
         medias,
-        quotedTweetId: t.quoted_tweet?.id_str ? String(t.quoted_tweet.id_str) : undefined,
+        quotedTweetId: t2.quoted_tweet?.id_str ? String(t2.quoted_tweet.id_str) : undefined,
         cachedAt: Date.now()
       };
     }
@@ -1860,12 +1860,12 @@
     if (directAnchor) {
       const info = extractStatusInfoFromUrl(directAnchor.getAttribute("href") || directAnchor.href);
       if (info.tweetId) {
-        const article = innerElem.closest('article, [data-testid="tweet"]');
+        const article2 = innerElem.closest('article, [data-testid="tweet"]');
         return {
           tweetId: info.tweetId,
           author: info.author,
           url: directAnchor.href,
-          tweetElement: article,
+          tweetElement: article2,
           isQuoted: Boolean(embeddedQuote)
         };
       }
@@ -2249,12 +2249,12 @@ html[data-xms-visibility="always"] .xms-btn {
 }
 
 .xms-btn[data-state="warning"] {
-  background: rgba(245, 158, 11, 0.92);
+  background: rgba(154, 76, 0, 0.96);
   border-color: rgba(255, 255, 255, 0.4);
 }
 
 .xms-btn[data-state="error"] {
-  background: rgba(244, 33, 46, 0.92);
+  background: rgba(201, 24, 37, 0.96);
   border-color: rgba(255, 255, 255, 0.4);
 }
 
@@ -2405,6 +2405,10 @@ html[data-xms-visited="true"] a[href^="http"]:visited {
   color: #f59e0b !important;
 }
 
+html[data-xms-visited="true"][data-xms-theme="light"] a[href^="http"]:visited {
+  color: #9a4c00 !important;
+}
+
 /* Optional live enhancement: Expand multimedia carousel into 2-column grid */
 html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-List"] {
   display: grid !important;
@@ -2448,13 +2452,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .root {
-  --accent: #1d9bf0;
-  --accent-hover: #1a8cd8;
+  --accent-fill: #0f6fc5;
+  --accent-fill-hover: #0b5ca8;
   --accent-soft: rgba(29, 155, 240, 0.12);
-  --success: #00ba7c;
   --success-soft: rgba(0, 186, 124, 0.15);
   --warn: #ffd400;
-  --danger: #f4212e;
+  --danger-fill: #c91825;
   --danger-soft: rgba(244, 33, 46, 0.12);
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -2467,8 +2470,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #1e2024;
   --border: rgb(47, 51, 54);
   --border-strong: rgb(62, 65, 68);
+  --border-control: #71767b;
   --text: #e7e9ea;
-  --muted: #71767b;
+  --muted: #8b9197;
+  --accent-ink: #3ea6ff;
+  --danger-ink: #ff6b74;
+  --success-ink: #00ba7c;
   --backdrop: rgba(0, 0, 0, 0.6);
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   --input-bg: #16181c;
@@ -2480,8 +2487,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #22303c;
   --border: #38444d;
   --border-strong: #536471;
+  --border-control: #7a8b99;
   --text: #f7f9f9;
-  --muted: #8b98a5;
+  --muted: #96a4b3;
+  --accent-ink: #4db5ff;
+  --danger-ink: #ff757e;
+  --success-ink: #00ba7c;
   --backdrop: rgba(21, 32, 43, 0.62);
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
   --input-bg: #192734;
@@ -2493,8 +2504,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #eff3f4;
   --border: #eff3f4;
   --border-strong: #cfd9de;
+  --border-control: #768491;
   --text: #0f1419;
   --muted: #536471;
+  --accent-ink: #0b63a8;
+  --danger-ink: #b91522;
+  --success-ink: #007a52;
   --backdrop: rgba(15, 20, 25, 0.3);
   --shadow: 0 12px 40px rgba(15, 20, 25, 0.16);
   --input-bg: #f7f9f9;
@@ -2513,7 +2528,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 44px;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
@@ -2529,12 +2544,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .fab:hover {
   transform: scale(1.04);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background: var(--surface-hover);
 }
 
 .fab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -2542,7 +2557,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   width: 17px;
   height: 17px;
   display: inline-flex;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .fab-icon svg {
@@ -2559,7 +2574,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 16px;
   padding: 0 4px;
   border-radius: 9999px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -2644,12 +2659,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast[data-kind="success"] .toast-icon {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .toast[data-kind="error"] .toast-icon {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .toast[data-kind="warning"] .toast-icon {
@@ -2659,11 +2674,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast[data-kind="info"] .toast-icon {
   background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.root[data-theme="light"] .toast[data-kind="success"] .toast-icon {
-  color: #00875a;
+  color: var(--accent-ink);
 }
 
 .root[data-theme="light"] .toast[data-kind="warning"] .toast-icon {
@@ -2680,7 +2691,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 14px;
   border-radius: 50%;
   border: 2px solid var(--accent-soft);
-  border-top-color: var(--accent);
+  border-top-color: var(--accent-ink);
   animation: xms-spin 0.9s linear infinite;
 }
 
@@ -2708,7 +2719,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   font-size: 13px;
   font-weight: 700;
   line-height: 16px;
-  color: #1d9bf0;
+  color: var(--accent-ink);
 }
 
 .toast-retry:hover {
@@ -2716,7 +2727,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .toast-retry:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -2820,7 +2831,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .icon-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
 }
 
@@ -2864,7 +2875,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -3px;
   border-radius: 10px;
   z-index: 1;
@@ -2883,7 +2894,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   bottom: 0;
   height: 4px;
   border-radius: 9999px 9999px 0 0;
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 /* Panel Body */
@@ -3077,12 +3088,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .corner-cell[aria-pressed="true"] {
   background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
   box-shadow:
-    inset 0 0 0 2px var(--accent),
+    inset 0 0 0 2px var(--accent-ink),
     inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
   z-index: 1;
 }
@@ -3100,7 +3111,7 @@ input[type="text"] {
   height: 40px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: var(--input-bg);
   color: var(--text);
   font-family: inherit;
@@ -3112,19 +3123,18 @@ input[type="text"] {
 
 select:hover,
 input[type="text"]:hover {
-  border-color: var(--border-strong);
+  border-color: var(--muted);
 }
 
 select:focus,
 input[type="text"]:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .root[data-theme="light"] select,
 .root[data-theme="light"] input[type="text"] {
   background: #ffffff;
-  border-color: #cfd9de;
 }
 
 .toggle-list {
@@ -3180,12 +3190,8 @@ input[type="text"]:focus {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: #71767b;
+  background: var(--border-control);
   transition: background-color 150ms ease;
-}
-
-.root[data-theme="light"] .switch-track {
-  background: #cfd9de;
 }
 
 .switch-track::after {
@@ -3202,7 +3208,7 @@ input[type="text"]:focus {
 }
 
 .switch input:checked + .switch-track {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .switch input:checked + .switch-track::after {
@@ -3210,7 +3216,7 @@ input[type="text"]:focus {
 }
 
 .switch input:focus-visible + .switch-track {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -3227,7 +3233,7 @@ input[type="text"]:focus {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -3237,19 +3243,19 @@ input[type="text"]:focus {
 }
 
 .chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
 .chip.active {
   background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -3289,7 +3295,7 @@ input[type="text"]:focus {
   background: var(--surface);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-ink);
   word-break: break-all;
 }
 
@@ -3303,13 +3309,13 @@ input[type="text"]:focus {
 .range-row input[type="range"] {
   flex: 1;
   height: 6px;
-  accent-color: var(--accent);
+  accent-color: var(--accent-fill);
   background: linear-gradient(
     90deg,
-    var(--accent) 0,
-    var(--accent) var(--range-pct, 0%),
-    var(--border-strong) var(--range-pct, 0%),
-    var(--border-strong) 100%
+    var(--accent-fill) 0,
+    var(--accent-fill) var(--range-pct, 0%),
+    var(--border-control) var(--range-pct, 0%),
+    var(--border-control) 100%
   );
   border-radius: 9999px;
   -webkit-appearance: none;
@@ -3318,7 +3324,7 @@ input[type="text"]:focus {
 }
 
 .range-row input[type="range"]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 6px;
 }
 
@@ -3327,7 +3333,7 @@ input[type="text"]:focus {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   border: 2px solid #ffffff;
   box-shadow:
     0 0 0 3px var(--accent-soft),
@@ -3341,7 +3347,7 @@ input[type="text"]:focus {
   font-weight: 700;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Stats & Diagnostics */
@@ -3370,7 +3376,7 @@ input[type="text"]:focus {
   border-radius: 10px;
   flex-shrink: 0;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .stat-icon svg {
@@ -3381,11 +3387,7 @@ input[type="text"]:focus {
 
 .stat-card[data-kind="videos"] .stat-icon {
   background: var(--success-soft);
-  color: var(--success);
-}
-
-.root[data-theme="light"] .stat-card[data-kind="videos"] .stat-icon {
-  color: #00875a;
+  color: var(--success-ink);
 }
 
 @media (max-width: 540px) {
@@ -3441,7 +3443,7 @@ input[type="text"]:focus {
   height: 34px;
   padding: 0 14px;
   border-radius: 9999px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
@@ -3453,35 +3455,35 @@ input[type="text"]:focus {
 
 .btn:hover {
   background: var(--surface-hover);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
   color: #ffffff;
 }
 
 .btn-danger {
-  color: var(--danger);
-  border-color: rgba(244, 33, 46, 0.35);
+  color: var(--danger-ink);
+  border-color: var(--danger-ink);
   background: var(--danger-soft);
 }
 
 .btn-danger:hover {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
   color: #ffffff;
 }
 
@@ -3518,7 +3520,7 @@ input[type="text"]:focus {
 }
 
 .diag-ok {
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .fold {
@@ -3542,7 +3544,7 @@ input[type="text"]:focus {
 }
 
 .fold > summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
   border-radius: 16px;
 }
@@ -4809,16 +4811,16 @@ kbd {
         for (const candidate of candidates) {
           try {
             if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload && !wantsTranscode) {
-              const mediaName = extractMediaNameFromUrl(candidate.url);
-              const ext = extensionFromMimeOrUrl(null, candidate.url);
-              const filename = renderFilename(settings.filenameTemplate, {
+              const mediaName2 = extractMediaNameFromUrl(candidate.url);
+              const ext2 = extensionFromMimeOrUrl(null, candidate.url);
+              const filename2 = renderFilename(settings.filenameTemplate, {
                 site: "x",
                 author: req.author,
                 authorName: req.authorName,
                 authorId: req.authorId,
                 tweetId: req.tweetId,
-                mediaId: req.mediaId || mediaName,
-                mediaName,
+                mediaId: req.mediaId || mediaName2,
+                mediaName: mediaName2,
                 index: req.index ?? 1,
                 type: req.kind,
                 date: req.createdAt || new Date,
@@ -4826,15 +4828,15 @@ kbd {
                 width: req.width,
                 height: req.height,
                 isSample: candidate.isSample,
-                ext
+                ext: ext2
               });
-              await this.compat.saveViaGmDownload(candidate.url, filename, settings.gmDownloadSaveAs, req.onProgress);
-              const key = extractMediaKeyFromUrl(candidate.url) || mediaName;
+              await this.compat.saveViaGmDownload(candidate.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
+              const key2 = extractMediaKeyFromUrl(candidate.url) || mediaName2;
               if (!candidate.isSample) {
-                this.history.markImage(key, req.tweetId);
+                this.history.markImage(key2, req.tweetId);
               }
               return {
-                filename,
+                filename: filename2,
                 finalUrl: candidate.url,
                 isSample: candidate.isSample,
                 bytes: 0
@@ -4949,8 +4951,8 @@ kbd {
         const mediaName = extractMediaNameFromUrl(req.url);
         const historyKey = req.typeIndex && req.typeIndex > 0 ? `${req.tweetId}-${req.typeIndex}` : req.tweetId;
         if (settings.downloadEngine === "gm_download" && this.compat.hasGmDownload) {
-          const ext = extensionFromMimeOrUrl("video/mp4", req.url);
-          const filename = renderFilename(settings.filenameTemplate, {
+          const ext2 = extensionFromMimeOrUrl("video/mp4", req.url);
+          const filename2 = renderFilename(settings.filenameTemplate, {
             site: "x",
             author: req.author,
             authorName: req.authorName,
@@ -4962,11 +4964,11 @@ kbd {
             type: req.kind,
             date: req.createdAt || new Date,
             timezone: settings.dateTimezone,
-            ext
+            ext: ext2
           });
-          await this.compat.saveViaGmDownload(req.url, filename, settings.gmDownloadSaveAs, req.onProgress);
+          await this.compat.saveViaGmDownload(req.url, filename2, settings.gmDownloadSaveAs, req.onProgress);
           this.history.markVideo(historyKey, req.tweetId);
-          return { filename, finalUrl: req.url, isSample: false, bytes: 0 };
+          return { filename: filename2, finalUrl: req.url, isSample: false, bytes: 0 };
         }
         const result = await this.fetchWithRetry(req.url, req.onProgress, 2);
         const ext = extensionFromMimeOrUrl(result.contentType || "video/mp4", req.url);
@@ -6542,8 +6544,11 @@ kbd {
         onImportHistory: (file, mode) => this.importHistory(file, mode),
         onClearHistory: () => this.clearHistory()
       });
-      this.ui.mount(this.themeObserver.getTheme());
+      const initialTheme = this.themeObserver.getTheme();
+      document.documentElement.dataset.xmsTheme = initialTheme;
+      this.ui.mount(initialTheme);
       this.themeObserver.onChange((nextTheme) => {
+        document.documentElement.dataset.xmsTheme = nextTheme;
         this.ui.setTheme(nextTheme);
       });
       this.downloader.queue.onChange((active, queued) => {
@@ -6586,7 +6591,9 @@ kbd {
       this.compat.setValue(STORAGE_KEYS.settings, this.settings);
       if (patch.theme !== undefined) {
         this.themeObserver.setPreference(this.settings.theme);
-        this.ui.setTheme(this.themeObserver.getTheme());
+        const resolvedTheme = this.themeObserver.getTheme();
+        document.documentElement.dataset.xmsTheme = resolvedTheme;
+        this.ui.setTheme(resolvedTheme);
       }
       if (patch.maxConcurrency !== undefined) {
         this.downloader.queue.setMaxConcurrency(this.settings.maxConcurrency);
