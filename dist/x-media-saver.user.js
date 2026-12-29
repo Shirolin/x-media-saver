@@ -2290,7 +2290,7 @@ html[data-xms-size="compact"] {
   -webkit-tap-highlight-color: transparent;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   color: #ffffff;
-  background: rgba(0, 0, 0, 0.58);
+  background: rgba(0, 0, 0, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.32);
   box-shadow:
     0 2px 10px rgba(0, 0, 0, 0.32),
@@ -2371,16 +2371,16 @@ li:hover .xms-btn,
   transform: scale(0.92);
 }
 
-/* Always-subtle visibility mode */
+/* Always-visible mode */
 html[data-xms-visibility="always"] .xms-btn {
-  opacity: 0.78;
+  opacity: 1;
   transform: scale(1);
 }
 
 /* Touch / coarse pointer auto-visibility */
 @media (hover: none), (pointer: coarse) {
   html[data-xms-visibility="auto"] .xms-btn {
-    opacity: 0.88;
+    opacity: 1;
     transform: scale(1);
   }
 }
@@ -2460,7 +2460,7 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, rgba(29, 155, 240, 0.56), rgba(29, 155, 240, 0.38));
+  background: rgba(11, 92, 168, 0.92);
   transform: scaleX(var(--xms-progress, 0));
   transform-origin: left center;
   pointer-events: none;
@@ -2479,7 +2479,7 @@ html[data-xms-badges="false"] .xms-btn.xms-has-badge {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(29, 155, 240, 0.42) 50%,
+    rgba(11, 92, 168, 0.68) 50%,
     transparent 100%
   );
   background-size: 220% 100%;
@@ -2606,6 +2606,9 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --accent-fill: #0f6fc5;
   --accent-fill-hover: #0b5ca8;
   --accent-soft: rgba(29, 155, 240, 0.12);
+  --switch-checked-bg: #0f6fc5;
+  --stage-ring: #ffffff;
+  --stage-ring-halo: rgba(13, 24, 34, 0.72);
   --success-soft: rgba(0, 186, 124, 0.15);
   --warn: #ffd400;
   --danger-fill: #c91825;
@@ -2642,6 +2645,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --text: #f7f9f9;
   --muted: #96a4b3;
   --accent-ink: #4db5ff;
+  --switch-checked-bg: #167bd6;
   --danger-ink: #ff757e;
   --success-ink: #00ba7c;
   --backdrop: rgba(21, 32, 43, 0.62);
@@ -3300,13 +3304,15 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .corner-cell[aria-pressed="true"] {
   background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
   box-shadow:
-    inset 0 0 0 2px var(--accent-ink),
+    inset 0 0 0 2px var(--stage-ring),
+    inset 0 0 0 4px var(--stage-ring-halo),
     inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--stage-ring);
   outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px var(--stage-ring-halo);
   z-index: 1;
 }
 
@@ -3328,7 +3334,6 @@ input[type="text"] {
   color: var(--text);
   font-family: inherit;
   font-size: 14px;
-  outline: none;
   text-overflow: ellipsis;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
@@ -3342,6 +3347,12 @@ select:focus,
 input[type="text"]:focus {
   border-color: var(--accent-ink);
   box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+select:focus-visible,
+input[type="text"]:focus-visible {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
 }
 
 .root[data-theme="light"] select,
@@ -3420,7 +3431,7 @@ input[type="text"]:focus {
 }
 
 .switch input:checked + .switch-track {
-  background: var(--accent-fill);
+  background: var(--switch-checked-bg);
 }
 
 .switch input:checked + .switch-track::after {
