@@ -2,6 +2,35 @@ import type { MediaItem, MediaKind, TweetRecord, VideoQualityPreference, VideoVa
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+/**
+ * Extracts a stable, query-param-independent key for any X media URL.
+ */
+export function extractMediaKeyFromUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url, "https://pbs.twimg.com");
+    const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
+    if (mediaMatch) return mediaMatch[1];
+
+    const thumbMatch = u.pathname.match(
+      /\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/
+    );
+    if (thumbMatch) return thumbMatch[1];
+
+    const videoMatch = u.pathname.match(
+      /\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/
+    );
+    if (videoMatch) return videoMatch[1];
+
+    const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
+    if (bannerMatch) return `banner_${bannerMatch[1]}`;
+
+    return u.pathname;
+  } catch {
+    return null;
+  }
+}
+
 export function normalizePhotoUrl(url: string, size = "orig", forceJpg = false): string {
   try {
     const u = new URL(url);
@@ -120,14 +149,25 @@ function parseMediaEntities(sourceMedias: any[]): MediaItem[] {
 
     if (!downloadUrl && !previewUrl) continue;
 
+    const finalDownloadUrl = downloadUrl || previewUrl;
+    const previewMediaKey = previewUrl ? extractMediaKeyFromUrl(previewUrl) : null;
+    const downloadMediaKey =
+      finalDownloadUrl === previewUrl
+        ? previewMediaKey
+        : finalDownloadUrl
+          ? extractMediaKeyFromUrl(finalDownloadUrl)
+          : null;
+
     result.push({
       mediaId,
       mediaKey,
+      previewMediaKey,
+      downloadMediaKey,
       type: kind,
       index: i + 1,
       typeIndex,
       previewUrl,
-      downloadUrl: downloadUrl || previewUrl,
+      downloadUrl: finalDownloadUrl,
       variants,
       width,
       height,
@@ -239,6 +279,41 @@ export function extractTweetRecord(rawNode: any): TweetRecord | null {
   };
 }
 
+const SKIP_WALK_KEYS: Record<string, 1> = Object.assign(Object.create(null), {
+  clientEventInfo: 1,
+  feedbackInfo: 1,
+  responseObjects: 1,
+  socialContext: 1,
+  promotedMetadata: 1,
+  scribeConfig: 1,
+  user_results: 1,
+  core: 1,
+  entities: 1,
+  extended_entities: 1,
+  media_entities: 1,
+  media_entities2: 1,
+  video_info: 1,
+  original_info: 1,
+  sizes: 1,
+  features: 1,
+  ext_media_color: 1,
+  card: 1,
+  views: 1,
+  edit_control: 1,
+  note_tweet: 1,
+  birdwatch_pivot: 1,
+  unmention_data: 1,
+  quick_promote_eligibility: 1,
+  super_follows_reply_user_result: 1,
+  community_results: 1,
+  author_community_relationship: 1,
+  professional: 1,
+  affiliates_highlighted_label: 1,
+  verification_info: 1,
+  highlights_info: 1,
+  tipjar_settings: 1,
+});
+
 /**
  * Recursively walks ANY X GraphQL JSON payload (HomeTimeline, UserMedia, TweetDetail,
  * TweetResultByRestId, SearchTimeline, Bookmarks, etc.) and extracts every tweet record,
@@ -255,28 +330,46 @@ export function extractTweetsFromGraphQL(payload: unknown): TweetRecord[] {
 
     if (Array.isArray(obj)) {
       for (let i = 0; i < obj.length; i++) {
-        walk(obj[i], depth + 1);
+        const item = obj[i];
+        if (item && typeof item === "object") {
+          walk(item, depth + 1);
+        }
       }
       return;
     }
 
-    const record = extractTweetRecord(obj);
-    if (record) {
-      const existing = found.get(record.tweetId);
-      // Prefer the richer record (with more media items or resolved author)
-      if (
-        !existing ||
-        record.medias.length > existing.medias.length ||
-        (existing.author === "unknown" && record.author !== "unknown") ||
-        (existing.authorId === "unknown" && record.authorId !== "unknown")
-      ) {
-        found.set(record.tweetId, record);
+    // Skip User nodes and their legacy metadata blocks entirely.
+    if (
+      obj.__typename === "User" ||
+      (obj.legacy !== undefined && obj.legacy !== null && obj.legacy.screen_name !== undefined)
+    ) {
+      return;
+    }
+
+    if (
+      obj.rest_id !== undefined ||
+      obj.tweet !== undefined ||
+      obj.legacy !== undefined ||
+      obj.details !== undefined
+    ) {
+      const record = extractTweetRecord(obj);
+      if (record) {
+        const existing = found.get(record.tweetId);
+        // Prefer the richer record (with more media items or resolved author)
+        if (
+          !existing ||
+          record.medias.length > existing.medias.length ||
+          (existing.author === "unknown" && record.author !== "unknown") ||
+          (existing.authorId === "unknown" && record.authorId !== "unknown")
+        ) {
+          found.set(record.tweetId, record);
+        }
       }
     }
 
-    const keys = Object.keys(obj);
-    for (let i = 0; i < keys.length; i++) {
-      const val = obj[keys[i]];
+    for (const key in obj) {
+      if (SKIP_WALK_KEYS[key] === 1) continue;
+      const val = obj[key];
       if (val && typeof val === "object") {
         walk(val, depth + 1);
       }
@@ -377,6 +470,10 @@ export class TweetCache {
       this.put(records[i]);
     }
     return records.length;
+  }
+
+  peek(tweetId: string): TweetRecord | undefined {
+    return this.map.get(tweetId);
   }
 
   get(tweetId: string): TweetRecord | undefined {

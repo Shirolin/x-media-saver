@@ -10,7 +10,14 @@ import {
 } from "./media-resolver.ts";
 import { TweetCache } from "./parser.ts";
 import { getOverlayStyles } from "./styles.ts";
-import type { ButtonState, LightboxShortcut, MediaItem, MediaKind, UserSettings } from "./types.ts";
+import type {
+  ButtonState,
+  LightboxShortcut,
+  MediaItem,
+  MediaKind,
+  TweetRecord,
+  UserSettings,
+} from "./types.ts";
 import { UiController } from "./ui.ts";
 
 const EDITABLE_ROLES = new Set(["textbox", "combobox", "searchbox"]);
@@ -111,6 +118,8 @@ export class DomEngine {
   private anchorButtons = new WeakMap<HTMLElement, HTMLButtonElement>();
   private buttonAnchors = new WeakMap<HTMLButtonElement, HTMLElement>();
   private overlayObservers = new WeakMap<HTMLElement, ResizeObserver>();
+  private buttonsByTweetId = new Map<string, Set<HTMLButtonElement>>();
+  private unresolvedButtons = new Set<HTMLButtonElement>();
   private articleVideoCounters = new WeakMap<Element, Map<string, number>>();
   private lastCleanedTitle = "";
   private lastMediaFilterKey = "";
@@ -190,6 +199,8 @@ export class DomEngine {
     this.observer = null;
     this.styleEl?.remove();
     this.styleEl = null;
+    this.buttonsByTweetId.clear();
+    this.unresolvedButtons.clear();
   }
 
   applySettingsToDocument(): void {
@@ -221,6 +232,8 @@ export class DomEngine {
 
   private resyncMediaTypeButtons(): void {
     const settings = this.getSettings();
+    this.buttonsByTweetId.clear();
+    this.unresolvedButtons.clear();
     const buttons = document.querySelectorAll<HTMLButtonElement>(".xms-btn");
     for (let i = 0; i < buttons.length; i++) {
       const btn = buttons[i];
@@ -228,6 +241,8 @@ export class DomEngine {
       const kind = meta?.kind ?? (btn.dataset.kind as ButtonMeta["kind"] | undefined);
       if (!kind || !isMediaKindEnabled(settings, kind)) {
         this.removeButton(btn);
+      } else if (meta && btn.isConnected) {
+        this.indexButton(btn, meta);
       }
     }
     document.querySelectorAll(".xms-save-all-btn").forEach((el) => el.remove());
@@ -349,31 +364,97 @@ export class DomEngine {
     return null;
   }
 
-  private findCachedMedia(tweetId: string | null, mediaKey: string | null, url: string | null): MediaItem | null {
-    if (!tweetId) return null;
-    const record = this.cache.get(tweetId);
+  private indexButton(btn: HTMLButtonElement, meta: ButtonMeta): void {
+    if (meta.kind === "banner" || meta.kind === "multi") return;
+    if (meta.tweetId) {
+      let bucket = this.buttonsByTweetId.get(meta.tweetId);
+      if (!bucket) {
+        bucket = new Set<HTMLButtonElement>();
+        this.buttonsByTweetId.set(meta.tweetId, bucket);
+      }
+      bucket.add(btn);
+      this.unresolvedButtons.delete(btn);
+    } else {
+      this.unresolvedButtons.add(btn);
+    }
+  }
+
+  private unindexButton(btn: HTMLButtonElement, tweetIdHint?: string | null): void {
+    this.unresolvedButtons.delete(btn);
+    const tweetId = tweetIdHint ?? this.buttonMeta.get(btn)?.tweetId;
+    if (tweetId) {
+      const bucket = this.buttonsByTweetId.get(tweetId);
+      if (bucket) {
+        bucket.delete(btn);
+        if (bucket.size === 0) {
+          this.buttonsByTweetId.delete(tweetId);
+        }
+      }
+    }
+  }
+
+  private getPreviewMediaKey(media: MediaItem): string | null {
+    if (media.previewMediaKey !== undefined) return media.previewMediaKey;
+    const key = extractMediaKeyFromUrl(media.previewUrl);
+    media.previewMediaKey = key;
+    return key;
+  }
+
+  private getDownloadMediaKey(media: MediaItem): string | null {
+    if (media.downloadMediaKey !== undefined) return media.downloadMediaKey;
+    const key =
+      media.downloadUrl === media.previewUrl
+        ? this.getPreviewMediaKey(media)
+        : extractMediaKeyFromUrl(media.downloadUrl);
+    media.downloadMediaKey = key;
+    return key;
+  }
+
+  private findCachedMediaInRecord(
+    record: TweetRecord | undefined,
+    mediaKey: string | null,
+    url: string | null
+  ): MediaItem | null {
     if (!record || record.medias.length === 0) return null;
     const key = mediaKey || extractMediaKeyFromUrl(url);
     if (key) {
-      const byKey = record.medias.find(
-        (m) =>
+      for (let i = 0; i < record.medias.length; i++) {
+        const m = record.medias[i];
+        if (
           m.mediaId === key ||
           m.mediaKey === key ||
-          extractMediaKeyFromUrl(m.previewUrl) === key ||
-          extractMediaKeyFromUrl(m.downloadUrl) === key
-      );
-      if (byKey) return byKey;
+          this.getPreviewMediaKey(m) === key ||
+          this.getDownloadMediaKey(m) === key
+        ) {
+          return m;
+        }
+      }
     }
     const clean = url ? url.split("?")[0] : "";
     if (clean) {
-      const byUrl = record.medias.find((m) => {
+      for (let i = 0; i < record.medias.length; i++) {
+        const m = record.medias[i];
         const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
         const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
-        return preview === clean || download === clean;
-      });
-      if (byUrl) return byUrl;
+        if (preview === clean || download === clean) {
+          return m;
+        }
+      }
     }
     return null;
+  }
+
+  private findCachedMedia(
+    tweetId: string | null,
+    mediaKey: string | null,
+    url: string | null,
+    record?: TweetRecord
+  ): MediaItem | null {
+    if (record) {
+      return this.findCachedMediaInRecord(record, mediaKey, url);
+    }
+    if (!tweetId) return null;
+    return this.findCachedMediaInRecord(this.cache.peek(tweetId), mediaKey, url);
   }
 
   private hasGifIndicator(video: HTMLVideoElement, container: HTMLElement): boolean {
@@ -385,47 +466,157 @@ export class DomEngine {
     return /\bGIF\b/.test(posterAlt);
   }
 
+  private reconcileButton(
+    btn: HTMLButtonElement,
+    meta: ButtonMeta,
+    record: TweetRecord
+  ): void {
+    const cached = this.findCachedMedia(meta.tweetId, meta.mediaKey, meta.url, record);
+    if (!cached) return;
+
+    const nextKind: MediaKind = cached.type;
+    if (nextKind === meta.kind) {
+      if (!meta.url && cached.previewUrl) meta.url = cached.previewUrl;
+      if (!meta.mediaKey && cached.previewUrl) {
+        meta.mediaKey = this.getPreviewMediaKey(cached);
+      }
+      return;
+    }
+
+    const rawParent = btn.parentElement;
+    if (!rawParent) return;
+    const container = rawParent.classList.contains("xms-anchor-overlay")
+      ? rawParent.parentElement
+      : rawParent;
+    if (!container) return;
+    const nextMeta: ButtonMeta = {
+      ...meta,
+      kind: nextKind,
+      url: meta.url || cached.previewUrl,
+      mediaKey: meta.mediaKey || this.getPreviewMediaKey(cached),
+      videoIndex: nextKind === "photo" ? 0 : meta.videoIndex,
+    };
+    const badge =
+      nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+    this.mountButton(
+      container,
+      nextMeta,
+      btn.dataset.state === "saved-before",
+      badge,
+      this.buttonAnchors.get(btn) || null
+    );
+  }
+
+  private reconcileBucket(tweetId: string, record: TweetRecord): void {
+    const bucket = this.buttonsByTweetId.get(tweetId);
+    if (!bucket || bucket.size === 0) return;
+
+    const buttons = Array.from(bucket);
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      if (!btn.isConnected) {
+        bucket.delete(btn);
+        continue;
+      }
+      const meta = this.buttonMeta.get(btn);
+      if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+        bucket.delete(btn);
+        continue;
+      }
+      this.reconcileButton(btn, meta, record);
+    }
+    if (bucket.size === 0) {
+      this.buttonsByTweetId.delete(tweetId);
+    }
+  }
+
+  private reconcileUnresolvedButtons(batchById?: Map<string, TweetRecord>): void {
+    if (this.unresolvedButtons.size === 0) return;
+    const buttons = Array.from(this.unresolvedButtons);
+    for (let i = 0; i < buttons.length; i++) {
+      const btn = buttons[i];
+      if (!btn.isConnected) {
+        this.unresolvedButtons.delete(btn);
+        continue;
+      }
+      const meta = this.buttonMeta.get(btn);
+      if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+        this.unresolvedButtons.delete(btn);
+        continue;
+      }
+
+      const ctx = resolveDomTweetContext(btn);
+      if (!ctx.tweetId) continue;
+
+      meta.tweetId = ctx.tweetId;
+      if (ctx.author) {
+        meta.author = ctx.author;
+      }
+      this.indexButton(btn, meta);
+
+      const batchRecord = batchById?.get(ctx.tweetId);
+      const cachedRecord = this.cache.peek(ctx.tweetId);
+      const record =
+        cachedRecord && (!batchRecord || cachedRecord.medias.length > batchRecord.medias.length)
+          ? cachedRecord
+          : batchRecord ?? cachedRecord;
+      if (record && record.medias.length > 0) {
+        this.reconcileButton(btn, meta, record);
+      }
+    }
+  }
+
   /**
    * Reconciles already-mounted media buttons with GraphQL metadata that arrived after
    * the DOM rendered (e.g. a poster image is first seen as a photo, then a delayed
    * player or timeline response reveals it is a video/GIF).
    */
-  refreshButtonsFromCache(): void {
-    const buttons = document.querySelectorAll<HTMLButtonElement>(".xms-btn");
-    for (let i = 0; i < buttons.length; i++) {
-      const btn = buttons[i];
-      const meta = this.buttonMeta.get(btn);
-      if (!meta || meta.kind === "banner" || meta.kind === "multi") continue;
-      const ctx = resolveDomTweetContext(btn);
-      const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
-      if (!cached) continue;
-
-      const nextKind: MediaKind = cached.type;
-      if (nextKind === meta.kind) {
-        if (!meta.url && cached.previewUrl) meta.url = cached.previewUrl;
-        if (!meta.mediaKey && cached.previewUrl) meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
-        continue;
+  refreshButtonsFromCache(capturedTweets?: TweetRecord[]): void {
+    if (capturedTweets !== undefined) {
+      let batchById: Map<string, TweetRecord> | undefined;
+      if (this.unresolvedButtons.size > 0 && capturedTweets.length > 0) {
+        batchById = new Map<string, TweetRecord>();
       }
 
-      const container = btn.parentElement;
-      if (!container) continue;
-      const nextMeta: ButtonMeta = {
-        ...meta,
-        kind: nextKind,
-        url: meta.url || cached.previewUrl,
-        mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
-        videoIndex: nextKind === "photo" ? 0 : meta.videoIndex,
-      };
-      const badge =
-        nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
-      this.mountButton(
-        container,
-        nextMeta,
-        btn.dataset.state === "saved-before",
-        badge,
-        this.buttonAnchors.get(btn) || null
-      );
+      for (let i = 0; i < capturedTweets.length; i++) {
+        const tweet = capturedTweets[i];
+        if (!tweet || tweet.medias.length === 0) continue;
+        if (batchById) {
+          const prev = batchById.get(tweet.tweetId);
+          if (!prev || tweet.medias.length >= prev.medias.length) {
+            batchById.set(tweet.tweetId, tweet);
+          }
+        }
+        if (!this.buttonsByTweetId.has(tweet.tweetId)) continue;
+        const cachedRecord = this.cache.peek(tweet.tweetId);
+        const record =
+          cachedRecord && cachedRecord.medias.length > tweet.medias.length ? cachedRecord : tweet;
+        this.reconcileBucket(tweet.tweetId, record);
+      }
+
+      this.reconcileUnresolvedButtons(batchById);
+      return;
     }
+
+    const entries = Array.from(this.buttonsByTweetId.entries());
+    for (let i = 0; i < entries.length; i++) {
+      const [tweetId, bucket] = entries[i];
+      const record = this.cache.peek(tweetId);
+      if (!record || record.medias.length === 0) {
+        for (const btn of Array.from(bucket)) {
+          if (!btn.isConnected) {
+            bucket.delete(btn);
+          }
+        }
+        if (bucket.size === 0) {
+          this.buttonsByTweetId.delete(tweetId);
+        }
+        continue;
+      }
+      this.reconcileBucket(tweetId, record);
+    }
+
+    this.reconcileUnresolvedButtons();
   }
 
   private escapeAnchorContainer(candidate: HTMLElement): {
@@ -575,6 +766,7 @@ export class DomEngine {
           return;
         }
       }
+      this.unindexButton(existing);
       existing.remove();
     }
 
@@ -694,6 +886,14 @@ export class DomEngine {
   }
 
   private removeButton(btn: HTMLButtonElement): void {
+    this.unindexButton(btn);
+    const anchor = this.buttonAnchors.get(btn);
+    if (anchor) {
+      if (this.anchorButtons.get(anchor) === btn) {
+        this.anchorButtons.delete(anchor);
+      }
+      this.buttonAnchors.delete(btn);
+    }
     const parent = btn.parentElement;
     btn.remove();
     if (parent && parent.classList.contains("xms-anchor-overlay")) {
@@ -800,6 +1000,7 @@ export class DomEngine {
 
     this.buttonMeta.set(btn, meta);
     this.setButtonState(btn, initialState, 0);
+    this.indexButton(btn, meta);
     if (insertAfter && insertAfter.parentElement === container) {
       const hasMultipleAnchors = container.querySelectorAll(":scope > a").length > 1;
       if (hasMultipleAnchors) {
@@ -1092,9 +1293,13 @@ export class DomEngine {
 
     // Refresh tweet context in case SPA navigation updated DOM lazily
     if (!meta.tweetId || !meta.author) {
+      const hadTweetId = Boolean(meta.tweetId);
       const freshCtx = resolveDomTweetContext(btn);
       if (freshCtx.tweetId) meta.tweetId = freshCtx.tweetId;
       if (freshCtx.author) meta.author = freshCtx.author;
+      if (!hadTweetId && meta.tweetId) {
+        this.indexButton(btn, meta);
+      }
     }
 
     if (meta.kind === "multi") {
@@ -1121,8 +1326,8 @@ export class DomEngine {
         const cachedTweet = meta.tweetId ? this.cache.get(meta.tweetId) : undefined;
         const matchedPhoto = cachedTweet?.medias.find(
           (m) =>
-            extractMediaKeyFromUrl(m.previewUrl) === meta.mediaKey ||
-            extractMediaKeyFromUrl(m.downloadUrl) === meta.mediaKey
+            this.getPreviewMediaKey(m) === meta.mediaKey ||
+            this.getDownloadMediaKey(m) === meta.mediaKey
         );
 
         outcome = await this.downloader.downloadPhoto({

@@ -1492,6 +1492,28 @@
   }
 
   // src/parser.ts
+  function extractMediaKeyFromUrl(url) {
+    if (!url)
+      return null;
+    try {
+      const u = new URL(url, "https://pbs.twimg.com");
+      const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
+      if (mediaMatch)
+        return mediaMatch[1];
+      const thumbMatch = u.pathname.match(/\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/);
+      if (thumbMatch)
+        return thumbMatch[1];
+      const videoMatch = u.pathname.match(/\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/);
+      if (videoMatch)
+        return videoMatch[1];
+      const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
+      if (bannerMatch)
+        return `banner_${bannerMatch[1]}`;
+      return u.pathname;
+    } catch {
+      return null;
+    }
+  }
   function normalizePhotoUrl(url, size = "orig", forceJpg = false) {
     try {
       const u = new URL(url);
@@ -1575,14 +1597,19 @@
       }
       if (!downloadUrl && !previewUrl)
         continue;
+      const finalDownloadUrl = downloadUrl || previewUrl;
+      const previewMediaKey = previewUrl ? extractMediaKeyFromUrl(previewUrl) : null;
+      const downloadMediaKey = finalDownloadUrl === previewUrl ? previewMediaKey : finalDownloadUrl ? extractMediaKeyFromUrl(finalDownloadUrl) : null;
       result.push({
         mediaId,
         mediaKey,
+        previewMediaKey,
+        downloadMediaKey,
         type: kind,
         index: i + 1,
         typeIndex,
         previewUrl,
-        downloadUrl: downloadUrl || previewUrl,
+        downloadUrl: finalDownloadUrl,
         variants,
         width,
         height,
@@ -1675,6 +1702,40 @@
       cachedAt: Date.now()
     };
   }
+  var SKIP_WALK_KEYS = Object.assign(Object.create(null), {
+    clientEventInfo: 1,
+    feedbackInfo: 1,
+    responseObjects: 1,
+    socialContext: 1,
+    promotedMetadata: 1,
+    scribeConfig: 1,
+    user_results: 1,
+    core: 1,
+    entities: 1,
+    extended_entities: 1,
+    media_entities: 1,
+    media_entities2: 1,
+    video_info: 1,
+    original_info: 1,
+    sizes: 1,
+    features: 1,
+    ext_media_color: 1,
+    card: 1,
+    views: 1,
+    edit_control: 1,
+    note_tweet: 1,
+    birdwatch_pivot: 1,
+    unmention_data: 1,
+    quick_promote_eligibility: 1,
+    super_follows_reply_user_result: 1,
+    community_results: 1,
+    author_community_relationship: 1,
+    professional: 1,
+    affiliates_highlighted_label: 1,
+    verification_info: 1,
+    highlights_info: 1,
+    tipjar_settings: 1
+  });
   function extractTweetsFromGraphQL(payload) {
     const found = new Map;
     const visited = new WeakSet;
@@ -1686,20 +1747,29 @@
       visited.add(obj);
       if (Array.isArray(obj)) {
         for (let i = 0;i < obj.length; i++) {
-          walk(obj[i], depth + 1);
+          const item = obj[i];
+          if (item && typeof item === "object") {
+            walk(item, depth + 1);
+          }
         }
         return;
       }
-      const record = extractTweetRecord(obj);
-      if (record) {
-        const existing = found.get(record.tweetId);
-        if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
-          found.set(record.tweetId, record);
+      if (obj.__typename === "User" || obj.legacy !== undefined && obj.legacy !== null && obj.legacy.screen_name !== undefined) {
+        return;
+      }
+      if (obj.rest_id !== undefined || obj.tweet !== undefined || obj.legacy !== undefined || obj.details !== undefined) {
+        const record = extractTweetRecord(obj);
+        if (record) {
+          const existing = found.get(record.tweetId);
+          if (!existing || record.medias.length > existing.medias.length || existing.author === "unknown" && record.author !== "unknown" || existing.authorId === "unknown" && record.authorId !== "unknown") {
+            found.set(record.tweetId, record);
+          }
         }
       }
-      const keys = Object.keys(obj);
-      for (let i = 0;i < keys.length; i++) {
-        const val = obj[keys[i]];
+      for (const key in obj) {
+        if (SKIP_WALK_KEYS[key] === 1)
+          continue;
+        const val = obj[key];
         if (val && typeof val === "object") {
           walk(val, depth + 1);
         }
@@ -1784,6 +1854,9 @@
       }
       return records.length;
     }
+    peek(tweetId) {
+      return this.map.get(tweetId);
+    }
     get(tweetId) {
       const hit = this.map.get(tweetId);
       if (!hit)
@@ -1811,28 +1884,6 @@
     if (!m)
       return { author: null, tweetId: null };
     return { author: m[1] === "i" ? null : m[1], tweetId: m[2] };
-  }
-  function extractMediaKeyFromUrl(url) {
-    if (!url)
-      return null;
-    try {
-      const u = new URL(url, "https://pbs.twimg.com");
-      const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
-      if (mediaMatch)
-        return mediaMatch[1];
-      const thumbMatch = u.pathname.match(/\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/);
-      if (thumbMatch)
-        return thumbMatch[1];
-      const videoMatch = u.pathname.match(/\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/);
-      if (videoMatch)
-        return videoMatch[1];
-      const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
-      if (bannerMatch)
-        return `banner_${bannerMatch[1]}`;
-      return u.pathname;
-    } catch {
-      return null;
-    }
   }
   function isVideoPosterUrl(url) {
     if (!url)
@@ -2172,7 +2223,7 @@
       if (posterUrl) {
         const posterKey = extractMediaKeyFromUrl(posterUrl);
         if (posterKey) {
-          const byMediaId = videos.find((m) => m.mediaId === posterKey || extractMediaKeyFromUrl(m.previewUrl) === posterKey);
+          const byMediaId = videos.find((m) => m.mediaId === posterKey || (m.previewMediaKey !== undefined ? m.previewMediaKey : extractMediaKeyFromUrl(m.previewUrl)) === posterKey);
           if (byMediaId)
             return byMediaId;
         }
@@ -2345,12 +2396,12 @@ html[data-xms-visibility="always"] .xms-btn {
 }
 
 .xms-btn[data-state="warning"] {
-  background: rgba(245, 158, 11, 0.92);
+  background: rgba(154, 76, 0, 0.96);
   border-color: rgba(255, 255, 255, 0.4);
 }
 
 .xms-btn[data-state="error"] {
-  background: rgba(244, 33, 46, 0.92);
+  background: rgba(201, 24, 37, 0.96);
   border-color: rgba(255, 255, 255, 0.4);
 }
 
@@ -2501,6 +2552,10 @@ html[data-xms-visited="true"] a[href^="http"]:visited {
   color: #f59e0b !important;
 }
 
+html[data-xms-visited="true"][data-xms-theme="light"] a[href^="http"]:visited {
+  color: #9a4c00 !important;
+}
+
 /* Optional live enhancement: Expand multimedia carousel into 2-column grid */
 html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-List"] {
   display: grid !important;
@@ -2548,13 +2603,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .root {
-  --accent: #1d9bf0;
-  --accent-hover: #1a8cd8;
+  --accent-fill: #0f6fc5;
+  --accent-fill-hover: #0b5ca8;
   --accent-soft: rgba(29, 155, 240, 0.12);
-  --success: #00ba7c;
   --success-soft: rgba(0, 186, 124, 0.15);
   --warn: #ffd400;
-  --danger: #f4212e;
+  --danger-fill: #c91825;
   --danger-soft: rgba(244, 33, 46, 0.12);
   --radius-sm: 12px;
   --radius-md: 16px;
@@ -2567,8 +2621,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #1e2024;
   --border: rgb(47, 51, 54);
   --border-strong: rgb(62, 65, 68);
+  --border-control: #71767b;
   --text: #e7e9ea;
-  --muted: #71767b;
+  --muted: #8b9197;
+  --accent-ink: #3ea6ff;
+  --danger-ink: #ff6b74;
+  --success-ink: #00ba7c;
   --backdrop: rgba(0, 0, 0, 0.6);
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
   --input-bg: #16181c;
@@ -2580,8 +2638,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #22303c;
   --border: #38444d;
   --border-strong: #536471;
+  --border-control: #7a8b99;
   --text: #f7f9f9;
-  --muted: #8b98a5;
+  --muted: #96a4b3;
+  --accent-ink: #4db5ff;
+  --danger-ink: #ff757e;
+  --success-ink: #00ba7c;
   --backdrop: rgba(21, 32, 43, 0.62);
   --shadow: 0 12px 40px rgba(0, 0, 0, 0.42);
   --input-bg: #192734;
@@ -2593,8 +2655,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   --surface-hover: #eff3f4;
   --border: #eff3f4;
   --border-strong: #cfd9de;
+  --border-control: #768491;
   --text: #0f1419;
   --muted: #536471;
+  --accent-ink: #0b63a8;
+  --danger-ink: #b91522;
+  --success-ink: #007a52;
   --backdrop: rgba(15, 20, 25, 0.3);
   --shadow: 0 12px 40px rgba(15, 20, 25, 0.16);
   --input-bg: #f7f9f9;
@@ -2613,7 +2679,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 44px;
   padding: 0;
   border-radius: 9999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
@@ -2629,12 +2695,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .fab:hover {
   transform: scale(1.04);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   background: var(--surface-hover);
 }
 
 .fab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -2642,7 +2708,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   width: 17px;
   height: 17px;
   display: inline-flex;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .fab-icon svg {
@@ -2659,7 +2725,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 16px;
   padding: 0 4px;
   border-radius: 9999px;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
   font-size: 10px;
   font-weight: 700;
@@ -2744,12 +2810,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast[data-kind="success"] .toast-icon {
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .toast[data-kind="error"] .toast-icon {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--danger-ink);
 }
 
 .toast[data-kind="warning"] .toast-icon {
@@ -2759,11 +2825,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast[data-kind="info"] .toast-icon {
   background: var(--accent-soft);
-  color: var(--accent);
-}
-
-.root[data-theme="light"] .toast[data-kind="success"] .toast-icon {
-  color: #00875a;
+  color: var(--accent-ink);
 }
 
 .root[data-theme="light"] .toast[data-kind="warning"] .toast-icon {
@@ -2780,7 +2842,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   height: 14px;
   border-radius: 50%;
   border: 2px solid var(--accent-soft);
-  border-top-color: var(--accent);
+  border-top-color: var(--accent-ink);
   animation: xms-spin 0.9s linear infinite;
 }
 
@@ -2808,7 +2870,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   font-size: 13px;
   font-weight: 700;
   line-height: 16px;
-  color: #1d9bf0;
+  color: var(--accent-ink);
 }
 
 .toast-retry:hover {
@@ -2816,7 +2878,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .toast-retry:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -2849,7 +2911,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 
 .toast-close:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -2981,7 +3043,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .icon-btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
 }
 
@@ -3025,7 +3087,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 }
 
 .tab:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -3px;
   border-radius: 10px;
   z-index: 1;
@@ -3044,7 +3106,7 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
   bottom: 0;
   height: 4px;
   border-radius: 9999px 9999px 0 0;
-  background: var(--accent);
+  background: var(--accent-ink);
 }
 
 /* Panel Body */
@@ -3238,12 +3300,12 @@ html[data-xms-carousel-grid="true"] [role="article"] [data-testid="ScrollSnap-ne
 .corner-cell[aria-pressed="true"] {
   background: radial-gradient(circle at 50% 50%, rgba(29, 155, 240, 0.34), rgba(29, 155, 240, 0.12) 72%);
   box-shadow:
-    inset 0 0 0 2px var(--accent),
+    inset 0 0 0 2px var(--accent-ink),
     inset 0 0 22px rgba(29, 155, 240, 0.22);
 }
 
 .corner-cell:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
   z-index: 1;
 }
@@ -3261,7 +3323,7 @@ input[type="text"] {
   height: 40px;
   padding: 0 12px;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: var(--input-bg);
   color: var(--text);
   font-family: inherit;
@@ -3273,19 +3335,18 @@ input[type="text"] {
 
 select:hover,
 input[type="text"]:hover {
-  border-color: var(--border-strong);
+  border-color: var(--muted);
 }
 
 select:focus,
 input[type="text"]:focus {
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
   box-shadow: 0 0 0 2px var(--accent-soft);
 }
 
 .root[data-theme="light"] select,
 .root[data-theme="light"] input[type="text"] {
   background: #ffffff;
-  border-color: #cfd9de;
 }
 
 .toggle-list {
@@ -3341,12 +3402,8 @@ input[type="text"]:focus {
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: #71767b;
+  background: var(--border-control);
   transition: background-color 150ms ease;
-}
-
-.root[data-theme="light"] .switch-track {
-  background: #cfd9de;
 }
 
 .switch-track::after {
@@ -3363,7 +3420,7 @@ input[type="text"]:focus {
 }
 
 .switch input:checked + .switch-track {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 
 .switch input:checked + .switch-track::after {
@@ -3371,7 +3428,7 @@ input[type="text"]:focus {
 }
 
 .switch input:focus-visible + .switch-track {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
@@ -3388,7 +3445,7 @@ input[type="text"]:focus {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-control);
   background: transparent;
   color: var(--text);
   font-size: 13px;
@@ -3398,19 +3455,19 @@ input[type="text"]:focus {
 }
 
 .chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
 }
 
 .chip:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
 .chip.active {
   background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-ink);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 
@@ -3450,7 +3507,7 @@ input[type="text"]:focus {
   background: var(--surface);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
-  color: var(--accent);
+  color: var(--accent-ink);
   word-break: break-all;
 }
 
@@ -3464,13 +3521,13 @@ input[type="text"]:focus {
 .range-row input[type="range"] {
   flex: 1;
   height: 6px;
-  accent-color: var(--accent);
+  accent-color: var(--accent-fill);
   background: linear-gradient(
     90deg,
-    var(--accent) 0,
-    var(--accent) var(--range-pct, 0%),
-    var(--border-strong) var(--range-pct, 0%),
-    var(--border-strong) 100%
+    var(--accent-fill) 0,
+    var(--accent-fill) var(--range-pct, 0%),
+    var(--border-control) var(--range-pct, 0%),
+    var(--border-control) 100%
   );
   border-radius: 9999px;
   -webkit-appearance: none;
@@ -3479,7 +3536,7 @@ input[type="text"]:focus {
 }
 
 .range-row input[type="range"]:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 6px;
 }
 
@@ -3488,7 +3545,7 @@ input[type="text"]:focus {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-fill);
   border: 2px solid #ffffff;
   box-shadow:
     0 0 0 3px var(--accent-soft),
@@ -3502,7 +3559,7 @@ input[type="text"]:focus {
   font-weight: 700;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Stats & Diagnostics */
@@ -3531,7 +3588,7 @@ input[type="text"]:focus {
   border-radius: 10px;
   flex-shrink: 0;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .stat-icon svg {
@@ -3542,11 +3599,7 @@ input[type="text"]:focus {
 
 .stat-card[data-kind="videos"] .stat-icon {
   background: var(--success-soft);
-  color: var(--success);
-}
-
-.root[data-theme="light"] .stat-card[data-kind="videos"] .stat-icon {
-  color: #00875a;
+  color: var(--success-ink);
 }
 
 @media (max-width: 540px) {
@@ -3602,7 +3655,7 @@ input[type="text"]:focus {
   height: 34px;
   padding: 0 14px;
   border-radius: 9999px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-control);
   background: var(--surface);
   color: var(--text);
   font-family: inherit;
@@ -3614,35 +3667,35 @@ input[type="text"]:focus {
 
 .btn:hover {
   background: var(--surface-hover);
-  border-color: var(--accent);
+  border-color: var(--accent-ink);
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: 2px;
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
   color: #ffffff;
 }
 
 .btn-danger {
-  color: var(--danger);
-  border-color: rgba(244, 33, 46, 0.35);
+  color: var(--danger-ink);
+  border-color: var(--danger-ink);
   background: var(--danger-soft);
 }
 
 .btn-danger:hover {
-  background: var(--danger);
-  border-color: var(--danger);
+  background: var(--danger-fill);
+  border-color: var(--danger-fill);
   color: #ffffff;
 }
 
@@ -3679,7 +3732,7 @@ input[type="text"]:focus {
 }
 
 .diag-ok {
-  color: var(--success);
+  color: var(--success-ink);
 }
 
 .fold {
@@ -3703,7 +3756,7 @@ input[type="text"]:focus {
 }
 
 .fold > summary:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--accent-ink);
   outline-offset: -2px;
   border-radius: 16px;
 }
@@ -3908,6 +3961,8 @@ kbd {
     anchorButtons = new WeakMap;
     buttonAnchors = new WeakMap;
     overlayObservers = new WeakMap;
+    buttonsByTweetId = new Map;
+    unresolvedButtons = new Set;
     articleVideoCounters = new WeakMap;
     lastCleanedTitle = "";
     lastMediaFilterKey = "";
@@ -3973,6 +4028,8 @@ kbd {
       this.observer = null;
       this.styleEl?.remove();
       this.styleEl = null;
+      this.buttonsByTweetId.clear();
+      this.unresolvedButtons.clear();
     }
     applySettingsToDocument() {
       const s = this.getSettings();
@@ -4000,6 +4057,8 @@ kbd {
     }
     resyncMediaTypeButtons() {
       const settings = this.getSettings();
+      this.buttonsByTweetId.clear();
+      this.unresolvedButtons.clear();
       const buttons = document.querySelectorAll(".xms-btn");
       for (let i = 0;i < buttons.length; i++) {
         const btn = buttons[i];
@@ -4007,6 +4066,8 @@ kbd {
         const kind = meta?.kind ?? btn.dataset.kind;
         if (!kind || !isMediaKindEnabled(settings, kind)) {
           this.removeButton(btn);
+        } else if (meta && btn.isConnected) {
+          this.indexButton(btn, meta);
         }
       }
       document.querySelectorAll(".xms-save-all-btn").forEach((el) => el.remove());
@@ -4116,29 +4177,80 @@ kbd {
       }
       return null;
     }
-    findCachedMedia(tweetId, mediaKey, url) {
-      if (!tweetId)
-        return null;
-      const record = this.cache.get(tweetId);
+    indexButton(btn, meta) {
+      if (meta.kind === "banner" || meta.kind === "multi")
+        return;
+      if (meta.tweetId) {
+        let bucket = this.buttonsByTweetId.get(meta.tweetId);
+        if (!bucket) {
+          bucket = new Set;
+          this.buttonsByTweetId.set(meta.tweetId, bucket);
+        }
+        bucket.add(btn);
+        this.unresolvedButtons.delete(btn);
+      } else {
+        this.unresolvedButtons.add(btn);
+      }
+    }
+    unindexButton(btn, tweetIdHint) {
+      this.unresolvedButtons.delete(btn);
+      const tweetId = tweetIdHint ?? this.buttonMeta.get(btn)?.tweetId;
+      if (tweetId) {
+        const bucket = this.buttonsByTweetId.get(tweetId);
+        if (bucket) {
+          bucket.delete(btn);
+          if (bucket.size === 0) {
+            this.buttonsByTweetId.delete(tweetId);
+          }
+        }
+      }
+    }
+    getPreviewMediaKey(media) {
+      if (media.previewMediaKey !== undefined)
+        return media.previewMediaKey;
+      const key = extractMediaKeyFromUrl(media.previewUrl);
+      media.previewMediaKey = key;
+      return key;
+    }
+    getDownloadMediaKey(media) {
+      if (media.downloadMediaKey !== undefined)
+        return media.downloadMediaKey;
+      const key = media.downloadUrl === media.previewUrl ? this.getPreviewMediaKey(media) : extractMediaKeyFromUrl(media.downloadUrl);
+      media.downloadMediaKey = key;
+      return key;
+    }
+    findCachedMediaInRecord(record, mediaKey, url) {
       if (!record || record.medias.length === 0)
         return null;
       const key = mediaKey || extractMediaKeyFromUrl(url);
       if (key) {
-        const byKey = record.medias.find((m) => m.mediaId === key || m.mediaKey === key || extractMediaKeyFromUrl(m.previewUrl) === key || extractMediaKeyFromUrl(m.downloadUrl) === key);
-        if (byKey)
-          return byKey;
+        for (let i = 0;i < record.medias.length; i++) {
+          const m = record.medias[i];
+          if (m.mediaId === key || m.mediaKey === key || this.getPreviewMediaKey(m) === key || this.getDownloadMediaKey(m) === key) {
+            return m;
+          }
+        }
       }
       const clean = url ? url.split("?")[0] : "";
       if (clean) {
-        const byUrl = record.medias.find((m) => {
+        for (let i = 0;i < record.medias.length; i++) {
+          const m = record.medias[i];
           const preview = m.previewUrl ? m.previewUrl.split("?")[0] : "";
           const download = m.downloadUrl ? m.downloadUrl.split("?")[0] : "";
-          return preview === clean || download === clean;
-        });
-        if (byUrl)
-          return byUrl;
+          if (preview === clean || download === clean) {
+            return m;
+          }
+        }
       }
       return null;
+    }
+    findCachedMedia(tweetId, mediaKey, url, record) {
+      if (record) {
+        return this.findCachedMediaInRecord(record, mediaKey, url);
+      }
+      if (!tweetId)
+        return null;
+      return this.findCachedMediaInRecord(this.cache.peek(tweetId), mediaKey, url);
     }
     hasGifIndicator(video, container) {
       const ownLabel = (video.getAttribute("aria-label") || "").toUpperCase();
@@ -4150,38 +4262,131 @@ kbd {
       const posterAlt = (container.querySelector("img")?.getAttribute("alt") || "").toUpperCase();
       return /\bGIF\b/.test(posterAlt);
     }
-    refreshButtonsFromCache() {
-      const buttons = document.querySelectorAll(".xms-btn");
+    reconcileButton(btn, meta, record) {
+      const cached = this.findCachedMedia(meta.tweetId, meta.mediaKey, meta.url, record);
+      if (!cached)
+        return;
+      const nextKind = cached.type;
+      if (nextKind === meta.kind) {
+        if (!meta.url && cached.previewUrl)
+          meta.url = cached.previewUrl;
+        if (!meta.mediaKey && cached.previewUrl) {
+          meta.mediaKey = this.getPreviewMediaKey(cached);
+        }
+        return;
+      }
+      const rawParent = btn.parentElement;
+      if (!rawParent)
+        return;
+      const container = rawParent.classList.contains("xms-anchor-overlay") ? rawParent.parentElement : rawParent;
+      if (!container)
+        return;
+      const nextMeta = {
+        ...meta,
+        kind: nextKind,
+        url: meta.url || cached.previewUrl,
+        mediaKey: meta.mediaKey || this.getPreviewMediaKey(cached),
+        videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
+      };
+      const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
+      this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge, this.buttonAnchors.get(btn) || null);
+    }
+    reconcileBucket(tweetId, record) {
+      const bucket = this.buttonsByTweetId.get(tweetId);
+      if (!bucket || bucket.size === 0)
+        return;
+      const buttons = Array.from(bucket);
       for (let i = 0;i < buttons.length; i++) {
         const btn = buttons[i];
-        const meta = this.buttonMeta.get(btn);
-        if (!meta || meta.kind === "banner" || meta.kind === "multi")
-          continue;
-        const ctx = resolveDomTweetContext(btn);
-        const cached = this.findCachedMedia(meta.tweetId || ctx.tweetId, meta.mediaKey, meta.url);
-        if (!cached)
-          continue;
-        const nextKind = cached.type;
-        if (nextKind === meta.kind) {
-          if (!meta.url && cached.previewUrl)
-            meta.url = cached.previewUrl;
-          if (!meta.mediaKey && cached.previewUrl)
-            meta.mediaKey = extractMediaKeyFromUrl(cached.previewUrl);
+        if (!btn.isConnected) {
+          bucket.delete(btn);
           continue;
         }
-        const container = btn.parentElement;
-        if (!container)
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+          bucket.delete(btn);
           continue;
-        const nextMeta = {
-          ...meta,
-          kind: nextKind,
-          url: meta.url || cached.previewUrl,
-          mediaKey: meta.mediaKey || extractMediaKeyFromUrl(cached.previewUrl),
-          videoIndex: nextKind === "photo" ? 0 : meta.videoIndex
-        };
-        const badge = nextKind === "animated_gif" ? "GIF" : nextKind === "video" ? "MP4" : undefined;
-        this.mountButton(container, nextMeta, btn.dataset.state === "saved-before", badge, this.buttonAnchors.get(btn) || null);
+        }
+        this.reconcileButton(btn, meta, record);
       }
+      if (bucket.size === 0) {
+        this.buttonsByTweetId.delete(tweetId);
+      }
+    }
+    reconcileUnresolvedButtons(batchById) {
+      if (this.unresolvedButtons.size === 0)
+        return;
+      const buttons = Array.from(this.unresolvedButtons);
+      for (let i = 0;i < buttons.length; i++) {
+        const btn = buttons[i];
+        if (!btn.isConnected) {
+          this.unresolvedButtons.delete(btn);
+          continue;
+        }
+        const meta = this.buttonMeta.get(btn);
+        if (!meta || meta.kind === "banner" || meta.kind === "multi") {
+          this.unresolvedButtons.delete(btn);
+          continue;
+        }
+        const ctx = resolveDomTweetContext(btn);
+        if (!ctx.tweetId)
+          continue;
+        meta.tweetId = ctx.tweetId;
+        if (ctx.author) {
+          meta.author = ctx.author;
+        }
+        this.indexButton(btn, meta);
+        const batchRecord = batchById?.get(ctx.tweetId);
+        const cachedRecord = this.cache.peek(ctx.tweetId);
+        const record = cachedRecord && (!batchRecord || cachedRecord.medias.length > batchRecord.medias.length) ? cachedRecord : batchRecord ?? cachedRecord;
+        if (record && record.medias.length > 0) {
+          this.reconcileButton(btn, meta, record);
+        }
+      }
+    }
+    refreshButtonsFromCache(capturedTweets) {
+      if (capturedTweets !== undefined) {
+        let batchById;
+        if (this.unresolvedButtons.size > 0 && capturedTweets.length > 0) {
+          batchById = new Map;
+        }
+        for (let i = 0;i < capturedTweets.length; i++) {
+          const tweet = capturedTweets[i];
+          if (!tweet || tweet.medias.length === 0)
+            continue;
+          if (batchById) {
+            const prev = batchById.get(tweet.tweetId);
+            if (!prev || tweet.medias.length >= prev.medias.length) {
+              batchById.set(tweet.tweetId, tweet);
+            }
+          }
+          if (!this.buttonsByTweetId.has(tweet.tweetId))
+            continue;
+          const cachedRecord = this.cache.peek(tweet.tweetId);
+          const record = cachedRecord && cachedRecord.medias.length > tweet.medias.length ? cachedRecord : tweet;
+          this.reconcileBucket(tweet.tweetId, record);
+        }
+        this.reconcileUnresolvedButtons(batchById);
+        return;
+      }
+      const entries = Array.from(this.buttonsByTweetId.entries());
+      for (let i = 0;i < entries.length; i++) {
+        const [tweetId, bucket] = entries[i];
+        const record = this.cache.peek(tweetId);
+        if (!record || record.medias.length === 0) {
+          for (const btn of Array.from(bucket)) {
+            if (!btn.isConnected) {
+              bucket.delete(btn);
+            }
+          }
+          if (bucket.size === 0) {
+            this.buttonsByTweetId.delete(tweetId);
+          }
+          continue;
+        }
+        this.reconcileBucket(tweetId, record);
+      }
+      this.reconcileUnresolvedButtons();
     }
     escapeAnchorContainer(candidate) {
       let anchor = candidate.closest("a");
@@ -4294,6 +4499,7 @@ kbd {
             return;
           }
         }
+        this.unindexButton(existing);
         existing.remove();
       }
       const videoIndex = this.getNextVideoIndex(ctx.tweetElement, ctx.tweetId);
@@ -4375,6 +4581,14 @@ kbd {
       }, alreadySaved, badge, insertAfter);
     }
     removeButton(btn) {
+      this.unindexButton(btn);
+      const anchor = this.buttonAnchors.get(btn);
+      if (anchor) {
+        if (this.anchorButtons.get(anchor) === btn) {
+          this.anchorButtons.delete(anchor);
+        }
+        this.buttonAnchors.delete(btn);
+      }
       const parent = btn.parentElement;
       btn.remove();
       if (parent && parent.classList.contains("xms-anchor-overlay")) {
@@ -4459,6 +4673,7 @@ kbd {
       btn.style.setProperty("--xms-progress", "0");
       this.buttonMeta.set(btn, meta);
       this.setButtonState(btn, initialState, 0);
+      this.indexButton(btn, meta);
       if (insertAfter && insertAfter.parentElement === container) {
         const hasMultipleAnchors = container.querySelectorAll(":scope > a").length > 1;
         if (hasMultipleAnchors) {
@@ -4688,11 +4903,15 @@ kbd {
         return;
       const locale = resolveLocale(this.getSettings().locale);
       if (!meta.tweetId || !meta.author) {
+        const hadTweetId = Boolean(meta.tweetId);
         const freshCtx = resolveDomTweetContext(btn);
         if (freshCtx.tweetId)
           meta.tweetId = freshCtx.tweetId;
         if (freshCtx.author)
           meta.author = freshCtx.author;
+        if (!hadTweetId && meta.tweetId) {
+          this.indexButton(btn, meta);
+        }
       }
       if (meta.kind === "multi") {
         await this.handleMultiMediaThumbClick(btn, meta);
@@ -4714,7 +4933,7 @@ kbd {
           });
         } else {
           const cachedTweet = meta.tweetId ? this.cache.get(meta.tweetId) : undefined;
-          const matchedPhoto = cachedTweet?.medias.find((m) => extractMediaKeyFromUrl(m.previewUrl) === meta.mediaKey || extractMediaKeyFromUrl(m.downloadUrl) === meta.mediaKey);
+          const matchedPhoto = cachedTweet?.medias.find((m) => this.getPreviewMediaKey(m) === meta.mediaKey || this.getDownloadMediaKey(m) === meta.mediaKey);
           outcome = await this.downloader.downloadPhoto({
             kind: meta.kind,
             tweetId: meta.tweetId || "0",
@@ -5707,11 +5926,62 @@ kbd {
     }
   }
   var NET_CAPTURE_EVENT = "xms:net-capture";
+  var NON_TWEET_URL_SUBSTRINGS = [
+    "/i/api/2/notifications/",
+    "/i/api/2/badge_count/",
+    "/i/api/1.1/jot/",
+    "/i/api/1.1/hashflags",
+    "/i/api/1.1/account/",
+    "/i/api/1.1/dm/",
+    "/i/api/1.1/onboarding/",
+    "/i/api/1.1/live_pipeline/",
+    "/i/api/1.1/branch/",
+    "/i/api/1.1/strato/"
+  ];
+  var NON_TWEET_GRAPHQL_OPERATIONS = new Set([
+    "Viewer",
+    "UserByScreenName",
+    "UserByRestId",
+    "UsersByRestIds",
+    "SidebarUserRecommendations",
+    "FavoriteTweet",
+    "UnfavoriteTweet",
+    "CreateRetweet",
+    "DeleteRetweet",
+    "CreateBookmark",
+    "DeleteBookmark",
+    "DataSaverMode",
+    "NotificationsBadgeCount",
+    "UnreadCount",
+    "NotificationsTimeline",
+    "getAltTextPromptPreference",
+    "useFetchProductSubscriptionsQuery"
+  ]);
+  function isNonTweetEndpoint(url, learnedEndpoint) {
+    for (let i = 0;i < NON_TWEET_URL_SUBSTRINGS.length; i++) {
+      if (url.indexOf(NON_TWEET_URL_SUBSTRINGS[i]) !== -1) {
+        return true;
+      }
+    }
+    const endpoint = learnedEndpoint !== undefined ? learnedEndpoint : url.indexOf("/graphql/") !== -1 ? parseGraphQLEndpoint(url) : null;
+    if (endpoint && NON_TWEET_GRAPHQL_OPERATIONS.has(endpoint.operation)) {
+      return true;
+    }
+    return false;
+  }
+  function shouldParseRawPayload(url, rawText, learnedEndpoint) {
+    if (typeof rawText !== "string" || rawText.length < 2)
+      return false;
+    if (isNonTweetEndpoint(url, learnedEndpoint))
+      return false;
+    return rawText.indexOf('"rest_id"') !== -1 || rawText.indexOf('"media_entities') !== -1 || rawText.indexOf('"extended_entities"') !== -1 || rawText.indexOf('"video_info"') !== -1;
+  }
   function buildPageHookSource(eventName) {
     return `(function(){
     if (window.__xmsNetPatched) return;
     window.__xmsNetPatched = true;
     var EVENT = ${JSON.stringify(eventName)};
+    var SKIP_URLS = ${JSON.stringify(NON_TWEET_URL_SUBSTRINGS)};
     function matchUrl(u) {
       return typeof u === "string" && (
         u.indexOf("/graphql/") !== -1 ||
@@ -5719,11 +5989,18 @@ kbd {
         u.indexOf("/i/api/1.1/") !== -1
       );
     }
-    function emit(url, json, auth) {
+    function isNonTweetUrl(u) {
+      for (var i = 0; i < SKIP_URLS.length; i++) {
+        if (u.indexOf(SKIP_URLS[i]) !== -1) return true;
+      }
+      return false;
+    }
+    function emit(url, text, auth) {
       try {
+        if (typeof text !== "string") return;
         document.documentElement.dispatchEvent(new CustomEvent(EVENT, {
           bubbles: true,
-          detail: JSON.stringify({ url: url, json: json, auth: auth || null })
+          detail: JSON.stringify({ url: url, auth: auth || null }) + "\\n" + text
         }));
       } catch (e) {}
     }
@@ -5761,15 +6038,21 @@ kbd {
           var url = urlOf(arguments[0]);
           var auth = readAuth(arguments[1]);
           if (url && matchUrl(url) && ret && typeof ret.then === "function") {
-            ret.then(function(res) {
-              try {
-                if (!res || !res.ok || typeof res.clone !== "function") return;
-                var ct = "";
-                try { ct = (res.headers && res.headers.get("content-type")) || ""; } catch (e) {}
-                if (ct.indexOf("json") === -1) return;
-                res.clone().json().then(function(j) { emit(url, j, auth); }).catch(function(){});
-              } catch (e) {}
-            }).catch(function(){});
+            if (isNonTweetUrl(url)) {
+              if (auth) emit(url, "", auth);
+            } else {
+              ret.then(function(res) {
+                try {
+                  if (!res || !res.ok || typeof res.clone !== "function") return;
+                  var ct = "";
+                  try { ct = (res.headers && res.headers.get("content-type")) || ""; } catch (e) {}
+                  if (ct.indexOf("json") === -1) return;
+                  res.clone().text().then(function(text) {
+                    if (text) emit(url, text, auth);
+                  }).catch(function(){});
+                } catch (e) {}
+              }).catch(function(){});
+            }
           }
         } catch (e) {}
         return ret;
@@ -5786,14 +6069,14 @@ kbd {
       XHR.send = function() {
         try {
           var url = this.__xmsU;
-          if (url && matchUrl(url)) {
+          if (url && matchUrl(url) && !isNonTweetUrl(url)) {
             this.addEventListener("load", function() {
               try {
                 var rt = this.responseType;
-                if (rt && rt !== "" && rt !== "text" && rt !== "json") return;
+                if (rt && rt !== "" && rt !== "text") return;
                 if (this.status >= 200 && this.status < 300) {
                   var text = this.responseText;
-                  if (text && text.charAt(0) === "{") emit(url, JSON.parse(text), null);
+                  if (text && text.charAt(0) === "{") emit(url, text, null);
                 }
               } catch (e) {}
             });
@@ -5808,17 +6091,21 @@ kbd {
   class NetworkInterceptor {
     compat;
     cache;
+    maxQueueSize;
     active = false;
     interceptedCount = 0;
     endpoints = new Map;
     capturedAuthorization = null;
     onTweetsCaptured;
+    pendingQueue = [];
+    idleScheduled = false;
     setOnTweetsCaptured(callback) {
       this.onTweetsCaptured = callback;
     }
-    constructor(compat, cache) {
+    constructor(compat, cache, maxQueueSize = 32) {
       this.compat = compat;
       this.cache = cache;
+      this.maxQueueSize = Math.max(1, maxQueueSize);
     }
     start() {
       if (this.active)
@@ -5827,10 +6114,37 @@ kbd {
       document.addEventListener(NET_CAPTURE_EVENT, (ev) => {
         try {
           const raw = ev.detail;
-          const detail = typeof raw === "string" ? JSON.parse(raw) : raw;
-          if (!detail || typeof detail !== "object")
+          if (typeof raw === "string") {
+            const nlIdx = raw.indexOf(`
+`);
+            if (nlIdx !== -1) {
+              const meta = JSON.parse(raw.slice(0, nlIdx));
+              if (!meta || typeof meta !== "object" || typeof meta.url !== "string")
+                return;
+              const auth = typeof meta.auth === "string" ? meta.auth : undefined;
+              const endpoint = this.recordRequestMetadata(meta.url, auth);
+              if (isNonTweetEndpoint(meta.url, endpoint))
+                return;
+              this.enqueueRawText(meta.url, raw.slice(nlIdx + 1), endpoint);
+              return;
+            }
+            const detail = JSON.parse(raw);
+            if (!detail || typeof detail !== "object" || typeof detail.url !== "string")
+              return;
+            this.handleCapturedPayload(detail.url, detail.json, typeof detail.auth === "string" ? detail.auth : undefined);
             return;
-          this.handleCapturedPayload(detail.url, detail.json, detail.auth || undefined);
+          }
+          if (raw && typeof raw === "object") {
+            const detail = raw;
+            if (typeof detail.url !== "string")
+              return;
+            const auth = typeof detail.auth === "string" ? detail.auth : undefined;
+            if (typeof detail.text === "string") {
+              this.handleCapturedRawText(detail.url, detail.text, auth);
+            } else {
+              this.handleCapturedPayload(detail.url, detail.json, auth);
+            }
+          }
         } catch {}
       }, true);
       this.installPageHook();
@@ -5896,11 +6210,13 @@ kbd {
         return false;
       }
     }
-    handleCapturedPayload(url, json, auth) {
+    recordRequestMetadata(url, auth) {
       if (auth && auth.startsWith("Bearer ")) {
         this.capturedAuthorization = auth;
       }
-      this.learnEndpointFromUrl(url);
+      return this.learnEndpointFromUrl(url);
+    }
+    ingestParsedTweets(json) {
       const tweets = extractTweetsFromGraphQL(json);
       if (tweets.length > 0) {
         this.cache.putMany(tweets);
@@ -5910,12 +6226,69 @@ kbd {
         } catch {}
       }
     }
+    handleCapturedRawText(url, rawText, auth) {
+      const endpoint = this.recordRequestMetadata(url, auth);
+      return this.enqueueRawText(url, rawText, endpoint);
+    }
+    enqueueRawText(url, rawText, endpoint) {
+      if (!shouldParseRawPayload(url, rawText, endpoint)) {
+        return false;
+      }
+      if (this.pendingQueue.length >= this.maxQueueSize) {
+        this.pendingQueue.shift();
+      }
+      this.pendingQueue.push({ url, rawText });
+      this.scheduleQueueDrain();
+      return true;
+    }
+    scheduleQueueDrain() {
+      if (this.idleScheduled || this.pendingQueue.length === 0)
+        return;
+      this.idleScheduled = true;
+      const run = (deadline) => {
+        this.idleScheduled = false;
+        this.drainQueue(deadline);
+      };
+      const ric = globalThis.requestIdleCallback;
+      if (typeof ric === "function") {
+        ric(run, { timeout: 100 });
+      } else {
+        setTimeout(() => run(), 0);
+      }
+    }
+    drainQueue(deadline) {
+      let processed = 0;
+      while (this.pendingQueue.length > 0) {
+        if (processed > 0) {
+          if (!deadline || typeof deadline.timeRemaining !== "function" || deadline.timeRemaining() <= 4) {
+            break;
+          }
+        }
+        const item = this.pendingQueue.shift();
+        processed++;
+        try {
+          const json = JSON.parse(item.rawText);
+          this.ingestParsedTweets(json);
+        } catch {}
+      }
+      if (this.pendingQueue.length > 0) {
+        this.scheduleQueueDrain();
+      }
+    }
+    handleCapturedPayload(url, json, auth) {
+      this.recordRequestMetadata(url, auth);
+      this.ingestParsedTweets(json);
+    }
     learnEndpointFromUrl(rawUrl) {
       const baseOrigin = typeof location !== "undefined" ? location.origin : "https://x.com";
       const parsed = parseGraphQLEndpoint(rawUrl, baseOrigin);
       if (parsed) {
         this.endpoints.set(parsed.operation, parsed);
       }
+      return parsed;
+    }
+    getPendingCount() {
+      return this.pendingQueue.length;
     }
     getEndpoint(operation) {
       return this.endpoints.get(operation);
@@ -7306,8 +7679,11 @@ kbd {
         onImportHistory: (file, mode) => this.importHistory(file, mode),
         onClearHistory: () => this.clearHistory()
       });
-      this.ui.mount(this.themeObserver.getTheme());
+      const initialTheme = this.themeObserver.getTheme();
+      document.documentElement.dataset.xmsTheme = initialTheme;
+      this.ui.mount(initialTheme);
       this.themeObserver.onChange((nextTheme) => {
+        document.documentElement.dataset.xmsTheme = nextTheme;
         this.ui.setTheme(nextTheme);
       });
       this.downloader.queue.onChange((active, queued) => {
@@ -7321,7 +7697,7 @@ kbd {
         ui: this.ui,
         getSettings: () => this.settings
       });
-      this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
+      this.interceptor.setOnTweetsCaptured((tweets) => this.domEngine?.refreshButtonsFromCache(tweets));
       this.domEngine.start();
       const locale = resolveLocale(this.settings.locale);
       this.compat.registerMenuCommand(t(locale, "menuOpenSettings"), () => {
@@ -7353,7 +7729,9 @@ kbd {
       this.compat.setValue(STORAGE_KEYS.settings, this.settings);
       if (patch.theme !== undefined) {
         this.themeObserver.setPreference(this.settings.theme);
-        this.ui.setTheme(this.themeObserver.getTheme());
+        const resolvedTheme = this.themeObserver.getTheme();
+        document.documentElement.dataset.xmsTheme = resolvedTheme;
+        this.ui.setTheme(resolvedTheme);
       }
       if (patch.maxConcurrency !== undefined) {
         this.downloader.queue.setMaxConcurrency(this.settings.maxConcurrency);

@@ -33,7 +33,15 @@ import {
   selectVideoVariant,
   TweetCache,
 } from "../../src/parser.ts";
-import { buildPageHookSource, parseGraphQLEndpoint } from "../../src/interceptor.ts";
+import {
+  buildPageHookSource,
+  isNonTweetEndpoint,
+  NET_CAPTURE_EVENT,
+  NetworkInterceptor,
+  parseGraphQLEndpoint,
+  shouldParseRawPayload,
+} from "../../src/interceptor.ts";
+import type { CompatLayer } from "../../src/compat.ts";
 import { classifyXBackgroundColor } from "../../src/theme.ts";
 
 class MemoryStorage implements HistoryStorageAdapter {
@@ -418,6 +426,43 @@ describe("GraphQL & Syndication parser + LRU cache", () => {
     assert.ok(cache.get("1"));
     assert.ok(cache.get("3"));
   });
+
+  it("reads TweetCache.peek without mutating LRU eviction order and precomputes media keys", () => {
+    const cache = new TweetCache(2);
+    const [rec1] = extractTweetsFromGraphQL({
+      data: {
+        tweetResult: {
+          result: {
+            __typename: "Tweet",
+            rest_id: "1001",
+            core: { user_results: { result: { legacy: { screen_name: "alice", name: "Alice" } } } },
+            legacy: {
+              extended_entities: {
+                media: [
+                  {
+                    id_str: "m1",
+                    type: "photo",
+                    media_url_https: "https://pbs.twimg.com/media/PRECOMP_KEY_1.jpg",
+                  },
+                ],
+              },
+            },
+          },
+        },
+      },
+    });
+    assert.equal(rec1.medias[0].previewMediaKey, "PRECOMP_KEY_1");
+    assert.equal(rec1.medias[0].downloadMediaKey, "PRECOMP_KEY_1");
+
+    cache.put(rec1);
+    cache.put({ tweetId: "1002", author: "bob", authorName: "Bob", medias: [], cachedAt: 2 });
+    // peek("1001") must NOT refresh "1001" as most-recently-used
+    assert.equal(cache.peek("1001")?.tweetId, "1001");
+    cache.put({ tweetId: "1003", author: "carol", authorName: "Carol", medias: [], cachedAt: 3 });
+    assert.equal(cache.peek("1001"), undefined, "peek must not mutate LRU order");
+    assert.equal(cache.peek("1002")?.tweetId, "1002");
+    assert.equal(cache.peek("1003")?.tweetId, "1003");
+  });
 });
 
 describe("media resolver helpers", () => {
@@ -533,6 +578,346 @@ describe("page-world network hook", () => {
     assert.equal(src.includes("targetWin.fetch"), false);
     assert.equal(src.includes("JSON.stringify"), true);
     assert.equal(src.includes('u.indexOf("/graphql/")'), true);
+    assert.equal(src.includes("res.clone().json()"), false, "page hook must not call res.clone().json()");
+    assert.equal(src.includes("JSON.parse"), false, "page hook must not call JSON.parse on response bodies");
+    assert.equal(src.includes("res.clone().text()"), true, "page hook must forward raw text via res.clone().text()");
+  });
+
+  it("ingests newline-delimited raw-text events, drains via requestIdleCallback, and skips non-tweet bodies", async () => {
+    const cache = new TweetCache(50);
+    const stubCompat = { getPageWindow: () => ({ eval: () => undefined }) } as unknown as CompatLayer;
+    const interceptor = new NetworkInterceptor(stubCompat, cache);
+
+    const capturedBatches: string[][] = [];
+    interceptor.setOnTweetsCaptured((recs) => {
+      capturedBatches.push(recs.map((r) => r.tweetId));
+    });
+
+    // Stub document & requestIdleCallback for isolated unit testing
+    const origDocument = (globalThis as Record<string, unknown>).document;
+    const origRic = (globalThis as Record<string, unknown>).requestIdleCallback;
+    const listeners = new Map<string, Array<(ev: Event) => void>>();
+    const scheduledIdle: Array<(deadline: { timeRemaining: () => number; didTimeout: boolean }) => void> = [];
+
+    (globalThis as Record<string, unknown>).document = {
+      addEventListener(type: string, cb: (ev: Event) => void) {
+        const list = listeners.get(type) ?? [];
+        list.push(cb);
+        listeners.set(type, list);
+      },
+      createElement() {
+        throw new Error("no DOM script injection in unit test");
+      },
+      querySelector() {
+        return null;
+      },
+      documentElement: {},
+    };
+    (globalThis as Record<string, unknown>).requestIdleCallback = (
+      cb: (deadline: { timeRemaining: () => number; didTimeout: boolean }) => void
+    ) => {
+      scheduledIdle.push(cb);
+      return scheduledIdle.length;
+    };
+
+    try {
+      interceptor.start();
+      const dispatch = (detail: unknown) => {
+        for (const cb of listeners.get(NET_CAPTURE_EVENT) ?? []) {
+          cb({ detail } as unknown as Event);
+        }
+      };
+
+      // 1. Non-tweet endpoint (notifications) and non-tweet GraphQL op must record auth + queryId,
+      //    but skip queueing and JSON.parse (even if body is invalid JSON!).
+      dispatch(
+        JSON.stringify({
+          url: "https://x.com/i/api/2/notifications/all.json?count=20",
+          auth: "Bearer notif_token_123",
+        }) + "\n{not valid json at all}"
+      );
+      assert.equal(interceptor.getCapturedAuthorization(), "Bearer notif_token_123");
+      assert.equal(interceptor.getPendingCount(), 0);
+      assert.equal(scheduledIdle.length, 0);
+
+      dispatch(
+        JSON.stringify({
+          url: "https://x.com/i/api/graphql/ViewerQid777/Viewer?variables=%7B%7D",
+          auth: "Bearer viewer_token_456",
+        }) + "\n{\"data\":{\"viewer\":{\"user_results\":{\"result\":{\"rest_id\":\"123\"}}}}}"
+      );
+      assert.equal(interceptor.getCapturedAuthorization(), "Bearer viewer_token_456");
+      assert.equal(interceptor.getEndpoint("Viewer")?.queryId, "ViewerQid777");
+      assert.equal(interceptor.getPendingCount(), 0);
+      assert.equal(scheduledIdle.length, 0);
+
+      // 2. Unknown endpoint without tweet/media markers is rejected before JSON.parse
+      dispatch(
+        JSON.stringify({
+          url: "https://x.com/i/api/graphql/ConfigQid888/ClientConfig?variables=%7B%7D",
+          auth: null,
+        }) + "\n{\"data\":{\"flags\":{\"darkMode\":true}}}"
+      );
+      assert.equal(interceptor.getEndpoint("ClientConfig")?.queryId, "ConfigQid888");
+      assert.equal(interceptor.getPendingCount(), 0);
+
+      // 3. Qualifying HomeTimeline raw-text payload is queued and parsed only when idle callback runs
+      const timelineJson = JSON.stringify({
+        data: {
+          home: {
+            home_timeline_urt: {
+              instructions: [
+                {
+                  entries: [
+                    {
+                      content: {
+                        itemContent: {
+                          tweet_results: {
+                            result: {
+                              __typename: "Tweet",
+                              rest_id: "2126661268379426999",
+                              core: {
+                                user_results: {
+                                  result: {
+                                    __typename: "User",
+                                    rest_id: "5555555555",
+                                    core: { screen_name: "idle_author", name: "Idle Author" },
+                                  },
+                                },
+                              },
+                              legacy: {
+                                id_str: "2126661268379426999",
+                                full_text: "Parsed during idle callback",
+                                extended_entities: {
+                                  media: [
+                                    {
+                                      id_str: "999001",
+                                      type: "photo",
+                                      media_url_https: "https://pbs.twimg.com/media/IdlePhoto01.jpg",
+                                    },
+                                  ],
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      });
+
+      dispatch(
+        JSON.stringify({
+          url: "https://x.com/i/api/graphql/HomeQid999/HomeTimeline?variables=%7B%7D",
+          auth: "Bearer home_token_789",
+        }) +
+          "\n" +
+          timelineJson
+      );
+
+      // Metadata recorded immediately; tweet parsing deferred until idle
+      assert.equal(interceptor.getCapturedAuthorization(), "Bearer home_token_789");
+      assert.equal(interceptor.getEndpoint("HomeTimeline")?.queryId, "HomeQid999");
+      assert.equal(interceptor.getPendingCount(), 1);
+      assert.equal(cache.size, 0, "payload should wait for idle callback before parsing");
+      assert.equal(scheduledIdle.length, 1);
+
+      // Trigger idle callback
+      scheduledIdle.shift()!({ timeRemaining: () => 16, didTimeout: false });
+      assert.equal(interceptor.getPendingCount(), 0);
+      assert.equal(cache.size, 1);
+      assert.equal(cache.get("2126661268379426999")?.author, "idle_author");
+      assert.equal(interceptor.getStats().interceptedResponses, 1);
+      assert.deepEqual(capturedBatches, [["2126661268379426999"]]);
+
+      // 4. Already-parsed handleCapturedPayload remains synchronous for window.__XMS__.ingestGraphQL
+      interceptor.handleCapturedPayload(
+        "https://api.x.com/graphql/DirectQid111/TweetResultByRestId",
+        {
+          data: {
+            tweetResult: {
+              result: {
+                __typename: "Tweet",
+                rest_id: "2126661268379427000",
+                core: { user_results: { result: { core: { screen_name: "direct_user", name: "Direct" } } } },
+                legacy: { id_str: "2126661268379427000", full_text: "Direct object" },
+              },
+            },
+          },
+        },
+        "Bearer direct_token"
+      );
+      assert.equal(interceptor.getEndpoint("TweetResultByRestId")?.queryId, "DirectQid111");
+      assert.equal(cache.get("2126661268379427000")?.author, "direct_user");
+    } finally {
+      if (origDocument === undefined) delete (globalThis as Record<string, unknown>).document;
+      else (globalThis as Record<string, unknown>).document = origDocument;
+      if (origRic === undefined) delete (globalThis as Record<string, unknown>).requestIdleCallback;
+      else (globalThis as Record<string, unknown>).requestIdleCallback = origRic;
+    }
+  });
+
+  it("bounds idle queue size during bursts and falls back to setTimeout when requestIdleCallback is absent", async () => {
+    const cache = new TweetCache(50);
+    const stubCompat = { getPageWindow: () => ({}) } as unknown as CompatLayer;
+    const interceptor = new NetworkInterceptor(stubCompat, cache, 2);
+
+    const origRic = (globalThis as Record<string, unknown>).requestIdleCallback;
+    delete (globalThis as Record<string, unknown>).requestIdleCallback;
+
+    try {
+      const makeTweetRaw = (id: string) =>
+        JSON.stringify({
+          data: {
+            tweetResult: {
+              result: {
+                __typename: "Tweet",
+                rest_id: id,
+                core: { user_results: { result: { core: { screen_name: `u_${id}`, name: `U ${id}` } } } },
+                legacy: { id_str: id, full_text: `Tweet ${id}` },
+              },
+            },
+          },
+        });
+
+      interceptor.handleCapturedRawText("https://x.com/i/api/graphql/Q1/HomeTimeline", makeTweetRaw("1001"));
+      interceptor.handleCapturedRawText("https://x.com/i/api/graphql/Q1/HomeTimeline", makeTweetRaw("1002"));
+      interceptor.handleCapturedRawText("https://x.com/i/api/graphql/Q1/HomeTimeline", makeTweetRaw("1003"));
+
+      // Queue is bounded to 2, dropping oldest ("1001")
+      assert.equal(interceptor.getPendingCount(), 2);
+
+      // Wait for setTimeout fallback to drain both queued items
+      await new Promise((r) => setTimeout(r, 30));
+      assert.equal(interceptor.getPendingCount(), 0);
+      assert.equal(cache.get("1001"), undefined, "oldest burst item should be evicted when queue is full");
+      assert.equal(cache.get("1002")?.author, "u_1002");
+      assert.equal(cache.get("1003")?.author, "u_1003");
+    } finally {
+      if (origRic !== undefined) (globalThis as Record<string, unknown>).requestIdleCallback = origRic;
+    }
+  });
+
+  it("pre-filters non-tweet endpoints and bodies lacking tweet/media markers", () => {
+    assert.equal(isNonTweetEndpoint("https://x.com/i/api/2/notifications/all.json"), true);
+    assert.equal(isNonTweetEndpoint("https://x.com/i/api/1.1/jot/client_event.json"), true);
+    assert.equal(isNonTweetEndpoint("https://x.com/i/api/graphql/abc/UserByScreenName"), true);
+    assert.equal(isNonTweetEndpoint("https://x.com/i/api/graphql/abc/HomeTimeline"), false);
+
+    assert.equal(
+      shouldParseRawPayload("https://x.com/i/api/2/notifications/all.json", '{"rest_id":"1"}'),
+      false
+    );
+    assert.equal(
+      shouldParseRawPayload("https://x.com/i/api/graphql/abc/HomeTimeline", '{"data":{"ok":true}}'),
+      false
+    );
+    assert.equal(
+      shouldParseRawPayload("https://x.com/i/api/graphql/abc/HomeTimeline", '{"data":{"rest_id":"123"}}'),
+      true
+    );
+    assert.equal(
+      shouldParseRawPayload("https://x.com/i/api/graphql/abc/TweetDetail", '{"data":{"media_entities2":[]}}'),
+      true
+    );
+    assert.equal(
+      shouldParseRawPayload("https://x.com/i/api/graphql/abc/TweetDetail", '{"data":{"video_info":{}}}'),
+      true
+    );
+  });
+
+  it("preserves timeline, retweet, and quoted-tweet extraction while skipping noisy metadata subtrees", () => {
+    const payload = {
+      data: {
+        home: {
+          home_timeline_urt: {
+            instructions: [
+              {
+                entries: [
+                  {
+                    content: {
+                      clientEventInfo: { rest_id: "9999999999", legacy: { id_str: "9999999999" } },
+                      feedbackInfo: { rest_id: "8888888888", legacy: { id_str: "8888888888" } },
+                      itemContent: {
+                        tweet_results: {
+                          result: {
+                            __typename: "Tweet",
+                            rest_id: "2126661268379427100",
+                            core: {
+                              user_results: {
+                                result: {
+                                  __typename: "User",
+                                  rest_id: "7777777777",
+                                  legacy: {
+                                    screen_name: "rt_author",
+                                    name: "RT Author",
+                                    id_str: "7777777777",
+                                    pinned_tweet_ids_str: ["2126661268379427100"],
+                                  },
+                                },
+                              },
+                            },
+                            legacy: {
+                              id_str: "2126661268379427100",
+                              full_text: "RT @orig_author: Hello",
+                              retweeted_status_result: {
+                                result: {
+                                  __typename: "Tweet",
+                                  rest_id: "2126661268379427101",
+                                  core: {
+                                    user_results: {
+                                      result: {
+                                        __typename: "User",
+                                        rest_id: "6666666666",
+                                        core: { screen_name: "orig_author", name: "Orig Author" },
+                                      },
+                                    },
+                                  },
+                                  legacy: {
+                                    id_str: "2126661268379427101",
+                                    full_text: "Original retweeted photo",
+                                    extended_entities: {
+                                      media: [
+                                        {
+                                          id_str: "555001",
+                                          type: "photo",
+                                          media_url_https: "https://pbs.twimg.com/media/RetweetPhoto01.jpg",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    };
+
+    const records = extractTweetsFromGraphQL(payload);
+    assert.equal(records.length, 2, "must extract outer retweet and inner retweeted tweet, skipping metadata noise");
+    assert.ok(records.find((r) => r.tweetId === "2126661268379427100" && r.author === "rt_author"));
+    const inner = records.find((r) => r.tweetId === "2126661268379427101");
+    assert.ok(inner);
+    assert.equal(inner.author, "orig_author");
+    assert.equal(inner.medias.length, 1);
+    assert.equal(
+      inner.medias[0].downloadUrl,
+      "https://pbs.twimg.com/media/RetweetPhoto01?format=jpg&name=orig"
+    );
   });
 
   it("parses both legacy and 2026 relay GraphQL endpoint URLs", () => {

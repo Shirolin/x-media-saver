@@ -22,6 +22,8 @@ export interface VideoVariant {
 export interface MediaItem {
   mediaId: string;
   mediaKey?: string;
+  previewMediaKey?: string | null;
+  downloadMediaKey?: string | null;
   type: MediaKind;
   index: number; // 1-based index within the tweet
   typeIndex: number; // 0-based index among same media type

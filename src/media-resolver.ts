@@ -8,11 +8,13 @@ import { CompatLayer, getCookie } from "./compat.ts";
 import { NetworkInterceptor } from "./interceptor.ts";
 import {
   computeSyndicationToken,
+  extractMediaKeyFromUrl,
   extractTweetsFromGraphQL,
   normalizePhotoUrl,
   parseSyndicationTweet,
   TweetCache,
 } from "./parser.ts";
+export { extractMediaKeyFromUrl };
 import type { ImageFormatPreference, MediaItem, TweetRecord } from "./types.ts";
 
 export interface DomTweetContext {
@@ -31,35 +33,6 @@ export function extractStatusInfoFromUrl(rawUrl: string | null | undefined): {
   const m = rawUrl.match(/(?:https?:\/\/(?:mobile\.)?(?:x|twitter)\.com)?\/([^/?#]+)\/status\/(\d+)/i);
   if (!m) return { author: null, tweetId: null };
   return { author: m[1] === "i" ? null : m[1], tweetId: m[2] };
-}
-
-/**
- * Extracts a stable, query-param-independent key for any X media URL.
- */
-export function extractMediaKeyFromUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url, "https://pbs.twimg.com");
-    const mediaMatch = u.pathname.match(/\/media\/([^/.:]+)/);
-    if (mediaMatch) return mediaMatch[1];
-
-    const thumbMatch = u.pathname.match(
-      /\/(?:ext_tw_video_thumb|amplify_video_thumb|tweet_video_thumb)\/([^/.]+)/
-    );
-    if (thumbMatch) return thumbMatch[1];
-
-    const videoMatch = u.pathname.match(
-      /\/(?:ext_tw_video|amplify_video|tweet_video)\/([^/.]+)/
-    );
-    if (videoMatch) return videoMatch[1];
-
-    const bannerMatch = u.pathname.match(/\/profile_banners\/(\d+\/\d+)/);
-    if (bannerMatch) return `banner_${bannerMatch[1]}`;
-
-    return u.pathname;
-  } catch {
-    return null;
-  }
 }
 
 export function isVideoPosterUrl(url: string | null | undefined): boolean {
@@ -501,7 +474,11 @@ export class MediaResolver {
       const posterKey = extractMediaKeyFromUrl(posterUrl);
       if (posterKey) {
         const byMediaId = videos.find(
-          (m) => m.mediaId === posterKey || extractMediaKeyFromUrl(m.previewUrl) === posterKey
+          (m) =>
+            m.mediaId === posterKey ||
+            (m.previewMediaKey !== undefined
+              ? m.previewMediaKey
+              : extractMediaKeyFromUrl(m.previewUrl)) === posterKey
         );
         if (byMediaId) return byMediaId;
       }

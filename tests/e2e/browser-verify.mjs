@@ -1236,11 +1236,13 @@ async function run() {
       document.body.style.backgroundColor = 'rgb(21, 32, 43)';
       await new Promise(r => setTimeout(r, 80));
       const dimTheme = shadow.querySelector('.root').dataset.theme;
-      return { preview, activePresets, dimTheme, tokenLabels, presetTemplate, presetPreview, tokenInsertValue };
+      const docDimTheme = document.documentElement.dataset.xmsTheme;
+      return { preview, activePresets, dimTheme, docDimTheme, tokenLabels, presetTemplate, presetPreview, tokenInsertValue };
     })()`);
     assert.equal(filenameTabCheck.preview, "20261128_SpaceX_1.jpg");
     assert.equal(filenameTabCheck.activePresets, 0, "Custom template should clear active preset pill");
     assert.equal(filenameTabCheck.dimTheme, "dim", "Auto-theme should switch to Dim immediately");
+    assert.equal(filenameTabCheck.docDimTheme, "dim", "html[data-xms-theme] should mirror Dim theme");
     assert.deepEqual(filenameTabCheck.tokenLabels, {
       "{authorName}": "显示名",
       "{author}": "@用户名",
@@ -1282,6 +1284,7 @@ async function run() {
       const btnStyle = btn ? getComputedStyle(btn) : null;
       return {
         lightTheme: shadow.querySelector('.root').dataset.theme,
+        docLightTheme: document.documentElement.dataset.xmsTheme,
         cornerAttr: document.documentElement.dataset.xmsCorner,
         offsetX: document.documentElement.style.getPropertyValue('--xms-btn-offset-x').trim(),
         offsetY: document.documentElement.style.getPropertyValue('--xms-btn-offset-y').trim(),
@@ -1295,6 +1298,7 @@ async function run() {
       };
     })()`);
     assert.equal(lightCheck.lightTheme, "light", "Auto-theme should switch to Light immediately");
+    assert.equal(lightCheck.docLightTheme, "light", "html[data-xms-theme] should mirror Light theme");
     assert.equal(lightCheck.cornerAttr, "top-right", "Corner picker should apply live without reload");
     assert.equal(lightCheck.offsetX, "48px", "Horizontal inset slider should write CSS variable live");
     assert.equal(lightCheck.offsetY, "36px", "Vertical inset from API should persist until slider change");

@@ -88,9 +88,12 @@ class XMediaSaverApp {
       onClearHistory: () => this.clearHistory(),
     });
 
-    this.ui.mount(this.themeObserver.getTheme());
+    const initialTheme = this.themeObserver.getTheme();
+    document.documentElement.dataset.xmsTheme = initialTheme;
+    this.ui.mount(initialTheme);
 
     this.themeObserver.onChange((nextTheme) => {
+      document.documentElement.dataset.xmsTheme = nextTheme;
       this.ui.setTheme(nextTheme);
     });
 
@@ -106,7 +109,7 @@ class XMediaSaverApp {
       ui: this.ui,
       getSettings: () => this.settings,
     });
-    this.interceptor.setOnTweetsCaptured(() => this.domEngine?.refreshButtonsFromCache());
+    this.interceptor.setOnTweetsCaptured((tweets) => this.domEngine?.refreshButtonsFromCache(tweets));
     this.domEngine.start();
 
     const locale = resolveLocale(this.settings.locale);
@@ -152,7 +155,9 @@ class XMediaSaverApp {
 
     if (patch.theme !== undefined) {
       this.themeObserver.setPreference(this.settings.theme);
-      this.ui.setTheme(this.themeObserver.getTheme());
+      const resolvedTheme = this.themeObserver.getTheme();
+      document.documentElement.dataset.xmsTheme = resolvedTheme;
+      this.ui.setTheme(resolvedTheme);
     }
     if (patch.maxConcurrency !== undefined) {
       this.downloader.queue.setMaxConcurrency(this.settings.maxConcurrency);
