@@ -11,6 +11,7 @@ export type ImageFormatPreference = "original" | "jpg" | "webp";
 export type VideoQualityPreference = "highest" | "balanced";
 export type HistoryMode = "media" | "tweet";
 export type DateTimezone = "utc" | "local";
+export type LightboxShortcut = "s" | "alt+shift+s" | "ctrl+shift+s" | "off";
 
 export interface VideoVariant {
   url: string;
@@ -63,6 +64,7 @@ export interface UserSettings {
   showMediaTypeBadge: boolean;
   shiftClickCopiesUrl: boolean;
   rightClickCopiesUrl: boolean;
+  lightboxShortcut: LightboxShortcut;
 
   // Naming
   filenameTemplate: string;
@@ -145,4 +147,5 @@ export interface ToastMessage {
   retry?: () => void;
   actionLabel?: string;
   durationMs?: number;
+  inModal?: boolean;
 }

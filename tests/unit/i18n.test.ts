@@ -13,6 +13,13 @@ describe("i18n dictionaries", () => {
       assert.notEqual(t(loc, "retry"), "retry", `${loc} retry`);
       assert.notEqual(t(loc, "btnDownloadAll"), "btnDownloadAll", `${loc} btnDownloadAll`);
       assert.notEqual(t(loc, "settingsTitle"), "settingsTitle", `${loc} settingsTitle`);
+      assert.notEqual(t(loc, "lightboxShortcut"), "lightboxShortcut", `${loc} lightboxShortcut`);
+      assert.notEqual(t(loc, "btnQueued"), "btnQueued", `${loc} btnQueued`);
+      assert.notEqual(t(loc, "btnDownloading"), "btnDownloading", `${loc} btnDownloading`);
+      assert.notEqual(t(loc, "btnDownloadWarning"), "btnDownloadWarning", `${loc} btnDownloadWarning`);
+      assert.notEqual(t(loc, "btnDownloadError"), "btnDownloadError", `${loc} btnDownloadError`);
+      assert.notEqual(t(loc, "fabActiveDownloads"), "fabActiveDownloads", `${loc} fabActiveDownloads`);
+      assert.notEqual(t(loc, "dismissNotification"), "dismissNotification", `${loc} dismissNotification`);
       assert.ok(t(loc, "retry").length > 0);
     }
   });
