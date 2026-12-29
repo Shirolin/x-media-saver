@@ -1471,6 +1471,108 @@ async function run() {
       const undoToastHasClose = Boolean(shadow.querySelector('.modal [data-role="modal-toast-region"] .toast-close'));
       const modalShellReused = shadow.querySelector('.modal') === modalNodeBefore;
 
+      // 6d) History tab toasts route to live modal toast region, keep focus, mark errors with role="alert", and fall back if modal closes
+      shadow.querySelector('.modal [data-role="modal-toast-region"] .toast-close')?.click();
+      await waitTick(40);
+      const modalToastRegion = shadow.querySelector('.modal [data-role="modal-toast-region"]');
+      const emptyToastRegionDisplay = modalToastRegion ? getComputedStyle(modalToastRegion).display : null;
+      const emptyToastRegionHeight = modalToastRegion ? Math.round(modalToastRegion.getBoundingClientRect().height) : -1;
+
+      const historyTab = shadow.querySelector('[data-tab="history"]');
+      historyTab.click();
+      await waitTick(40);
+
+      const snapshotModalToast = () => {
+        const modalToast = shadow.querySelector('.modal [data-role="modal-toast-region"] .toast');
+        const bgToast = shadow.querySelector('.toast-stack .toast');
+        return {
+          inModal: Boolean(modalToast),
+          inBg: Boolean(bgToast),
+          kind: modalToast?.dataset.kind ?? null,
+          role: modalToast?.getAttribute('role') ?? null,
+          title: modalToast?.querySelector('.toast-title')?.textContent?.trim() ?? null,
+          bgKind: bgToast?.dataset.kind ?? null,
+          bgRole: bgToast?.getAttribute('role') ?? null,
+          bgTitle: bgToast?.querySelector('.toast-title')?.textContent?.trim() ?? null,
+        };
+      };
+
+      // Export history
+      const exportBtn = shadow.querySelector('[data-action="export"]');
+      exportBtn.focus();
+      exportBtn.click();
+      await waitTick(60);
+      const historyExportToast = {
+        ...snapshotModalToast(),
+        focusKept: shadow.activeElement === exportBtn,
+      };
+
+      // Intercept hidden file inputs for merge/import/invalid/async-fallback tests
+      let nextMockFiles = null;
+      const origInputClick = HTMLInputElement.prototype.click;
+      HTMLInputElement.prototype.click = function() {
+        if (this.type === 'file' && nextMockFiles) {
+          const files = nextMockFiles;
+          nextMockFiles = null;
+          Object.defineProperty(this, 'files', { configurable: true, value: files });
+          this.dispatchEvent(new Event('change'));
+          return;
+        }
+        return origInputClick.call(this);
+      };
+
+      const validHistoryJson = JSON.stringify({
+        version: 1,
+        exportedAt: '2026-11-28T15:55:00.000Z',
+        images: ['img_test_1'],
+        videos: ['vid_test_1'],
+        tweets: ['1888000111222333444'],
+      });
+
+      // Merge valid JSON
+      const mergeBtn = shadow.querySelector('[data-action="merge"]');
+      nextMockFiles = [new File([validHistoryJson], 'history-merge.json', { type: 'application/json' })];
+      mergeBtn.focus();
+      mergeBtn.click();
+      await waitTick(80);
+      const historyMergeToast = {
+        ...snapshotModalToast(),
+        focusKept: shadow.activeElement === mergeBtn,
+      };
+
+      // Replace/Import valid JSON (2-step confirm)
+      const importBtn = shadow.querySelector('[data-action="import"]');
+      importBtn.focus();
+      importBtn.click(); // confirm prompt
+      nextMockFiles = [new File([validHistoryJson], 'history-replace.json', { type: 'application/json' })];
+      importBtn.click(); // trigger picker
+      await waitTick(80);
+      const historyImportToast = {
+        ...snapshotModalToast(),
+        focusKept: shadow.activeElement === importBtn,
+      };
+
+      // Invalid JSON file -> error toast with role="alert"
+      nextMockFiles = [new File(['{invalid json'], 'broken.json', { type: 'application/json' })];
+      mergeBtn.focus();
+      mergeBtn.click();
+      await waitTick(80);
+      const historyErrorToast = {
+        ...snapshotModalToast(),
+        focusKept: shadow.activeElement === mergeBtn,
+      };
+
+      // Clear history (2-step confirm)
+      const clearBtn = shadow.querySelector('[data-action="clear"]');
+      clearBtn.focus();
+      clearBtn.click(); // confirm prompt
+      clearBtn.click(); // execute clear
+      await waitTick(80);
+      const historyClearToast = {
+        ...snapshotModalToast(),
+        focusKept: shadow.activeElement === clearBtn,
+      };
+
       // Close modal via Escape with FAB hidden -> restores focus to openerBtn & restores inert
       window.__XMS__.updateSettings({ showFloatingTrigger: false });
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
@@ -1478,6 +1580,29 @@ async function run() {
       const bodyInertAfterClose = document.body.hasAttribute('inert');
       const preExistingInertPreserved = preExistingInertEl.hasAttribute('inert');
       const restoredToOpener = document.activeElement === openerBtn;
+
+      // Async fallback: if modal closes before importHistory finishes, toast falls back to un-inert .toast-stack
+      window.__XMS__.openSettings();
+      await waitTick(40);
+      shadow.querySelector('[data-tab="history"]').click();
+      await waitTick(40);
+      let resolveDelayedFile;
+      const delayedFile = {
+        text: () => new Promise((resolve) => { resolveDelayedFile = resolve; }),
+      };
+      nextMockFiles = [delayedFile];
+      shadow.querySelector('[data-action="merge"]').click();
+      await waitTick(20);
+      window.__XMS__.closeSettings();
+      await waitTick(20);
+      resolveDelayedFile(validHistoryJson);
+      await waitTick(80);
+      const historyAsyncFallbackToast = {
+        ...snapshotModalToast(),
+        toastStackInert: shadow.querySelector('.toast-stack')?.hasAttribute('inert') ?? true,
+      };
+      HTMLInputElement.prototype.click = origInputClick;
+      shortcutDownloads = 0;
 
       // 7) Configurable lightbox shortcut: "off" blocks bare S, "alt+shift+s" ignores bare S and triggers on Alt+Shift+S
       window.__XMS__.updateSettings({ lightboxShortcut: 'off' });
@@ -1527,6 +1652,14 @@ async function run() {
         undoToastInModal,
         undoToastHasClose,
         modalShellReused,
+        emptyToastRegionDisplay,
+        emptyToastRegionHeight,
+        historyExportToast,
+        historyMergeToast,
+        historyImportToast,
+        historyErrorToast,
+        historyClearToast,
+        historyAsyncFallbackToast,
         bodyInertAfterClose,
         preExistingInertPreserved,
         restoredToOpener,
@@ -1557,6 +1690,26 @@ async function run() {
     assert.equal(a11yCheck.undoToastInModal, true, "Reset Defaults Undo toast must render inside the modal focus trap");
     assert.equal(a11yCheck.undoToastHasClose, true, "Interactive Undo toast must expose an explicit Close button");
     assert.equal(a11yCheck.modalShellReused, true, "Modal shell must be mounted once and patched incrementally");
+    assert.notEqual(a11yCheck.emptyToastRegionDisplay, "none", "Empty .modal-toast-region must stay mounted in the accessibility tree");
+    assert.equal(a11yCheck.emptyToastRegionHeight, 0, "Empty .modal-toast-region must occupy 0px height");
+    for (const [label, res, expectedKind, expectedRole] of [
+      ["Export", a11yCheck.historyExportToast, "success", null],
+      ["Merge", a11yCheck.historyMergeToast, "success", null],
+      ["Import", a11yCheck.historyImportToast, "success", null],
+      ["Invalid file error", a11yCheck.historyErrorToast, "error", "alert"],
+      ["Clear", a11yCheck.historyClearToast, "info", null],
+    ]) {
+      assert.equal(res.inModal, true, `${label} toast must render inside .modal [data-role="modal-toast-region"]`);
+      assert.ok(res.title && res.title.length > 0, `${label} toast must render a non-empty message`);
+      assert.notEqual(res.bgTitle, res.title, `${label} toast must not render inside inert .toast-stack`);
+      assert.equal(res.kind, expectedKind, `${label} toast kind mismatch`);
+      assert.equal(res.role, expectedRole, `${label} toast role mismatch`);
+      assert.equal(res.focusKept, true, `${label} action must keep focus on its trigger button`);
+    }
+    assert.equal(a11yCheck.historyAsyncFallbackToast.inModal, false, "Async toast after modal close must not render in closed modal");
+    assert.equal(a11yCheck.historyAsyncFallbackToast.inBg, true, "Async toast after modal close must fall back to .toast-stack");
+    assert.equal(a11yCheck.historyAsyncFallbackToast.bgTitle, a11yCheck.historyMergeToast.title, "Async fallback toast must show the merged message in .toast-stack");
+    assert.equal(a11yCheck.historyAsyncFallbackToast.toastStackInert, false, ".toast-stack must be un-inert after modal closes");
     assert.equal(a11yCheck.bodyInertAfterClose, false, "Closing modal must remove inert from document.body");
     assert.equal(a11yCheck.preExistingInertPreserved, true, "Closing modal must preserve pre-existing inert attributes");
     assert.equal(a11yCheck.restoredToOpener, true, "Closing modal must restore focus to opener even when FAB is hidden");
@@ -1575,6 +1728,22 @@ async function run() {
     await new Promise((r) => setTimeout(r, 120));
     const undoModalShot = await cdp.send("Page.captureScreenshot", { format: "png" });
     writeFileSync(path.join(tmpDir, "verify-modal-undo.png"), Buffer.from(undoModalShot.data, "base64"));
+
+    // Capture screenshot of History tab with in-modal Export status toast
+    await cdp.eval(`(() => {
+      const shadow = document.getElementById('xms-shadow-host').shadowRoot;
+      shadow.querySelector('[data-tab="history"]').click();
+      const origClick = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function() {
+        if (this.download) return;
+        return origClick.call(this);
+      };
+      shadow.querySelector('[data-action="export"]').click();
+      HTMLAnchorElement.prototype.click = origClick;
+    })()`);
+    await new Promise((r) => setTimeout(r, 160));
+    const historyToastShot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    writeFileSync(path.join(tmpDir, "verify-modal-history-toast.png"), Buffer.from(historyToastShot.data, "base64"));
     await cdp.eval(`(() => { window.__XMS__.closeSettings(); })()`);
 
     // 7. WCAG 2.2 SC 1.4.10 Reflow (320px) & SC 1.4.4 Resize Text (200%) for toasts and Settings tabs

@@ -57,7 +57,7 @@ function contrastRatio(a: RGBA, b: RGBA): number {
 
 function extractBlock(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, "g");
+  const re = new RegExp(`(?:^|\\n)[ \\t]*${escaped}\\s*\\{([^}]*)\\}`, "g");
   const blocks: string[] = [];
   for (const m of css.matchAll(re)) {
     const startIdx = m.index ?? 0;
@@ -255,5 +255,125 @@ describe("semantic theme tokens & WCAG 2.2 contrast", () => {
     assert.equal(extractProp(tabBlock, "line-height"), "1.3");
     assert.doesNotMatch(tabBlock, /white-space\s*:\s*nowrap/i);
     assert.doesNotMatch(tabBlock, /text-overflow\s*:\s*ellipsis/i);
+  });
+
+  it("satisfies WCAG 2.2 SC 1.4.3 (>= 4.5:1) for .xms-btn badge text over white media in always, touch auto, and downloading states", () => {
+    const white = parseColor("#ffffff");
+    const black = parseColor("#000000");
+
+    const btnBlock = extractBlock(overlayCss, ".xms-btn");
+    const badgeColor = parseColor(extractProp(extractBlock(overlayCss, ".xms-btn-badge"), "color"));
+    const restingBg = parseColor(extractProp(btnBlock, "background"));
+    const alwaysOpacity = Number(extractProp(extractBlock(overlayCss, 'html[data-xms-visibility="always"] .xms-btn'), "opacity"));
+    const touchAutoOpacity = Number(extractProp(extractBlock(overlayCss, 'html[data-xms-visibility="auto"] .xms-btn'), "opacity"));
+    const downloadingBg = parseColor(extractProp(extractBlock(overlayCss, ".xms-btn::before"), "background"));
+
+    assert.equal(alwaysOpacity, 1, "always visibility mode should keep .xms-btn at opacity: 1");
+    assert.equal(touchAutoOpacity, 1, "touch auto visibility mode should keep .xms-btn at opacity: 1");
+
+    const applyOpacityOverWhite = (color: RGBA, opacity: number): RGBA =>
+      compositeOver([color[0], color[1], color[2], opacity], white);
+
+    const restingOverWhite = compositeOver(restingBg, white);
+    const alwaysBg = applyOpacityOverWhite(restingOverWhite, alwaysOpacity);
+    const alwaysFg = applyOpacityOverWhite(badgeColor, alwaysOpacity);
+    assert.ok(
+      contrastRatio(alwaysFg, alwaysBg) >= 4.5,
+      `always mode .xms-btn over white contrast ${contrastRatio(alwaysFg, alwaysBg).toFixed(2)}:1 is below 4.5:1`
+    );
+
+    const touchAutoBg = applyOpacityOverWhite(restingOverWhite, touchAutoOpacity);
+    const touchAutoFg = applyOpacityOverWhite(badgeColor, touchAutoOpacity);
+    assert.ok(
+      contrastRatio(touchAutoFg, touchAutoBg) >= 4.5,
+      `touch auto .xms-btn over white contrast ${contrastRatio(touchAutoFg, touchAutoBg).toFixed(2)}:1 is below 4.5:1`
+    );
+
+    const downloadingOverWhite = compositeOver(downloadingBg, restingOverWhite);
+    const downloadingOverBlack = compositeOver(downloadingBg, compositeOver(restingBg, black));
+    assert.ok(
+      contrastRatio(badgeColor, downloadingOverWhite) >= 4.5,
+      `downloading .xms-btn over white contrast ${contrastRatio(badgeColor, downloadingOverWhite).toFixed(2)}:1 is below 4.5:1`
+    );
+    assert.ok(
+      contrastRatio(badgeColor, downloadingOverBlack) >= 4.5,
+      `downloading .xms-btn over black contrast ${contrastRatio(badgeColor, downloadingOverBlack).toFixed(2)}:1 is below 4.5:1`
+    );
+  });
+
+  it("satisfies WCAG 2.2 SC 1.4.11 & SC 2.4.7 (>= 3.0:1) for .corner-cell active and focus rings over .pos-preview-stage across all themes", () => {
+    const stageBg = extractProp(extractBlock(shadowCss, ".pos-preview-stage"), "background");
+    const radialMatch = stageBg.match(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*([\d.]+)\s*\)/i);
+    const hexStops = [...stageBg.matchAll(/#[0-9a-f]{6}/gi)].map((m) => parseColor(m[0]));
+    assert.ok(hexStops.length > 0, "Expected linear-gradient hex stops in .pos-preview-stage");
+
+    const lightestBaseStop = hexStops.reduce((brightest, stop) =>
+      relativeLuminance(stop) > relativeLuminance(brightest) ? stop : brightest
+    );
+    const brightestStageColor = radialMatch
+      ? compositeOver([255, 255, 255, Number(radialMatch[1])], lightestBaseStop)
+      : lightestBaseStop;
+
+    const pressedBlock = extractBlock(shadowCss, '.corner-cell[aria-pressed="true"]');
+    const focusBlock = extractBlock(shadowCss, ".corner-cell:focus-visible");
+    assert.match(extractProp(pressedBlock, "box-shadow"), /var\(--stage-ring\)/);
+    assert.doesNotMatch(pressedBlock, /var\(--accent-ink\)/);
+    assert.equal(extractProp(focusBlock, "outline"), "2px solid var(--stage-ring)");
+    assert.doesNotMatch(focusBlock, /var\(--accent-ink\)/);
+
+    for (const theme of ["dark", "dim", "light"] as const) {
+      const stageRing = parseColor(themeVars[theme]["--stage-ring"]);
+      const ratio = contrastRatio(stageRing, brightestStageColor);
+      assert.ok(
+        ratio >= 3.0,
+        `${theme} .corner-cell --stage-ring over brightest .pos-preview-stage contrast ${ratio.toFixed(2)}:1 is below 3.0:1`
+      );
+    }
+  });
+
+  it("satisfies WCAG 2.2 SC 1.4.11 (>= 3.0:1) for checked .switch-track over .toggle-row:hover and against the thumb across all themes", () => {
+    const white = parseColor("#ffffff");
+    const checkedBlock = extractBlock(shadowCss, ".switch input:checked + .switch-track");
+    assert.equal(extractProp(checkedBlock, "background"), "var(--switch-checked-bg)");
+
+    for (const theme of ["dark", "dim", "light"] as const) {
+      const vars = themeVars[theme];
+      const switchBg = parseColor(vars["--switch-checked-bg"]);
+      const surfaceHover = parseColor(vars["--surface-hover"]);
+      const bg = parseColor(vars["--bg"]);
+
+      const vsHover = contrastRatio(switchBg, surfaceHover);
+      const vsBg = contrastRatio(switchBg, bg);
+      const vsThumb = contrastRatio(white, switchBg);
+
+      assert.ok(vsHover >= 3.0, `${theme} checked .switch-track over .toggle-row:hover (${vsHover.toFixed(2)}:1) is below 3.0:1`);
+      assert.ok(vsBg >= 3.0, `${theme} checked .switch-track over --bg (${vsBg.toFixed(2)}:1) is below 3.0:1`);
+      assert.ok(vsThumb >= 3.0, `${theme} checked .switch-track vs #ffffff thumb (${vsThumb.toFixed(2)}:1) is below 3.0:1`);
+    }
+  });
+
+  it("preserves focus outlines on select and input[type=\"text\"] with shared :focus-visible ring", () => {
+    const inputBlock = extractBlock(shadowCss, 'select,\ninput[type="text"]');
+    assert.doesNotMatch(
+      inputBlock,
+      /(?:^|[;\s])outline\s*:\s*(?:none|0)\b/i,
+      'select and input[type="text"] must not strip focus outline (WCAG F78)'
+    );
+
+    const focusVisibleBlock = extractBlock(shadowCss, 'select:focus-visible,\ninput[type="text"]:focus-visible');
+    assert.equal(extractProp(focusVisibleBlock, "outline"), "2px solid var(--accent-ink)");
+    assert.equal(extractProp(focusVisibleBlock, "outline-offset"), "2px");
+
+    for (const theme of ["dark", "dim", "light"] as const) {
+      const vars = themeVars[theme];
+      const accentInk = parseColor(vars["--accent-ink"]);
+      const inputBg = parseColor(theme === "light" ? "#ffffff" : vars["--input-bg"]);
+      const bg = parseColor(vars["--bg"]);
+      const surface = parseColor(vars["--surface"]);
+
+      assert.ok(contrastRatio(accentInk, bg) >= 3.0, `${theme} input focus ring vs --bg`);
+      assert.ok(contrastRatio(accentInk, surface) >= 3.0, `${theme} input focus ring vs --surface`);
+      assert.ok(contrastRatio(accentInk, inputBg) >= 3.0, `${theme} input focus ring vs input background`);
+    }
   });
 });
